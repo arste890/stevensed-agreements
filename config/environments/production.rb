@@ -128,15 +128,36 @@ Rails.application.configure do
   logger.formatter = config.log_formatter
   config.logger    = ActiveSupport::TaggedLogging.new(logger)
 
-  encryption_secret = ENV['ENCRYPTION_SECRET'].presence || Digest::SHA256.hexdigest(ENV['SECRET_KEY_BASE'].to_s)
+  # StevensED: Active Record encryption keys come from ENCRYPTION_SECRET. Until it is set they are derived from
+  # SECRET_KEY_BASE, as before. When ENCRYPTION_SECRET is set, the derived keys stay readable as a previous scheme
+  # (and deterministic lookups also try them), so existing rows keep working until they are re-encrypted
+  # (Stevensed::EncryptionRotation). ENCRYPTION_PREVIOUS_DERIVED=false drops the previous scheme, to verify that
+  # every row reads with the new keys alone and, later, for good.
+  derived_secret = Digest::SHA256.hexdigest(ENV['SECRET_KEY_BASE'].to_s)
+  encryption_secret = ENV['ENCRYPTION_SECRET'].presence || derived_secret
+  encryption_keys = lambda do |secret|
+    { primary_key: secret.first(32), deterministic_key: secret.last(32),
+      key_derivation_salt: Digest::SHA256.hexdigest(secret) }
+  end
 
-  config.active_record.encryption = {
-    primary_key: encryption_secret.first(32),
-    deterministic_key: encryption_secret.last(32),
-    key_derivation_salt: Digest::SHA256.hexdigest(encryption_secret)
-  }
+  previous_schemes = []
 
-  ActiveRecord::Encryption.configure(**config.active_record.encryption)
+  if encryption_secret != derived_secret && ENV['ENCRYPTION_PREVIOUS_DERIVED'] != 'false'
+    # Key providers derive their keys when built, with the salt configured at that moment, so they are built while
+    # the derived configuration is active.
+    ActiveRecord::Encryption.configure(**encryption_keys.call(derived_secret))
+
+    previous_schemes = [
+      { key_provider: ActiveRecord::Encryption::DerivedSecretKeyProvider.new(derived_secret.first(32)) },
+      { key_provider: ActiveRecord::Encryption::DeterministicKeyProvider.new(derived_secret.last(32)),
+        deterministic: true }
+    ]
+  end
+
+  config.active_record.encryption = encryption_keys.call(encryption_secret)
+
+  ActiveRecord::Encryption.configure(**config.active_record.encryption, previous: previous_schemes,
+                                                                        extend_queries: previous_schemes.any?)
 
   # Do not dump schema after migrations.
   config.active_record.dump_schema_after_migration = false
