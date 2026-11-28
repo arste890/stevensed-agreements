@@ -92,35 +92,6 @@ pdf-page {
   }
 }
 
-// Print from the page images (about 330 dpi): every page prints, drawn or not.
-@media print {
-  .stevensed-pdf-page__canvas,
-  .stevensed-pdf-page__text {
-    display: none !important;
-  }
-
-  pdf-page.stevensed-pdf-page--drawn > img {
-    visibility: visible;
-  }
-
-  // The signing panel floats over the pages on screen; it is not part of the document.
-  submission-form {
-    display: none !important;
-  }
-
-  // One document page per sheet: the page box keeps its aspect ratio and is sized by the sheet's
-  // height, so field overlays (laid out in container units) scale with it.
-  page-container:has(> pdf-page) {
-    height: 96vh !important;
-    width: auto !important;
-    max-width: 100% !important;
-    margin: 0 auto !important;
-    box-shadow: none !important;
-    break-inside: avoid;
-    break-before: page;
-  }
-}
-
 // Signing page: keep-a-copy notice with Download PDF (app/views/submit_form/_stevensed_copy_notice.html.erb).
 .se-copy-notice {
   margin: 1rem 0;
@@ -180,42 +151,109 @@ pdf-page {
   }
 }
 
-.se-print-notice {
+// Print root (app/javascript/lib/stevensed_print.js): one sheet per document page at the page's own size and
+// orientation (named @page rules added at print time), the page drawn at print resolution, fields and
+// signatures in place, nothing else from the screen.
+#se-print-root {
   display: none;
 }
 
-// The signing page prints only the notice: the document is kept with Download PDF instead.
-@media print {
-  body:has(.se-print-notice) * {
-    visibility: hidden !important;
-  }
+.se-print-progress {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(15 23 42 / 0.45);
 
-  body:has(.se-print-notice) page-container,
-  body:has(.se-print-notice) .se-copy-notice {
+  &__box {
+    min-width: 16rem;
+    padding: 1.25rem 1.5rem;
+    border-radius: 0.75rem;
+    background: #fff;
+    color: #1f2937;
+    font-size: 1rem;
+    text-align: center;
+    box-shadow: 0 10px 30px rgb(0 0 0 / 0.2);
+  }
+}
+
+@media print {
+  body.se-print-ready > :not(#se-print-root) {
     display: none !important;
   }
 
-  // body:has() matches the specificity of the hiding rule above, so the notice wins.
-  body:has(.se-print-notice) .se-print-notice {
+  // A landscape sheet is wider than the first page: nothing above it may clip it.
+  html:has(body.se-print-ready),
+  body.se-print-ready {
+    overflow: visible !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  body.se-print-ready #se-print-root {
     display: block !important;
+  }
+
+  .se-print-sheet {
+    position: relative;
+    overflow: hidden;
+    break-after: page;
+    break-inside: avoid;
+    margin: 0;
+    padding: 0;
+
+    &:last-child {
+      break-after: auto;
+    }
+  }
+
+  // The page itself, at its own width and height (turned within a portrait sheet for landscape in Chromium).
+  .se-print-face {
     position: absolute;
     top: 0;
     left: 0;
-    right: 0;
-    padding: 0.75in;
-    color: #000;
-    font-size: 13pt;
-    line-height: 1.5;
+    container-type: size;
+    transform-origin: 0 0;
 
-    &,
-    * {
-      visibility: visible !important;
+    > img {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  }
+
+  .se-print-overlay {
+    position: absolute;
+    inset: 0;
+
+    // Values and signatures print; the editing aids around them do not.
+    .field-area,
+    field-value {
+      outline: none !important;
+      box-shadow: none !important;
+      border-color: transparent !important;
     }
 
-    .se-print-notice__title {
-      margin: 0 0 0.5rem;
-      font-size: 16pt;
-      font-weight: 600;
+    .field-area {
+      background: transparent !important;
+    }
+
+    // The active field's name tag and the icons in empty fields are screen aids.
+    .field-area-active-label,
+    .field-area > div.absolute.top-0.bottom-0,
+    .field-area .opacity-50,
+    button,
+    [data-se-print-hide],
+    .tooltip,
+    .tooltip::before,
+    .tooltip::after {
+      display: none !important;
     }
   }
 }

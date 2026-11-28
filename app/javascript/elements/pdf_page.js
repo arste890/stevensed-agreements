@@ -12,9 +12,10 @@
 // - The canvas is redrawn for the current device pixel ratio and pinch zoom, so text stays sharp.
 // - A text layer carries the words for screen readers. The page is read-only: its text cannot be
 //   selected, copied, cut or dragged out, and there is no context menu on it.
-// - Print uses the page images (about 330 dpi), which are loaded eagerly before printing.
+// - Printing: lib/stevensed_print.js (every page at print resolution, at its own size, fields in place).
 
 import { getPdfDocument, loadPdfjs } from '../lib/stevensed_pdf'
+import { installPrintHandling } from '../lib/stevensed_print'
 
 const MAX_CANVAS_PIXELS = 16 * 1024 * 1024 // iOS Safari's per-canvas limit
 const MAX_OUTPUT_SCALE = 6
@@ -50,8 +51,7 @@ function isInsidePdfPage (node) {
 
 let guardsInstalled = false
 
-// Document-wide guards: a selection that reaches into a page cannot be copied or cut, and printing
-// loads every page image first.
+// Document-wide guards: a selection that reaches into a page cannot be copied or cut.
 function installGuards () {
   if (guardsInstalled) return
 
@@ -77,23 +77,9 @@ function installGuards () {
   document.addEventListener('copy', blockIfPage, true)
   document.addEventListener('cut', blockIfPage, true)
 
-  // Printing uses the page images. Ctrl/Cmd+P loads every one before the print dialog opens; a print
-  // started from the browser menu loads them in beforeprint (most browsers print what has arrived).
-  window.addEventListener('beforeprint', () => { preparePrint() })
-
-  document.addEventListener('keydown', (e) => {
-    // The signing page prints only its keep-a-copy notice (.se-print-notice): nothing to load first.
-    if (document.querySelector('.se-print-notice')) return
-
-    if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key?.toLowerCase() === 'p' && document.querySelector('pdf-page')) {
-      e.preventDefault()
-
-      preparePrint().finally(() => window.print())
-    }
-  }, true)
+  installPrintHandling()
 }
 
-const PRINT_IMAGE_TIMEOUT = 15000
 const IMAGE_FIRST_TIMEOUT = 2000
 
 function imageReady (img) {
@@ -105,20 +91,6 @@ function imageReady (img) {
     setTimeout(resolve, IMAGE_FIRST_TIMEOUT)
   })
 }
-
-export function preparePrint () {
-  if (document.querySelector('.se-print-notice')) return Promise.resolve()
-
-  const images = [...document.querySelectorAll('pdf-page > img')]
-
-  images.forEach((img) => { img.loading = 'eager' })
-
-  const loaded = Promise.all(images.map((img) => (img.complete && img.naturalWidth) ? null : img.decode().catch(() => null)))
-
-  return Promise.race([loaded, new Promise((resolve) => setTimeout(resolve, PRINT_IMAGE_TIMEOUT))])
-}
-
-window.StevensedPdfPages = { preparePrint }
 
 export default class PdfPage extends HTMLElement {
   static get observedAttributes () {

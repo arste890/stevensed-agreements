@@ -111,15 +111,16 @@ describe 'Document PDF for pdf.js pages' do
       expect(response.headers['Content-Security-Policy']).to match(/worker-src 'self' blob:/)
     end
 
-    it 'shows the keep-a-copy notice with a Download PDF link for each document, and a print-only notice' do
+    it 'shows the keep-a-copy notice with Download PDF for each document and a Print button' do
       get submit_form_path(submitter.slug)
 
       doc = Nokogiri::HTML(response.body)
       notice = doc.at_css('.se-copy-notice')
 
-      expect(notice.text).to include('Printing this page is unavailable', 'Download PDF', 'free of charge',
-                                     Stevensed::PAPER_COPY_EMAIL)
-      expect(doc.at_css('.se-print-notice').text).to include('Printing this page is unavailable')
+      expect(notice.text).to include('download or print this document before you sign', 'Download PDF',
+                                     'free of charge', Stevensed::PAPER_COPY_EMAIL)
+      expect(notice.text).not_to include('unavailable')
+      expect(notice.at_css('button[data-se-print]').text).to eq('Print')
 
       links = notice.css('a.se-copy-notice__download')
       expect(links.size).to eq(template.schema.size)
