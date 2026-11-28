@@ -165,6 +165,11 @@ describe Stevensed::Retention do
   end
 
   describe 'regeneration' do
+    before do
+      create(:encrypted_config, key: EncryptedConfig::ESIGN_CERTS_KEY,
+                              value: GenerateCertificate.call.transform_values(&:to_pem))
+    end
+
     it 'produces a new signed document and audit log without the deleted entries' do
       submission = signed_frm105(Time.zone.parse('2026-10-01 12:00'))
       submitter = submission.submitters.first

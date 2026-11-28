@@ -277,10 +277,11 @@ module Stevensed
       end
       submission.preview_documents.each(&:purge)
 
-      already = submission.submission_events.exists?(event_type: 'stevensed_health_deleted')
-      already || record_event!(submission, 'stevensed_health_deleted',
-                    'fields' => health_fields(submission).size,
-                    'original_sha256' => started.to_h['original_pdf_sha256'].to_a.first(4))
+      unless submission.submission_events.exists?(event_type: 'stevensed_health_deleted')
+        record_event!(submission, 'stevensed_health_deleted',
+                      'fields' => health_fields(submission).size,
+                      'original_sha256' => started.to_h['original_pdf_sha256'].to_a.first(4))
+      end
 
       submission.audit_trail.purge if submission.audit_trail.attached?
       LockEvent.where(key: ['audit_trail', submission.id].join(':')).delete_all

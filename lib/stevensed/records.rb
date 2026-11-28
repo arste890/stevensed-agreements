@@ -122,8 +122,8 @@ module Stevensed
         I18n.t('submission_event_names.stevensed_hold_released_by_html',
                user: data['user_name'].presence || I18n.t('stevensed.records.staff'))
       when 'stevensed_health_deleted'
-        I18n.t('submission_event_names.stevensed_health_deleted_html', fields: data['fields'].to_i,
-                                                                        sha256: data['original_sha256'].to_a.join(', '))
+        I18n.t('submission_event_names.stevensed_health_deleted_html',
+               fields: data['fields'].to_i, sha256: data['original_sha256'].to_a.join(', '))
       end
     end
   end
