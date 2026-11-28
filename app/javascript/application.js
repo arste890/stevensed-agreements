@@ -53,6 +53,7 @@ import AppTourStart from './elements/app_tour_start'
 import DashboardDropzone from './elements/dashboard_dropzone'
 import RequiredCheckboxGroup from './elements/required_checkbox_group'
 import PageContainer from './elements/page_container'
+import PdfPage from './elements/pdf_page' // StevensED
 import EmailEditor from './elements/email_editor'
 import MarkdownEditor from './elements/markdown_editor'
 import EmailTemplateEditor from './elements/email_template_editor' // StevensED
@@ -182,6 +183,7 @@ safeRegisterElement('dashboard-dropzone', DashboardDropzone)
 safeRegisterElement('check-on-click', CheckOnClick)
 safeRegisterElement('required-checkbox-group', RequiredCheckboxGroup)
 safeRegisterElement('page-container', PageContainer)
+safeRegisterElement('pdf-page', PdfPage) // StevensED
 safeRegisterElement('email-editor', EmailEditor)
 safeRegisterElement('markdown-editor', MarkdownEditor)
 safeRegisterElement('email-template-editor', EmailTemplateEditor) // StevensED

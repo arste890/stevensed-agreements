@@ -5,15 +5,21 @@
     style="container-type: size"
     :style="{ aspectRatio: `${width} / ${height}`}"
   >
-    <img
-      ref="image"
-      loading="lazy"
-      :src="image.url"
-      :width="width"
-      :height="height"
+    <pdf-page
       class="w-full h-full rounded"
-      @load="onImageLoad"
+      :data-pdf-url="pdfUrl || undefined"
+      :data-page="number"
     >
+      <img
+        ref="image"
+        loading="lazy"
+        :src="image.url"
+        :width="width"
+        :height="height"
+        class="w-full h-full rounded"
+        @load="onImageLoad"
+      >
+    </pdf-page>
     <div
       class="top-0 bottom-0 left-0 right-0 absolute"
       @pointerdown="onStartDraw"
@@ -152,6 +158,11 @@ export default {
     image: {
       type: Object,
       required: true
+    },
+    pdfUrl: {
+      type: String,
+      required: false,
+      default: null
     },
     dragFieldPlaceholder: {
       type: Object,

@@ -1,0 +1,110 @@
+// StevensED: <pdf-page> (app/javascript/elements/pdf_page.js). Imported by form.scss and application.scss.
+
+pdf-page {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+
+  > img {
+    -webkit-user-drag: none;
+    pointer-events: none;
+  }
+
+  &.stevensed-pdf-page--drawn > img {
+    visibility: hidden;
+  }
+}
+
+.stevensed-pdf-page__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+// Text layer, after pdf.js web/pdf_viewer.css (.textLayer), reduced to what a read-only page needs.
+// The words are transparent and exist for screen readers; nothing in it can be selected.
+.stevensed-pdf-page__text {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  line-height: 1;
+  text-align: initial;
+  text-size-adjust: none;
+  -webkit-text-size-adjust: none;
+  forced-color-adjust: none;
+  transform-origin: 0 0;
+  pointer-events: none;
+  --min-font-size: 1;
+  --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+  --min-font-size-inv: calc(1 / var(--min-font-size));
+
+  &,
+  * {
+    -webkit-user-select: none !important;
+    user-select: none !important;
+    cursor: default;
+  }
+
+  :is(span, br) {
+    color: transparent;
+    position: absolute;
+    white-space: pre;
+    transform-origin: 0% 0%;
+  }
+
+  > :not(.markedContent),
+  .markedContent span:not(.markedContent) {
+    --font-height: 0;
+    --scale-x: 1;
+    --rotate: 0deg;
+
+    font-size: calc(var(--text-scale-factor) * var(--font-height));
+    transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
+  }
+
+  .markedContent {
+    display: contents;
+  }
+
+  ::selection {
+    background: transparent;
+  }
+
+  .endOfContent {
+    display: none;
+  }
+
+  &[data-main-rotation="90"] {
+    transform: rotate(90deg) translateY(-100%);
+  }
+
+  &[data-main-rotation="180"] {
+    transform: rotate(180deg) translate(-100%, -100%);
+  }
+
+  &[data-main-rotation="270"] {
+    transform: rotate(270deg) translateX(-100%);
+  }
+}
+
+// Print from the page images (about 330 dpi): every page prints, drawn or not.
+@media print {
+  .stevensed-pdf-page__canvas,
+  .stevensed-pdf-page__text {
+    display: none !important;
+  }
+
+  pdf-page.stevensed-pdf-page--drawn > img {
+    visibility: visible;
+  }
+
+  pdf-page,
+  page-container {
+    break-inside: avoid;
+  }
+}
