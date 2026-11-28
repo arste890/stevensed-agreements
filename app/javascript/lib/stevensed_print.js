@@ -101,6 +101,12 @@ function buildSheet (pageContainer, src, widthPt, heightPt, pageName) {
     face.style.width = `${widthPt}pt`
     face.style.height = `${heightPt}pt`
     face.style.transform = `translateX(${heightPt}pt) rotate(90deg)`
+  } else if (ROTATE_LANDSCAPE) {
+    // Chromium honours `margin: 0`, so the sheet is the page's own size (vh units blank its printout).
+    sheet.style.width = `${widthPt}pt`
+    sheet.style.height = `${heightPt}pt`
+    face.style.width = '100%'
+    face.style.height = '100%'
   } else {
     // The page's own size, or smaller to fit when the browser keeps its own margins (iOS and macOS Safari add a
     // header and footer); the shape never changes, so the fields stay in place.
