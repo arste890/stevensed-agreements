@@ -60,8 +60,20 @@
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;">
                   <tr>
                     <td class="se-stack" valign="middle" style="vertical-align:middle;">
-                      <%# StevensED: the outlined brand wordmark (brand kit stevensed-reverse.svg) as a PNG at four times its display size, so it stays sharp on Retina screens and when zoomed; many mail clients (Gmail, Outlook for Windows) block SVG. 220 px is the kit's minimum width. %>
-                      <img src="https://agreements.stevensed.org/stevensed/wordmark-email-reverse-4x.png" width="220" height="72" alt="StevensED: Stevens Education" style="display:block;width:220px;max-width:220px;height:72px;border:0;outline:none;text-decoration:none;-ms-interpolation-mode:bicubic;">
+                      <%# StevensED: the brand wordmark set as live text (Cormorant Garamond, Georgia fallback) rather than an image, so it stays sharp at any zoom in every client and needs no remote image. Layout follows the brand kit stevensed-reverse.svg: name, short red rule, tracked descriptor. %>
+                      <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="width:auto;">
+                        <tr>
+                          <td align="center" class="se-header-title" style="padding:0;font-family:'Cormorant Garamond', Georgia, 'Times New Roman', serif;font-size:48px;line-height:48px;font-weight:500;letter-spacing:0;color:#FFFFFF;mso-line-height-rule:exactly;">StevensED</td>
+                        </tr>
+                        <tr>
+                          <td align="center" style="padding:4px 0 5px 0;">
+                            <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center"><tr><td width="20" height="2" bgcolor="#D24848" style="width:20px;height:2px;line-height:2px;font-size:2px;background-color:#D24848;">&nbsp;</td></tr></table>
+                          </td>
+                        </tr>
+                        <tr>
+                          <td align="center" class="se-header-title" style="padding:0 0 0 3.6px;font-family:'Cormorant Garamond', Georgia, 'Times New Roman', serif;font-size:11px;line-height:13px;font-weight:500;letter-spacing:3.6px;text-transform:uppercase;color:#FFFFFF;mso-line-height-rule:exactly;">Stevens Education</td>
+                        </tr>
+                      </table>
                     </td>
                     <td class="se-stack se-stack-gap se-sans se-header-muted" valign="middle" align="right" style="vertical-align:middle;text-align:right;font-family:Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif;font-size:10px;line-height:15px;letter-spacing:1.2px;text-transform:uppercase;color:#C9D0DE;">
                       <span class="se-header-title" style="font-family:'Cormorant Garamond', Georgia, 'Times New Roman', serif;font-size:20px;line-height:24px;font-weight:600;letter-spacing:0;text-transform:none;color:#FFFFFF;"><%= Stevensed::PRODUCT_NAME %></span><br><%= safe_join(Stevensed::OFFICE.sub(/\s+and\s+/, ' & ').split(/\s+(?=&\s)/, 2), tag.br) %>

@@ -26,6 +26,15 @@ describe SubmitterMailer do
     expect(mail.html_part.content_transfer_encoding).to eq('7bit')
   end
 
+  it 'sets the header wordmark as live text and links every contact address in the footer' do
+    html = deliver_invitation.html_part.body.decoded
+
+    expect(html).not_to include('<img')
+    expect(html).to include('>StevensED</td>', '>Stevens Education</td>')
+    link_style = 'color:#FFFFFF;text-decoration:underline;white-space:nowrap;'
+    expect(html).to include(%(notify <a style="#{link_style}" href="mailto:#{Stevensed::CONTACT_EMAIL}">))
+  end
+
   it 'shows the sender and organization when no requester was chosen' do
     mail = deliver_invitation
 
