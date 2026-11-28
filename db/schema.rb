@@ -385,7 +385,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_120000) do
     t.bigint "submission_id", null: false
     t.bigint "template_id"
     t.datetime "updated_at", null: false
-    t.index ["account_id", "disposed_at"], name: "index_stevensed_retention_disposals_on_account_id_and_disposed_at"
+    t.index ["account_id", "disposed_at"], name: "index_stevensed_retention_disposals_account_disposed"
     t.index ["submission_id"], name: "index_stevensed_retention_disposals_on_submission_id", unique: true
   end
 
