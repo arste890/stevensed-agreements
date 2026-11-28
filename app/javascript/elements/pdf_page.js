@@ -77,10 +77,32 @@ function installGuards () {
   document.addEventListener('copy', blockIfPage, true)
   document.addEventListener('cut', blockIfPage, true)
 
-  window.addEventListener('beforeprint', () => {
-    document.querySelectorAll('pdf-page img[loading="lazy"]').forEach((img) => { img.loading = 'eager' })
-  })
+  // Printing uses the page images. Ctrl/Cmd+P loads every one before the print dialog opens; a print
+  // started from the browser menu loads them in beforeprint (most browsers print what has arrived).
+  window.addEventListener('beforeprint', () => { preparePrint() })
+
+  document.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key?.toLowerCase() === 'p' && document.querySelector('pdf-page')) {
+      e.preventDefault()
+
+      preparePrint().finally(() => window.print())
+    }
+  }, true)
 }
+
+const PRINT_IMAGE_TIMEOUT = 15000
+
+export function preparePrint () {
+  const images = [...document.querySelectorAll('pdf-page > img')]
+
+  images.forEach((img) => { img.loading = 'eager' })
+
+  const loaded = Promise.all(images.map((img) => (img.complete && img.naturalWidth) ? null : img.decode().catch(() => null)))
+
+  return Promise.race([loaded, new Promise((resolve) => setTimeout(resolve, PRINT_IMAGE_TIMEOUT))])
+}
+
+window.StevensedPdfPages = { preparePrint }
 
 export default class PdfPage extends HTMLElement {
   static get observedAttributes () {

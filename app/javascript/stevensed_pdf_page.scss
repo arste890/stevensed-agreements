@@ -103,8 +103,20 @@ pdf-page {
     visibility: visible;
   }
 
-  pdf-page,
-  page-container {
+  // The signing panel floats over the pages on screen; it is not part of the document.
+  submission-form {
+    display: none !important;
+  }
+
+  // One document page per sheet: the page box keeps its aspect ratio and is sized by the sheet's
+  // height, so field overlays (laid out in container units) scale with it.
+  page-container:has(> pdf-page) {
+    height: 96vh !important;
+    width: auto !important;
+    max-width: 100% !important;
+    margin: 0 auto !important;
+    box-shadow: none !important;
     break-inside: avoid;
+    break-before: page;
   }
 }
