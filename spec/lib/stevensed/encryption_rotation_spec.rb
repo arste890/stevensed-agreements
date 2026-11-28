@@ -15,7 +15,7 @@ describe Stevensed::EncryptionRotation do
     expect(result['EncryptedConfig']).to include('failed' => [])
     expect(result['AccessToken']).to include('failed' => [])
     expect(result['access_token_lookup']['found_by_value']).to eq(result['access_token_lookup']['tokens'])
-    expect(AccessToken.find_by(token: token.token)).to eq(token)
+    expect(AccessToken.find_by(sha256: Digest::SHA256.hexdigest(token.reload.token))).to eq(token)
     expect(result.to_json).not_to include('not-shown', token.token)
   end
 end

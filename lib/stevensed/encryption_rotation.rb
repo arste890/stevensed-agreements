@@ -2,8 +2,8 @@
 
 module Stevensed
   # StevensED: moves encrypted columns to the keys from ENCRYPTION_SECRET (config/environments/production.rb).
-  # reencrypt! rewrites every encrypted row with the current keys; verify reads every row back and checks that API
-  # tokens are still found by value. Both return counts only, never values.
+  # reencrypt! rewrites every encrypted row with the current keys; verify reads every row back and checks that each
+  # API token still matches the SHA-256 the app looks tokens up by. Both return counts only, never values.
   module EncryptionRotation
     MODELS = {
       'EncryptedConfig' => %i[value],
@@ -48,7 +48,7 @@ module Stevensed
 
     def token_lookup
       tokens = AccessToken.all.to_a
-      found = tokens.count { |t| AccessToken.find_by(token: t.token)&.id == t.id }
+      found = tokens.count { |t| AccessToken.find_by(sha256: Digest::SHA256.hexdigest(t.token))&.id == t.id }
 
       { 'tokens' => tokens.size, 'found_by_value' => found }
     rescue ActiveRecord::Encryption::Errors::Decryption
