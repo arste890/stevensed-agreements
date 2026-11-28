@@ -19,7 +19,8 @@ class CreateStevensedRetentionDisposals < ActiveRecord::Migration[8.1]
       t.timestamps
     end
 
-    add_index :stevensed_retention_disposals, %i[account_id disposed_at], name: 'index_stevensed_retention_disposals_account_disposed'
+    add_index :stevensed_retention_disposals, %i[account_id disposed_at],
+              name: 'index_stevensed_retention_disposals_account_disposed'
     add_index :stevensed_retention_disposals, :submission_id, unique: true
   end
 end
