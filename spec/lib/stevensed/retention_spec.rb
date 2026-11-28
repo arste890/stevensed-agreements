@@ -4,32 +4,55 @@ describe Stevensed::Retention do
   let(:account) { create(:account, timezone: 'America/Denver') }
   let(:staff) { create(:user, account:, role: User::ADMIN_ROLE, email: 'legal@example.org') }
   let(:frm105_fields) do
-    [['Parent', 'text', '1. Legal name'], ['Parent', 'text', '6. Allergies (food, medication, insect, latex, other)']]
+    [['Parent', 'text', '1. Legal name'],
+     ['Parent', 'text', '4. Row 1 — Name'],
+     ['Parent', 'text', '5. Full name — Emergency contact 1'],
+     ['Parent', 'text', '6. Allergies (food, medication, insect, latex, other)'],
+     ['Parent', 'text', '8. Medication name']]
+  end
+  let(:frm105_values) do
+    { '1. Legal name' => 'Sam Student', '4. Row 1 — Name' => 'Aunt Jo',
+      '5. Full name — Emergency contact 1' => 'Grandpa Lee',
+      '6. Allergies (food, medication, insect, latex, other)' => 'Peanuts', '8. Medication name' => 'EpiPen' }
   end
   let(:frm105) do
-    stevensed_form_template(account:, author: staff, external_id: 'FRM-105-M_v4.1', fields: frm105_fields)
+    stevensed_form_template(account:, author: staff, external_id: 'FRM-105-M_v4.1', fields: frm105_fields,
+                            roles: %w[Parent])
   end
 
   def signed_frm105(completed_at)
     stevensed_envelope(frm105, family_email: 'pat@family.test', staff_email: staff.email, completed_at:,
-                               values: { '1. Legal name' => 'Sam Student',
-                                         '6. Allergies (food, medication, insect, latex, other)' => 'Peanuts' })
+                               values: frm105_values)
+  end
+
+  def stored_values(submission)
+    submission.reload.submitters.flat_map { |s| s.values.values }
   end
 
   describe 'period' do
-    it 'ends 3 years after 31 August of the academic year the form covers' do
-      expect(described_class.academic_year_end(Date.new(2026, 10, 1))).to eq(Date.new(2027, 8, 31))
-      expect(described_class.academic_year_end(Date.new(2027, 3, 1))).to eq(Date.new(2027, 8, 31))
-    end
-
-    it 'treats a form completed from 1 June as covering the next academic year, so it is never disposed of early' do
-      expect(described_class.academic_year_end(Date.new(2027, 6, 1))).to eq(Date.new(2028, 8, 31))
-    end
-
-    it 'adds 3 years to the end of that academic year' do
+    it 'ends 3 years after 31 December of the year in which the academic year the form covers ends' do
       submission = signed_frm105(Time.zone.parse('2026-10-01 12:00'))
 
-      expect(described_class.frm105_period_end(submission)).to eq(Date.new(2030, 8, 31))
+      expect(described_class.frm105_period_end(submission)).to eq(Date.new(2030, 12, 31))
+    end
+
+    it 'counts a form completed from January to May in the academic year ending that summer' do
+      expect(described_class.academic_year_end_year(Date.new(2027, 3, 1))).to eq(2027)
+    end
+
+    it 'counts a form completed from June onwards in the next academic year, so deletion is never early' do
+      expect(described_class.academic_year_end_year(Date.new(2027, 6, 1))).to eq(2028)
+    end
+  end
+
+  describe 'health and emergency fields' do
+    it 'covers sections 5 to 8 of the Minor Student version and 2 to 5 of the Adult Student version' do
+      expect(described_class.health_field?('6. Allergies', :minor, envelope: false)).to be(true)
+      expect(described_class.health_field?('4. Row 1 — Name', :minor, envelope: false)).to be(false)
+      expect(described_class.health_field?('3. Allergies', :adult, envelope: false)).to be(true)
+      expect(described_class.health_field?('1. Legal name', :adult, envelope: false)).to be(false)
+      expect(described_class.health_field?('105 7. I authorize', :minor, envelope: true)).to be(true)
+      expect(described_class.health_field?('103 6. Payment', :minor, envelope: true)).to be(false)
     end
   end
 
@@ -37,67 +60,85 @@ describe Stevensed::Retention do
     it 'only reports by default' do
       submission = signed_frm105(Time.zone.parse('2026-10-01 12:00'))
 
-      result = described_class.sweep(today: Date.new(2030, 9, 1))
+      result = described_class.sweep(today: Date.new(2031, 1, 1))
 
-      expect(result['due']).to eq([{ 'submission_id' => submission.id, 'period_ended_on' => '2030-08-31' }])
-      expect(Submission.exists?(submission.id)).to be(true)
+      expect(result['due']).to eq([{ 'submission_id' => submission.id, 'period_ended_on' => '2030-12-31' }])
+      expect(stored_values(submission)).to include('Peanuts')
     end
 
-    it 'keeps a record whose period has not ended' do
+    it 'leaves a record whose period has not ended' do
       submission = signed_frm105(Time.zone.parse('2026-10-01 12:00'))
 
-      result = described_class.sweep(apply: true, today: Date.new(2030, 8, 31))
+      result = described_class.sweep(apply: true, today: Date.new(2030, 12, 31))
 
-      expect(result['counts']['disposed']).to eq(0)
-      expect(Submission.exists?(submission.id)).to be(true)
+      expect(result['counts']['deleted']).to eq(0)
+      expect(stored_values(submission)).to include('Peanuts')
     end
 
-    it 'disposes of an expired record and keeps a disposal record without personal data' do
+    it 'deletes only the health and emergency information, keeps the signed record, and records the deletion' do
       submission = signed_frm105(Time.zone.parse('2026-10-01 12:00'))
-      document_id = Digest::MD5.hexdigest(submission.slug).upcase
-      consent = StevensedEsignConsent.create!(account:, email: 'pat@family.test', kind: 'family_minor',
-                                              form_key: 'FRM-102-M', legal_name: 'Pat Parent',
-                                              signed_at: Time.current, source: 'signed',
-                                              submission:, submitter: submission.submitters.first)
+      allow(Submissions::GenerateResultAttachments).to receive(:call)
+      allow(Submissions::GenerateAuditTrail).to receive(:call)
 
-      result = described_class.sweep(apply: true, today: Date.new(2030, 9, 1))
+      result = described_class.sweep(apply: true, today: Date.new(2031, 1, 1))
 
-      expect(result['counts']['disposed']).to eq(1)
-      expect(Submission.exists?(submission.id)).to be(false)
-      expect(Submitter.where(submission_id: submission.id)).to be_empty
+      expect(result['counts']['deleted']).to eq(1)
+      expect(Submission.exists?(submission.id)).to be(true)
+      expect(stored_values(submission)).to contain_exactly('Sam Student', 'Aunt Jo')
+      expect(Submissions::GenerateResultAttachments).to have_received(:call).once
+      expect(Submissions::GenerateAuditTrail).to have_received(:call).once
 
-      disposal = StevensedRetentionDisposal.find_by!(submission_id: submission.id)
-      expect(disposal).to have_attributes(document_id:, form_key: 'FRM-105-M', form_version: '4.1',
-                                          completed_on: Date.new(2026, 10, 1),
-                                          period_ended_on: Date.new(2030, 8, 31), rule: described_class::RULE_FRM105)
-      expect(disposal.attributes.to_json).not_to include('Sam Student', 'Peanuts', 'pat@family.test')
+      record = StevensedRetentionDisposal.find_by!(submission_id: submission.id)
+      expect(record).to have_attributes(action: 'health_information_deleted', fields_deleted: 3,
+                                        form_key: 'FRM-105-M', form_version: '4.1',
+                                        completed_on: Date.new(2026, 10, 1), period_ended_on: Date.new(2030, 12, 31))
+      expect(record.attributes.to_json).not_to include('Sam Student', 'Peanuts', 'pat@family.test')
+      expect(submission.submission_events.pluck(:event_type)).to include('stevensed_health_deleted')
 
-      expect(consent.reload).to have_attributes(submission_id: nil, submitter_id: nil, legal_name: 'Pat Parent')
+      expect(described_class.sweep(apply: true, today: Date.new(2031, 1, 1))['counts'].values.sum).to eq(0)
     end
 
-    it 'never disposes of a record on a litigation hold' do
+    it 'deletes the FRM-105 entries inside a combined envelope and leaves the other forms' do
+      envelope = stevensed_form_template(account:, author: staff, external_id: 'First-Time-Enrollment-M@abc123',
+                                         fields: [['Parent', 'text', '103 1. Student name'],
+                                                  ['Parent', 'text', '105 6. Allergies']], roles: %w[Parent])
+      submission = stevensed_envelope(envelope, family_email: 'pat@family.test', staff_email: staff.email,
+                                                completed_at: Time.zone.parse('2026-10-01 12:00'),
+                                                values: { '103 1. Student name' => 'Sam Student',
+                                                          '105 6. Allergies' => 'Peanuts' })
+      allow(Submissions::GenerateResultAttachments).to receive(:call)
+      allow(Submissions::GenerateAuditTrail).to receive(:call)
+
+      described_class.sweep(apply: true, today: Date.new(2031, 1, 1))
+
+      expect(stored_values(submission)).to eq(['Sam Student'])
+    end
+
+    it 'never deletes anything from a record on a litigation hold' do
       submission = signed_frm105(Time.zone.parse('2026-10-01 12:00'))
       described_class.place_hold!(submission, user: staff, note: 'Matter 2030-04')
 
       result = described_class.sweep(apply: true, today: Date.new(2031, 1, 1))
 
       expect(result['held'].pluck('submission_id')).to eq([submission.id])
-      expect(Submission.exists?(submission.id)).to be(true)
-      expect { described_class.dispose!(submission, period_end: Date.new(2030, 8, 31)) }
+      expect(stored_values(submission)).to include('Peanuts')
+      expect { described_class.delete_health_information!(submission.reload, period_end: Date.new(2030, 12, 31)) }
         .to raise_error(ArgumentError)
     end
 
-    it 'disposes of a record once its hold is released' do
+    it 'deletes the health information once the hold is released' do
       submission = signed_frm105(Time.zone.parse('2026-10-01 12:00'))
       described_class.place_hold!(submission, user: staff, note: 'Matter 2030-04')
       described_class.release_hold!(submission.reload, user: staff)
+      allow(Submissions::GenerateResultAttachments).to receive(:call)
+      allow(Submissions::GenerateAuditTrail).to receive(:call)
 
       expect(submission.submission_events.pluck(:event_type)).to include('stevensed_hold_placed',
                                                                          'stevensed_hold_released')
 
       described_class.sweep(apply: true, today: Date.new(2031, 1, 1))
 
-      expect(Submission.exists?(submission.id)).to be(false)
+      expect(stored_values(submission)).not_to include('Peanuts')
     end
 
     it 'leaves an unfinished record alone' do
@@ -107,32 +148,38 @@ describe Stevensed::Retention do
       result = described_class.sweep(apply: true, today: Date.new(2031, 1, 1))
 
       expect(result['counts'].values.sum).to eq(0)
-      expect(Submission.exists?(submission.id)).to be(true)
     end
 
-    it 'reports, and never changes, a combined envelope that holds FRM-105 pages' do
-      envelope = stevensed_form_template(account:, author: staff, external_id: 'First-Time-Enrollment-M@abc123',
-                                         fields: [['Parent', 'text', '103 1. Student name'],
-                                                  ['Parent', 'text', '105 6. Allergies']])
-      submission = stevensed_envelope(envelope, family_email: 'pat@family.test', staff_email: staff.email,
-                                                completed_at: Time.zone.parse('2026-10-01 12:00'))
-
-      result = described_class.sweep(apply: true, today: Date.new(2031, 1, 1))
-
-      expect(result['envelopes_for_decision'].pluck('submission_id')).to eq([submission.id])
-      expect(Submission.exists?(submission.id)).to be(true)
-    end
-
-    it 'ignores other forms' do
+    it 'never touches other forms' do
       other = stevensed_form_template(account:, author: staff, external_id: 'FRM-103-M_v7.1',
-                                      fields: [['Parent', 'text', '1. Student name']])
+                                      fields: [['Parent', 'text', '6. Something']], roles: %w[Parent])
       submission = stevensed_envelope(other, family_email: 'pat@family.test', staff_email: staff.email,
-                                             completed_at: Time.zone.parse('2020-10-01 12:00'))
+                                             completed_at: Time.zone.parse('2020-10-01 12:00'),
+                                             values: { '6. Something' => 'kept' })
 
       result = described_class.sweep(apply: true, today: Date.new(2031, 1, 1))
 
       expect(result['counts'].values.sum).to eq(0)
-      expect(Submission.exists?(submission.id)).to be(true)
+      expect(stored_values(submission)).to eq(['kept'])
+    end
+  end
+
+  describe 'regeneration' do
+    it 'produces a new signed document and audit log without the deleted entries' do
+      submission = signed_frm105(Time.zone.parse('2026-10-01 12:00'))
+      submitter = submission.submitters.first
+      Submissions::EnsureResultGenerated.call(submitter)
+      Submissions::EnsureAuditGenerated.call(submission)
+      before = described_class.document_fingerprints(submission.reload)
+
+      described_class.delete_health_information!(submission, period_end: Date.new(2030, 12, 31))
+
+      record = StevensedRetentionDisposal.find_by!(submission_id: submission.id)
+      expect(record.original_pdf_sha256).to eq(before)
+      expect(record.pdf_sha256).to be_present
+      expect(record.pdf_sha256).not_to eq(before)
+      expect(submission.reload.audit_trail).to be_attached
+      expect(record.original_audit_sha256).to be_present
     end
   end
 end

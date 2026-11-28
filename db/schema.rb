@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_28_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_28_160000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "btree_gin"
   enable_extension "pg_catalog.plpgsql"
@@ -373,12 +373,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_120000) do
 
   create_table "stevensed_retention_disposals", force: :cascade do |t|
     t.bigint "account_id", null: false
+    t.string "action", default: "health_information_deleted", null: false
     t.date "completed_on", null: false
     t.datetime "created_at", null: false
     t.datetime "disposed_at", null: false
     t.string "document_id", null: false
+    t.integer "fields_deleted", default: 0, null: false
     t.string "form_key", null: false
     t.string "form_version"
+    t.string "original_audit_sha256"
+    t.jsonb "original_pdf_sha256", default: [], null: false
     t.jsonb "pdf_sha256", default: [], null: false
     t.date "period_ended_on", null: false
     t.string "rule", null: false

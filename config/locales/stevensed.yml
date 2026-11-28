@@ -45,11 +45,12 @@ en:
       stevensed_unarchived_by_html: '<b>Restored to active</b> by %{user}'
       stevensed_hold_placed_by_html: '<b>Litigation hold placed</b> by %{user}. Note: %{note}'
       stevensed_hold_released_by_html: '<b>Litigation hold released</b> by %{user}'
+      stevensed_health_deleted_html: '<b>Health and emergency information deleted</b> under the Records Retention Policy (INF-002 §3.7): %{fields} entries removed, and the document and this audit log regenerated and sealed again. SHA-256 of the document before: %{sha256}'
   stevensed:
     download_choices: Download choices
     retention:
       hold_title: Litigation hold
-      hold_hint: A hold stops this record being deleted at the end of its retention period (Records Retention Policy, INF-002 §4). Place it only on the instruction of the Office of Legal Operations and Institutional Compliance.
+      hold_hint: A hold suspends every deletion under the Records Retention Policy for this record, including the deletion of FRM-105 health and emergency information (INF-002 §3.7(h) and §4). Place it only on the instruction of the Office of Legal Operations and Institutional Compliance.
       hold_note: Matter reference (no names)
       place_hold: Place hold
       release_hold: Release hold

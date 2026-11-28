@@ -1,8 +1,9 @@
 #!/bin/bash
 # StevensED Agreements: daily retention sweep (Stevensed::Retention, Records Retention Policy INF-002).
 # Installed at /usr/local/sbin/agreements-retention-sweep and run by agreements-retention-sweep.timer.
-# Disposes of standalone FRM-105 records whose period has ended (never one on a litigation hold), and logs a summary
-# with counts and submission IDs only. Set RETENTION_APPLY=false in /etc/default/agreements-retention to report only.
+# Deletes the FRM-105 health and emergency information whose period has ended (never on a record under a litigation
+# hold); signed records themselves are kept. Logs a summary with counts and submission IDs only.
+# Set RETENTION_APPLY=false in /etc/default/agreements-retention to report only.
 set -o pipefail
 [ -r /etc/default/agreements-retention ] && . /etc/default/agreements-retention
 APPLY=${RETENTION_APPLY:-false}
