@@ -559,7 +559,7 @@ RSpec.describe 'Signing Form' do
       visit submit_form_path(slug: submitter.slug)
 
       find('#expand_form_button').click
-      page.find('canvas').click([], { x: 150, y: 100 })
+      page.find('#form_container canvas').click([], { x: 150, y: 100 })
 
       click_button 'Sign and Complete'
 

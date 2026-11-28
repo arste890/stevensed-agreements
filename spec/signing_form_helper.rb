@@ -5,7 +5,7 @@ module SigningFormHelper
 
   def draw_canvas
     page.execute_script <<~JS
-      const canvas = document.getElementsByTagName('canvas')[0];
+      const canvas = document.querySelector('#form_container canvas');
       const rect = canvas.getBoundingClientRect();
 
       const startX = rect.left + 50;
