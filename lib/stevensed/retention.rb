@@ -16,10 +16,9 @@ module Stevensed
   # before the deletion are kept in the deletion record and shown in the record's event log.
   #
   # The academic year that a form covers is not a field on FRM-105, so it is taken from the date the form was
-  # completed: StevensED's academic year runs from the Fall Term to the Summer Term, so a form completed from
-  # January to May covers the year ending that summer, and one completed from June onwards the year that ends the
-  # next summer. A form completed in June to August may cover the year just ending, so the later year is used:
-  # deletion may come late, never early.
+  # completed. StevensED's academic year runs from 1 July to 30 June (published Academic Calendar): a form completed
+  # from 1 July covers the year ending the next 30 June. A form completed in June is usually the renewal for the
+  # year about to start (FRM-105 §10), so it is counted in that next year: deletion may come late, never early.
   module Retention
     RULE_FRM105 = 'INF-002 §3.3 and §3.7(d): FRM-105 health and emergency information, 3 years after 31 December ' \
                   'of the year in which the academic year it covers ends'
