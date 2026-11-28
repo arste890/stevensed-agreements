@@ -12,6 +12,9 @@ module Templates
     Q = 95
     JPEG_Q = ENV.fetch('PAGE_QUALITY', '35').to_i
     MAX_WIDTH = 1400
+    # StevensED: PDF pages are previewed at about three times the width they are shown at, so text stays sharp on
+    # high-density screens and when zoomed (PAGE_PREVIEW_WIDTH overrides). Uploaded images keep MAX_WIDTH.
+    PREVIEW_WIDTH = ENV.fetch('PAGE_PREVIEW_WIDTH', '2800').to_i
     MAX_NUMBER_OF_PAGES_PROCESSED = 15
     MAX_FLATTEN_FILE_SIZE = 20.megabytes
     GENERATE_PREVIEW_SIZE_LIMIT = 50.megabytes
@@ -99,7 +102,7 @@ module Templates
               hide_placeholder_widgets(doc_page, hide_empty: !flatten_pages)
               doc_page.flatten if flatten_pages
 
-              bytes, width, height = doc_page.render_to_bitmap(width: MAX_WIDTH)
+              bytes, width, height = doc_page.render_to_bitmap(width: PREVIEW_WIDTH)
 
               image = Vips::Image.new_from_memory_copy(bytes, width, height, 4, :uchar)
 
@@ -187,7 +190,7 @@ module Templates
 
       doc_page = doc.get_page(page_number)
 
-      bytes, width, height = doc_page.render_to_bitmap(width: MAX_WIDTH)
+      bytes, width, height = doc_page.render_to_bitmap(width: PREVIEW_WIDTH)
 
       doc_page.close
 
