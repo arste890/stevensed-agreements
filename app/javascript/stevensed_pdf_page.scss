@@ -92,65 +92,6 @@ pdf-page {
   }
 }
 
-// Signing page: keep-a-copy notice with Download PDF (app/views/submit_form/_stevensed_copy_notice.html.erb).
-.se-copy-notice {
-  margin: 1rem 0;
-  padding: 1rem 1.25rem;
-  border: 1px solid #d9d2c3;
-  border-left: 4px solid #1f2d4f;
-  border-radius: 0.5rem;
-  background: #faf7f0;
-  color: #1f2937;
-
-  &__title {
-    margin: 0 0 0.375rem;
-    font-size: 1rem;
-    font-weight: 600;
-  }
-
-  &__text {
-    margin: 0;
-    font-size: 0.875rem;
-    line-height: 1.5;
-
-    a {
-      text-decoration: underline;
-    }
-  }
-
-  &__actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    margin-top: 0.75rem;
-  }
-
-  &__download {
-    display: inline-flex;
-    align-items: center;
-    max-width: 100%;
-    min-height: 2.75rem;
-    padding: 0.5rem 1rem;
-    border-radius: 9999px;
-    background: #1f2d4f;
-    color: #fff;
-    font-size: 0.875rem;
-    font-weight: 600;
-    text-decoration: none;
-    overflow-wrap: anywhere;
-
-    &:hover,
-    &:focus-visible {
-      background: #2f4170;
-    }
-
-    &:focus-visible {
-      outline: 2px solid #1f2d4f;
-      outline-offset: 2px;
-    }
-  }
-}
-
 // Print root (app/javascript/lib/stevensed_print.js): one sheet per document page at the page's own size and
 // orientation (named @page rules added at print time), the page drawn at print resolution, fields and
 // signatures in place, nothing else from the screen.
@@ -211,10 +152,6 @@ pdf-page {
 
     &:last-child {
       break-after: auto;
-    }
-
-    &:not(:first-child) {
-      break-before: page;
     }
   }
 
