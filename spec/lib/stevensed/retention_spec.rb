@@ -167,7 +167,7 @@ describe Stevensed::Retention do
   describe 'regeneration' do
     before do
       create(:encrypted_config, key: EncryptedConfig::ESIGN_CERTS_KEY,
-                              value: GenerateCertificate.call.transform_values(&:to_pem))
+                                value: GenerateCertificate.call.transform_values(&:to_pem))
     end
 
     it 'produces a new signed document and audit log without the deleted entries' do
