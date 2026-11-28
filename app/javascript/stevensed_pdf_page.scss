@@ -187,6 +187,7 @@ pdf-page {
   // A landscape sheet is wider than the first page: nothing above it may clip it.
   html:has(body.se-print-ready),
   body.se-print-ready {
+    background: #fff !important;
     overflow: visible !important;
     width: auto !important;
     min-width: 0 !important;
@@ -205,11 +206,15 @@ pdf-page {
     overflow: hidden;
     break-after: page;
     break-inside: avoid;
-    margin: 0;
+    margin: 0 auto;
     padding: 0;
 
     &:last-child {
       break-after: auto;
+    }
+
+    &:not(:first-child) {
+      break-before: page;
     }
   }
 

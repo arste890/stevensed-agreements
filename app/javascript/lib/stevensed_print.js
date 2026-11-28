@@ -89,17 +89,26 @@ function buildSheet (pageContainer, src, widthPt, heightPt, pageName) {
   const rotated = isRotated(widthPt, heightPt)
 
   sheet.className = 'se-print-sheet'
-  sheet.style.width = `${rotated ? heightPt : widthPt}pt`
-  sheet.style.height = `${rotated ? widthPt : heightPt}pt`
   sheet.style.page = pageName
 
   const face = document.createElement('div')
 
   face.className = 'se-print-face'
-  face.style.width = `${widthPt}pt`
-  face.style.height = `${heightPt}pt`
 
-  if (rotated) face.style.transform = `translateX(${heightPt}pt) rotate(90deg)`
+  if (rotated) {
+    sheet.style.width = `${heightPt}pt`
+    sheet.style.height = `${widthPt}pt`
+    face.style.width = `${widthPt}pt`
+    face.style.height = `${heightPt}pt`
+    face.style.transform = `translateX(${heightPt}pt) rotate(90deg)`
+  } else {
+    // The page's own size, or smaller to fit when the browser keeps its own margins (iOS and macOS Safari add a
+    // header and footer); the shape never changes, so the fields stay in place.
+    sheet.style.width = `min(${widthPt}pt, 100vw, calc(100vh * ${widthPt / heightPt}))`
+    sheet.style.aspectRatio = `${widthPt} / ${heightPt}`
+    face.style.width = '100%'
+    face.style.height = '100%'
+  }
 
   const img = document.createElement('img')
 
