@@ -91,6 +91,17 @@ function installGuards () {
 }
 
 const PRINT_IMAGE_TIMEOUT = 15000
+const IMAGE_FIRST_TIMEOUT = 2000
+
+function imageReady (img) {
+  if (!img || (img.complete && img.naturalWidth)) return Promise.resolve()
+
+  return new Promise((resolve) => {
+    img.addEventListener('load', resolve, { once: true })
+    img.addEventListener('error', resolve, { once: true })
+    setTimeout(resolve, IMAGE_FIRST_TIMEOUT)
+  })
+}
 
 export function preparePrint () {
   const images = [...document.querySelectorAll('pdf-page > img')]
@@ -141,13 +152,20 @@ export default class PdfPage extends HTMLElement {
 
     if (!this.pdfUrl || !window.IntersectionObserver || !window.ResizeObserver) return
 
-    // Start fetching the library (and, from a document's first page, the PDF) early so the first
-    // page is quick.
-    if (this.pageNumber === 1) {
-      getPdfDocument(this.pdfUrl, this.dataset.sha256).catch(() => {})
-    } else {
-      loadPdfjs().catch(() => {})
-    }
+    // The page image comes first: pdf.js and the PDF (about 800 KB together) start downloading once
+    // it has arrived, or after IMAGE_FIRST_TIMEOUT, so they never slow the first page on a slow
+    // network. A document's first page then fetches the PDF straight away.
+    this.imageReady = imageReady(this.image)
+
+    this.imageReady.then(() => {
+      if (!this.isConnected) return
+
+      if (this.pageNumber === 1) {
+        getPdfDocument(this.pdfUrl, this.dataset.sha256).catch(() => {})
+      } else {
+        loadPdfjs().catch(() => {})
+      }
+    })
 
     const [near, far] = observers()
 
@@ -241,6 +259,9 @@ export default class PdfPage extends HTMLElement {
 
   async draw () {
     const token = (this.drawToken = (this.drawToken || 0) + 1)
+
+    await this.imageReady
+
     const [lib, pdf] = await Promise.all([loadPdfjs(), getPdfDocument(this.pdfUrl, this.dataset.sha256)])
 
     if (token !== this.drawToken || !this.isConnected) return
