@@ -111,6 +111,34 @@ describe 'Document PDF for pdf.js pages' do
       expect(response.headers['Content-Security-Policy']).to match(/worker-src 'self' blob:/)
     end
 
+    it 'shows the keep-a-copy notice with a Download PDF link for each document, and a print-only notice' do
+      get submit_form_path(submitter.slug)
+
+      doc = Nokogiri::HTML(response.body)
+      notice = doc.at_css('.se-copy-notice')
+
+      expect(notice.text).to include('Printing this page is unavailable', 'Download PDF', 'free of charge',
+                                     Stevensed::PAPER_COPY_EMAIL)
+      expect(doc.at_css('.se-print-notice').text).to include('Printing this page is unavailable')
+
+      links = notice.css('a.se-copy-notice__download')
+      expect(links.size).to eq(template.schema.size)
+
+      get links.first['href']
+      expect(response).to have_http_status(:ok)
+      expect(response.headers['Content-Disposition']).to start_with('attachment')
+      expect(response.headers['Content-Disposition']).to include("#{template.schema.first['name']}.pdf")
+      expect(response.body.b).to eq(template.documents.first.download.b)
+    end
+
+    it 'says paper copies are free in the paper-copy reply' do
+      allow(Stevensed::Consents).to receive(:request_paper!)
+
+      post submit_form_esign_consent_index_path(submitter.slug), params: { step: 'paper' }, as: :json
+
+      expect(response.parsed_body['message']).to include('free of charge')
+    end
+
     it 'wraps page images on the staff submission page' do
       sign_in(author)
 

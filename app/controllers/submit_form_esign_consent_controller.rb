@@ -71,7 +71,7 @@ class SubmitFormEsignConsentController < ApplicationController
     Stevensed::Consents.request_paper!(@submitter)
 
     render json: { message: 'Thank you. The Office of Legal Operations and Institutional Compliance will contact ' \
-                            'you to arrange paper copies.' }
+                            'you to arrange paper copies. Paper copies are free of charge.' }
   end
 
   def parse_dob

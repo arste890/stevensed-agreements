@@ -44,6 +44,7 @@
           <%= render 'submit_form/esign_consent', submitter: @submitter, decline_modal_id:, state: @stevensed_consent_gate %>
         <% end %>
       <% end %>
+      <%= render 'submit_form/stevensed_copy_notice', submitter: @submitter, schema: %>
       <% schema.each do |item| %>
         <% document = @submitter.submission.schema_documents.find { |a| a.uuid == item['attachment_uuid'] } %>
         <div id="document-<%= document.uuid %>">

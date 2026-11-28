@@ -120,3 +120,102 @@ pdf-page {
     break-before: page;
   }
 }
+
+// Signing page: keep-a-copy notice with Download PDF (app/views/submit_form/_stevensed_copy_notice.html.erb).
+.se-copy-notice {
+  margin: 1rem 0;
+  padding: 1rem 1.25rem;
+  border: 1px solid #d9d2c3;
+  border-left: 4px solid #1f2d4f;
+  border-radius: 0.5rem;
+  background: #faf7f0;
+  color: #1f2937;
+
+  &__title {
+    margin: 0 0 0.375rem;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+
+  &__text {
+    margin: 0;
+    font-size: 0.875rem;
+    line-height: 1.5;
+
+    a {
+      text-decoration: underline;
+    }
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+  }
+
+  &__download {
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
+    min-height: 2.75rem;
+    padding: 0.5rem 1rem;
+    border-radius: 9999px;
+    background: #1f2d4f;
+    color: #fff;
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+
+    &:hover,
+    &:focus-visible {
+      background: #2f4170;
+    }
+
+    &:focus-visible {
+      outline: 2px solid #1f2d4f;
+      outline-offset: 2px;
+    }
+  }
+}
+
+.se-print-notice {
+  display: none;
+}
+
+// The signing page prints only the notice: the document is kept with Download PDF instead.
+@media print {
+  body:has(.se-print-notice) * {
+    visibility: hidden !important;
+  }
+
+  body:has(.se-print-notice) page-container,
+  body:has(.se-print-notice) .se-copy-notice {
+    display: none !important;
+  }
+
+  // body:has() matches the specificity of the hiding rule above, so the notice wins.
+  body:has(.se-print-notice) .se-print-notice {
+    display: block !important;
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    padding: 0.75in;
+    color: #000;
+    font-size: 13pt;
+    line-height: 1.5;
+
+    &,
+    * {
+      visibility: visible !important;
+    }
+
+    .se-print-notice__title {
+      margin: 0 0 0.5rem;
+      font-size: 16pt;
+      font-weight: 600;
+    }
+  }
+}

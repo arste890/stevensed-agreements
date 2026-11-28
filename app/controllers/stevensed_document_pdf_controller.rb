@@ -18,10 +18,26 @@ class StevensedDocumentPdfController < ActionController::API
     response.headers['X-Robots-Tag'] = 'noindex, nofollow'
     response.headers['X-Stevensed-Sha256'] = Stevensed::DocumentPdf.sha256(attachment)
 
-    send_data data, type: Stevensed::DocumentPdf::CONTENT_TYPE, disposition: 'inline', filename: 'document.pdf'
+    # ?download=1: Download PDF on the signing page, a copy the signer keeps before signing.
+    if params[:download].present?
+      send_data data, type: Stevensed::DocumentPdf::CONTENT_TYPE, disposition: 'attachment',
+                      filename: Stevensed::DocumentPdf.download_filename(attachment, document_name(attachment))
+    else
+      send_data data, type: Stevensed::DocumentPdf::CONTENT_TYPE, disposition: 'inline', filename: 'document.pdf'
+    end
   rescue Stevensed::DocumentPdf::IntegrityError => e
     Rails.logger.error("[stevensed_document_pdf] #{e.message}")
 
     head :conflict
+  end
+
+  private
+
+  # The name the template gives the document, when the attachment belongs to a template or submission.
+  def document_name(attachment)
+    record = attachment.record
+    schema = record.try(:template_schema).presence || record.try(:schema)
+
+    Array(schema).find { |item| item['attachment_uuid'] == attachment.uuid }&.dig('name')
   end
 end

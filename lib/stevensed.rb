@@ -10,6 +10,8 @@ module Stevensed
   PRIVACY_URL = 'https://stevensed.org/privacy'
   TERMS_URL = 'https://stevensed.org/terms'
   CONTACT_EMAIL = ENV.fetch('STEVENSED_CONTACT_EMAIL', 'legal@stevensed.org')
+  # Paper copies are requested from the Office of the Registrar, as the e-sign consent (FRM-102 v5.0) says.
+  PAPER_COPY_EMAIL = ENV.fetch('STEVENSED_PAPER_COPY_EMAIL', 'admin@stevensed.org')
   LEGAL_ENTITY = 'StevensED LLC'
   PKI_URL = ENV.fetch('STEVENSED_PKI_URL', 'https://pki.stevensed.org/')
   SOURCE_URL = ENV.fetch('SOURCE_URL', 'https://github.com/arste890/stevensed-agreements')

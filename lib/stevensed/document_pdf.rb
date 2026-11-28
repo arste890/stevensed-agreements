@@ -65,8 +65,31 @@ module Stevensed
       digest
     end
 
-    def path(attachment)
-      Rails.application.routes.url_helpers.stevensed_document_pdf_path(signed_key: attachment.signed_key)
+    def path(attachment, download: false)
+      Rails.application.routes.url_helpers.stevensed_document_pdf_path(
+        signed_key: attachment.signed_key, **(download ? { download: 1 } : {})
+      )
+    end
+
+    # A saved copy is named after the document (the name shown to the signer), never a storage key.
+    def download_filename(attachment, name = nil)
+      base = name.presence || File.basename(attachment.blob.filename.to_s, '.*')
+      base = base.to_s.gsub(%r{[\\/:*?"<>|\x00-\x1f]}, ' ').squish.first(150).presence || 'document'
+
+      "#{base}.pdf"
+    end
+
+    # Download PDF links for the unsigned documents of a signing page, in schema order.
+    def downloads_for(submission, schema)
+      schema.filter_map do |item|
+        document = submission.schema_documents.find { |a| a.uuid == item['attachment_uuid'] }
+
+        next unless document && pdf?(document)
+
+        name = item['name'].presence || File.basename(document.blob.filename.to_s, '.*')
+
+        { name:, path: path(document, download: true) }
+      end
     end
 
     # Attributes for the <pdf-page> element that wraps a page image.

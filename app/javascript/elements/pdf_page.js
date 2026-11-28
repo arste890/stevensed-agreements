@@ -82,6 +82,9 @@ function installGuards () {
   window.addEventListener('beforeprint', () => { preparePrint() })
 
   document.addEventListener('keydown', (e) => {
+    // The signing page prints only its keep-a-copy notice (.se-print-notice): nothing to load first.
+    if (document.querySelector('.se-print-notice')) return
+
     if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key?.toLowerCase() === 'p' && document.querySelector('pdf-page')) {
       e.preventDefault()
 
@@ -104,6 +107,8 @@ function imageReady (img) {
 }
 
 export function preparePrint () {
+  if (document.querySelector('.se-print-notice')) return Promise.resolve()
+
   const images = [...document.querySelectorAll('pdf-page > img')]
 
   images.forEach((img) => { img.loading = 'eager' })
