@@ -31,7 +31,8 @@ describe SubmitterMailer do
 
     expect(html).not_to include('<img')
     expect(html).to include('>StevensED</td>', '>Stevens Education</td>')
-    expect(html).to include(%(notify <a style="color:#FFFFFF;text-decoration:underline;white-space:nowrap;" href="mailto:#{Stevensed::CONTACT_EMAIL}">))
+    link_style = 'color:#FFFFFF;text-decoration:underline;white-space:nowrap;'
+    expect(html).to include(%(notify <a style="#{link_style}" href="mailto:#{Stevensed::CONTACT_EMAIL}">))
   end
 
   it 'shows the sender and organization when no requester was chosen' do
