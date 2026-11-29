@@ -38,6 +38,15 @@ class SubmitFormDownloadController < ApplicationController
       ActiveStorage::Blob.proxy_path(attachment.blob, expires_at: FILES_TTL.from_now.to_i)
     end
 
+    # StevensED: evidence of exactly what the signer kept before signing (each file's SHA-256, time, IP and
+    # browser), shown in the audit log. A copy altered later no longer matches its recorded fingerprint.
+    files = attachments.map do |attachment|
+      { name: attachment.blob.filename.to_s, sha256: Stevensed::DocumentPdf.blob_sha256(attachment.blob) }
+    end
+
+    SubmissionEvents.create_with_tracking_data(@submitter, 'stevensed_unsigned_copy_downloaded', request,
+                                               { files:, signed_by_earlier_signer: last_completed_submitter.present? })
+
     render json: urls
   end
 end

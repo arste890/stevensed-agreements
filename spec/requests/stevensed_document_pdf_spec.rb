@@ -111,7 +111,7 @@ describe 'Document PDF for pdf.js pages' do
       expect(response.headers['Content-Security-Policy']).to match(/worker-src 'self' blob:/)
     end
 
-    it 'offers Download (the full unsigned documents) and Print in Other actions, even with partial download off' do
+    it 'offers Download (the full unsigned documents) in Other actions, even with partial download off' do
       create(:account_config, account:, key: AccountConfig::ALLOW_TO_PARTIAL_DOWNLOAD_KEY, value: false)
 
       get submit_form_path(submitter.slug)
@@ -119,7 +119,7 @@ describe 'Document PDF for pdf.js pages' do
       menu = Nokogiri::HTML(response.body).at_css('.se-other-actions__menu')
 
       expect(menu.css('a.se-download-pdf')).to be_empty
-      expect(menu.at_css('[data-se-print]').text).to include('Print')
+      expect(menu.at_css('[data-se-print]')).to be_nil
 
       download = menu.at_css('download-button')
       expect(download['data-src']).to eq(submit_form_download_index_path(submitter.slug))
@@ -132,6 +132,19 @@ describe 'Document PDF for pdf.js pages' do
 
       get urls.first
       expect(response.body.b).to eq(template.documents.first.download.b)
+    end
+
+    it 'records each copy downloaded before signing, with its SHA-256, in the audit log' do
+      get submit_form_download_index_path(submitter.slug)
+
+      event = submitter.submission_events.find_by!(event_type: 'stevensed_unsigned_copy_downloaded')
+      file = event.data['files'].first
+
+      expect(file['sha256']).to eq(Digest::SHA256.hexdigest(template.documents.first.download))
+      expect(event.data['ip']).to be_present
+
+      text = Stevensed::Records.event_text(event, 'Pat Parent')
+      expect(text).to include('Copy downloaded before signing', 'Pat Parent', file['sha256'])
     end
 
     it 'saves the PDF under the document name with ?download=1' do

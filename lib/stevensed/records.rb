@@ -121,6 +121,11 @@ module Stevensed
       when 'stevensed_hold_released'
         I18n.t('submission_event_names.stevensed_hold_released_by_html',
                user: data['user_name'].presence || I18n.t('stevensed.records.staff'))
+      when 'stevensed_unsigned_copy_downloaded'
+        files = Array(data['files']).map { |f| "#{ERB::Util.html_escape(f['name'])} (SHA-256 #{f['sha256']})" }
+
+        I18n.t('submission_event_names.stevensed_unsigned_copy_downloaded_html',
+               submitter_name:, files: files.join('; '))
       end
     end
   end

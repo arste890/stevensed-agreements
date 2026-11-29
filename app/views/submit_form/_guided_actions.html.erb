@@ -20,12 +20,7 @@
         </download-button>
       </li>
     <% end %>
-    <%# StevensED: Download (above, always offered before signing) and Print keep the document storable and printable before signing (UETA §8(c), Utah Code §46-4-108; ESIGN §101(c)). %>
-    <li role="none">
-      <button type="button" role="menuitem" data-se-print class="flex items-center gap-2 w-full">
-        <%= svg_icon('printer', class: 'w-5 h-5') %><span>Print</span>
-      </button>
-    </li>
+    <%# StevensED: Download above is always offered before signing, so the signer can store and print the document (UETA §8(c), Utah Code §46-4-108; ESIGN §101(c)); each download is recorded in the audit log. %>
     <% if form_configs[:with_delegate] && can_act %>
       <li role="none">
         <modal-button data-target="<%= delegate_modal_id %>" class="flex">

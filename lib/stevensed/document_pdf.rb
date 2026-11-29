@@ -55,6 +55,11 @@ module Stevensed
       attachment.blob.metadata.to_h[SHA256_KEY].presence
     end
 
+    # SHA-256 of a blob, cached in its metadata after the first read.
+    def blob_sha256(blob)
+      blob.metadata.to_h[SHA256_KEY].presence || remember_sha256(blob, blob.download)
+    end
+
     def remember_sha256(blob, data)
       digest = Digest::SHA256.hexdigest(data)
 
