@@ -111,24 +111,34 @@ describe 'Document PDF for pdf.js pages' do
       expect(response.headers['Content-Security-Policy']).to match(/worker-src 'self' blob:/)
     end
 
-    it 'offers Download original PDF for each document and Print in the Other actions menu, with no banner' do
+    it 'offers Download (the full unsigned documents) and Print in Other actions, even with partial download off' do
+      create(:account_config, account:, key: AccountConfig::ALLOW_TO_PARTIAL_DOWNLOAD_KEY, value: false)
+
       get submit_form_path(submitter.slug)
 
-      doc = Nokogiri::HTML(response.body)
-      menu = doc.at_css('.se-other-actions__menu')
+      menu = Nokogiri::HTML(response.body).at_css('.se-other-actions__menu')
 
-      expect(doc.at_css('.se-copy-notice')).to be_nil
+      expect(menu.css('a.se-download-pdf')).to be_empty
       expect(menu.at_css('[data-se-print]').text).to include('Print')
 
-      links = menu.css('a.se-download-pdf')
-      expect(links.size).to eq(template.schema.size)
-      expect(links.first.text).to include('Download original PDF')
+      download = menu.at_css('download-button')
+      expect(download['data-src']).to eq(submit_form_download_index_path(submitter.slug))
 
-      get links.first['href']
+      get download['data-src']
       expect(response).to have_http_status(:ok)
+
+      urls = response.parsed_body
+      expect(urls.size).to eq(template.schema.size)
+
+      get urls.first
+      expect(response.body.b).to eq(template.documents.first.download.b)
+    end
+
+    it 'saves the PDF under the document name with ?download=1' do
+      get stevensed_document_pdf_path(signed_key: template.documents.first.signed_key, download: 1)
+
       expect(response.headers['Content-Disposition']).to start_with('attachment')
       expect(response.headers['Content-Disposition']).to include("#{template.schema.first['name']}.pdf")
-      expect(response.body.b).to eq(template.documents.first.download.b)
     end
 
     it 'says paper copies are free in the paper-copy reply' do

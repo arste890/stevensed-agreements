@@ -79,19 +79,6 @@ module Stevensed
       "#{base}.pdf"
     end
 
-    # Download PDF links for the unsigned documents of a signing page, in schema order.
-    def downloads_for(submission, schema)
-      schema.filter_map do |item|
-        document = submission.schema_documents.find { |a| a.uuid == item['attachment_uuid'] }
-
-        next unless document && pdf?(document)
-
-        name = item['name'].presence || File.basename(document.blob.filename.to_s, '.*')
-
-        { name:, path: path(document, download: true) }
-      end
-    end
-
     # Attributes for the <pdf-page> element that wraps a page image.
     def page_attributes(attachment, page_index)
       return {} unless attachment && pdf?(attachment)

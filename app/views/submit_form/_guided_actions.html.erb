@@ -8,7 +8,7 @@
     <%= svg_icon('chevron_down', class: 'w-4 h-4 stroke-2') %>
   </label>
   <ul tabindex="0" class="dropdown-content menu z-[60] mt-2 p-2 shadow-lg bg-base-100 rounded-box se-other-actions__menu" role="menu">
-    <% if form_configs[:with_partial_download] %>
+    <% if form_configs[:with_partial_download] || !submitter.completed_at? %>
       <li role="none">
         <download-button role="menuitem" tabindex="0" data-src="<%= submit_form_download_index_path(submitter.slug) %>" class="flex items-center gap-2">
           <span class="flex items-center gap-2" data-target="download-button.defaultButton">
@@ -20,16 +20,7 @@
         </download-button>
       </li>
     <% end %>
-    <%# StevensED: the signer can keep the document before signing (UETA §8(c), Utah Code §46-4-108; ESIGN §101(c)): the unsigned PDF, and Print (every page at print resolution, fields in place; lib/stevensed_print.js). %>
-    <% schema = submitter.submission.template_schema.presence || submitter.submission.template&.schema || [] %>
-    <% downloads = submitter.completed_at? ? [] : Stevensed::DocumentPdf.downloads_for(submitter.submission, schema) %>
-    <% downloads.each do |download| %>
-      <li role="none">
-        <a role="menuitem" href="<%= download[:path] %>" download data-turbo="false" class="flex items-center gap-2 se-download-pdf">
-          <%= svg_icon('download', class: 'w-5 h-5') %><span>Download original PDF<% if downloads.size > 1 %>: <%= download[:name] %><% end %></span>
-        </a>
-      </li>
-    <% end %>
+    <%# StevensED: Download (above, always offered before signing) and Print keep the document storable and printable before signing (UETA §8(c), Utah Code §46-4-108; ESIGN §101(c)). %>
     <li role="none">
       <button type="button" role="menuitem" data-se-print class="flex items-center gap-2 w-full">
         <%= svg_icon('printer', class: 'w-5 h-5') %><span>Print</span>

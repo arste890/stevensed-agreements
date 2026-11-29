@@ -16,9 +16,9 @@ class SubmitFormDownloadController < ApplicationController
                                           @submitter.submission.expired? ||
                                           @submitter.submission.completed_at? ||
                                           @submitter.submission.template&.archived_at? ||
-                                          AccountConfig.exists?(account_id: @submitter.account_id,
-                                                                key: AccountConfig::ALLOW_TO_PARTIAL_DOWNLOAD_KEY,
-                                                                value: false) ||
+                                          # StevensED: the signer can always store and print the document before
+                                          # signing (UETA §8(c), Utah Code §46-4-108), so the account switch that
+                                          # turns this download off is not honoured.
                                           !Submitters::AuthorizedForForm.call(@submitter, current_user, request,
                                                                               with_order: true)
 
