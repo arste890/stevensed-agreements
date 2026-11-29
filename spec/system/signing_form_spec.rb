@@ -125,7 +125,8 @@ RSpec.describe 'Signing Form' do
       fill_in 'Cell code', with: '123'
       find('#submit_form_button').click
 
-      expect(page).to have_button('Download')
+      # Completion runs inline in specs (documents, audit log and the signer's emailed copy), so allow for it.
+      expect(page).to have_button('Download', wait: 10)
       expect(page).to have_content('Document has been signed!')
 
       submitter = template.submissions.last.submitters.last
@@ -202,7 +203,7 @@ RSpec.describe 'Signing Form' do
       fill_in 'Cell code', with: '123'
       find('#submit_form_button').click
 
-      expect(page).to have_button('Download')
+      expect(page).to have_button('Download', wait: 10)
       expect(page).to have_content('Document has been signed!')
 
       submitter = template.submissions.last.submitters.last
@@ -280,7 +281,7 @@ RSpec.describe 'Signing Form' do
       fill_in 'Cell code', with: '123'
       find('#submit_form_button').click
 
-      expect(page).to have_button('Download')
+      expect(page).to have_button('Download', wait: 10)
       expect(page).to have_content('Document has been signed!')
 
       submitter = template.submissions.last.submitters.last
@@ -359,7 +360,7 @@ RSpec.describe 'Signing Form' do
       fill_in 'Cell code', with: '123'
       find('#submit_form_button').click
 
-      expect(page).to have_button('Download')
+      expect(page).to have_button('Download', wait: 10)
       expect(page).to have_content('Document has been signed!')
 
       submitter.reload
@@ -559,7 +560,7 @@ RSpec.describe 'Signing Form' do
       visit submit_form_path(slug: submitter.slug)
 
       find('#expand_form_button').click
-      page.find('canvas').click([], { x: 150, y: 100 })
+      page.find('#form_container canvas').click([], { x: 150, y: 100 })
 
       click_button 'Sign and Complete'
 

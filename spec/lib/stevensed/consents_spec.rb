@@ -246,7 +246,7 @@ describe Stevensed::Consents do
         .with(consent_signer, to: a_string_including('pat@example.org'), sig: true)
     end
 
-    it 'sends no copy when the account has turned documents copy emails off' do
+    it 'sends the copy even when the account has turned documents copy emails off (signers must keep a copy)' do
       create(:account_config, account:, key: AccountConfig::SUBMITTER_DOCUMENTS_COPY_EMAIL_KEY,
                               value: { 'enabled' => false })
       frm102m
@@ -255,7 +255,8 @@ describe Stevensed::Consents do
 
       ProcessSubmitterCompletionJob.new.send(:enqueue_completed_emails, consent_signer)
 
-      expect(SubmitterMailer).not_to have_received(:documents_copy_email)
+      expect(SubmitterMailer).to have_received(:documents_copy_email)
+        .with(consent_signer, to: a_string_including('pat@example.org'), sig: true)
     end
   end
 end

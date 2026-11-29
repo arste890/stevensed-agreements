@@ -26,6 +26,7 @@
       :selected-submitter="selectedSubmitter"
       :total-pages="sortedPreviewImages.length"
       :image="image"
+      :pdf-url="pdfUrl"
       :attachment-uuid="document.uuid"
       :with-fields-detection="withFieldsDetection"
       @drop-field="$emit('drop-field', { ...$event, attachment_uuid: document.uuid })"
@@ -174,6 +175,11 @@ export default {
       } else {
         return ''
       }
+    },
+    pdfUrl () {
+      if (!this.document.signed_key || !this.document.metadata?.pdf) return null
+
+      return this.basePreviewUrl + `/stevensed/document_pdf/${this.document.signed_key}`
     },
     numberOfPages () {
       return this.document.metadata?.pdf?.number_of_pages || this.document.preview_images.length

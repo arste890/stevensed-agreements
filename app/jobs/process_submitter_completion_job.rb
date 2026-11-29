@@ -166,15 +166,16 @@ class ProcessSubmitterCompletionJob
     end
   end
 
-  def documents_copy_email_enabled?(submitter, configs)
-    return false if submitter.template&.preferences&.dig('documents_copy_email_enabled') == false
-
-    configs.value['enabled'] != false
+  # StevensED: every signer keeps the completed document with its audit log (UETA §8(c), Utah Code §46-4-108;
+  # ESIGN §101(c)). The signing page cannot be printed, so the copy email is always sent: account and template
+  # switches, and a signer's "do not email" flag (which governs invitations), do not turn it off.
+  def documents_copy_email_enabled?(_submitter, _configs)
+    true
   end
 
   def enqueue_copy_emails(submitter, configs)
-    to = submitter.submission.submitters.reject { |e| e.preferences['send_email'] == false }
-                  .sort_by { |e| e.completed_at || Time.current }.select(&:email?).map(&:friendly_name)
+    to = submitter.submission.submitters.sort_by { |e| e.completed_at || Time.current }
+                  .select(&:email?).map(&:friendly_name)
 
     return if to.blank?
 

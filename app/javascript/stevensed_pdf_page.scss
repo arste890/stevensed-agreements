@@ -1,0 +1,201 @@
+// StevensED: <pdf-page> (app/javascript/elements/pdf_page.js). Imported by form.scss and application.scss.
+
+pdf-page {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+
+  > img {
+    -webkit-user-drag: none;
+    pointer-events: none;
+  }
+
+  &.stevensed-pdf-page--drawn > img {
+    visibility: hidden;
+  }
+}
+
+.stevensed-pdf-page__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+// Text layer, after pdf.js web/pdf_viewer.css (.textLayer), reduced to what a read-only page needs.
+// The words are transparent and exist for screen readers; nothing in it can be selected.
+.stevensed-pdf-page__text {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  line-height: 1;
+  text-align: initial;
+  text-size-adjust: none;
+  -webkit-text-size-adjust: none;
+  forced-color-adjust: none;
+  transform-origin: 0 0;
+  pointer-events: none;
+  --min-font-size: 1;
+  --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+  --min-font-size-inv: calc(1 / var(--min-font-size));
+
+  &,
+  * {
+    -webkit-user-select: none !important;
+    user-select: none !important;
+    cursor: default;
+  }
+
+  :is(span, br) {
+    color: transparent;
+    position: absolute;
+    white-space: pre;
+    transform-origin: 0% 0%;
+  }
+
+  > :not(.markedContent),
+  .markedContent span:not(.markedContent) {
+    --font-height: 0;
+    --scale-x: 1;
+    --rotate: 0deg;
+
+    font-size: calc(var(--text-scale-factor) * var(--font-height));
+    transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
+  }
+
+  .markedContent {
+    display: contents;
+  }
+
+  ::selection {
+    background: transparent;
+  }
+
+  .endOfContent {
+    display: none;
+  }
+
+  &[data-main-rotation="90"] {
+    transform: rotate(90deg) translateY(-100%);
+  }
+
+  &[data-main-rotation="180"] {
+    transform: rotate(180deg) translate(-100%, -100%);
+  }
+
+  &[data-main-rotation="270"] {
+    transform: rotate(270deg) translateX(-100%);
+  }
+}
+
+// Print root (app/javascript/lib/stevensed_print.js): one sheet per document page at the page's own size and
+// orientation (named @page rules added at print time), the page drawn at print resolution, fields and
+// signatures in place, nothing else from the screen.
+#se-print-root {
+  display: none;
+}
+
+.se-print-progress {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(15 23 42 / 0.45);
+
+  &__box {
+    min-width: 16rem;
+    padding: 1.25rem 1.5rem;
+    border-radius: 0.75rem;
+    background: #fff;
+    color: #1f2937;
+    font-size: 1rem;
+    text-align: center;
+    box-shadow: 0 10px 30px rgb(0 0 0 / 0.2);
+  }
+}
+
+@media print {
+  body.se-print-ready > :not(#se-print-root) {
+    display: none !important;
+  }
+
+  // A landscape sheet is wider than the first page: nothing above it may clip it.
+  html:has(body.se-print-ready),
+  body.se-print-ready {
+    background: #fff !important;
+    overflow: visible !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  body.se-print-ready #se-print-root {
+    display: block !important;
+  }
+
+  .se-print-sheet {
+    position: relative;
+    overflow: hidden;
+    break-after: page;
+    break-inside: avoid;
+    margin: 0 auto;
+    padding: 0;
+
+    &:last-child {
+      break-after: avoid;
+    }
+  }
+
+  // The page itself, at its own width and height (turned within a portrait sheet for landscape in Chromium).
+  .se-print-face {
+    position: absolute;
+    top: 0;
+    left: 0;
+    container-type: size;
+    transform-origin: 0 0;
+
+    > img {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  }
+
+  .se-print-overlay {
+    position: absolute;
+    inset: 0;
+
+    // Values and signatures print; the editing aids around them do not.
+    .field-area,
+    field-value {
+      outline: none !important;
+      box-shadow: none !important;
+      border-color: transparent !important;
+    }
+
+    .field-area {
+      background: transparent !important;
+    }
+
+    // The active field's name tag and the icons in empty fields are screen aids.
+    .field-area-active-label,
+    .field-area > div.absolute.top-0.bottom-0,
+    .field-area .opacity-50,
+    button,
+    [data-se-print-hide],
+    .tooltip,
+    .tooltip::before,
+    .tooltip::after {
+      display: none !important;
+    }
+  }
+}

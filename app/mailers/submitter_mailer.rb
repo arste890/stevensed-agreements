@@ -127,17 +127,11 @@ class SubmitterMailer < ApplicationMailer
     @submitter = submitter
     @sig = submitter.signed_id(expires_in: SIGN_TTL, purpose: :download_completed) if sig
 
-    template_preferences = @submitter.template&.preferences || {}
-
     @email_config = AccountConfigs.find_for_account(@current_account, AccountConfig::SUBMITTER_DOCUMENTS_COPY_EMAIL_KEY)
 
-    add_completed_email_attachments!(
-      submitter,
-      with_documents: template_preferences['documents_copy_email_attach_documents'] != false &&
-                      (@email_config.nil? || @email_config.value['attach_documents'] != false),
-      with_audit_log: template_preferences['documents_copy_email_attach_audit'] != false &&
-                      (@email_config.nil? || @email_config.value['attach_audit_log'] != false)
-    )
+    # StevensED: the signer's copy always carries the document and its audit log (over 10 MB, links valid for
+    # SIGN_TTL instead); see ProcessSubmitterCompletionJob#documents_copy_email_enabled?.
+    add_completed_email_attachments!(submitter, with_documents: true, with_audit_log: true)
 
     assign_message_metadata('submitter_documents_copy', @submitter)
     reply_to = build_submitter_reply_to(submitter, email_config: @email_config, documents_copy_email: true)

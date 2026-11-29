@@ -8,7 +8,7 @@
     <%= svg_icon('chevron_down', class: 'w-4 h-4 stroke-2') %>
   </label>
   <ul tabindex="0" class="dropdown-content menu z-[60] mt-2 p-2 shadow-lg bg-base-100 rounded-box se-other-actions__menu" role="menu">
-    <% if form_configs[:with_partial_download] %>
+    <% if form_configs[:with_partial_download] || !submitter.completed_at? %>
       <li role="none">
         <download-button role="menuitem" tabindex="0" data-src="<%= submit_form_download_index_path(submitter.slug) %>" class="flex items-center gap-2">
           <span class="flex items-center gap-2" data-target="download-button.defaultButton">
@@ -20,6 +20,7 @@
         </download-button>
       </li>
     <% end %>
+    <%# StevensED: Download above is always offered before signing, so the signer can store and print the document (UETA §8(c), Utah Code §46-4-108; ESIGN §101(c)); each download is recorded in the audit log. %>
     <% if form_configs[:with_delegate] && can_act %>
       <li role="none">
         <modal-button data-target="<%= delegate_modal_id %>" class="flex">

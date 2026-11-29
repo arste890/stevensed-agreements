@@ -8,6 +8,7 @@ import ToggleSubmit from './elements/toggle_submit'
 import FetchForm from './elements/fetch_form'
 import ScrollButtons from './elements/scroll_buttons'
 import PageContainer from './elements/page_container'
+import PdfPage from './elements/pdf_page' // StevensED
 import SubmitForm from './elements/submit_form'
 import ModalButton from './elements/modal_button'
 import NativeAction from './elements/native_action'
@@ -21,6 +22,7 @@ safeRegisterElement('toggle-submit', ToggleSubmit)
 safeRegisterElement('fetch-form', FetchForm)
 safeRegisterElement('scroll-buttons', ScrollButtons)
 safeRegisterElement('page-container', PageContainer)
+safeRegisterElement('pdf-page', PdfPage) // StevensED
 safeRegisterElement('submit-form', SubmitForm)
 safeRegisterElement('modal-button', ModalButton)
 safeRegisterElement('native-action', NativeAction)
