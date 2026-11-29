@@ -151,7 +151,7 @@ pdf-page {
     padding: 0;
 
     &:last-child {
-      break-after: auto;
+      break-after: avoid;
     }
   }
 

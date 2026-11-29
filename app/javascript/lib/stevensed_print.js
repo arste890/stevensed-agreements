@@ -110,8 +110,8 @@ function buildSheet (pageContainer, src, widthPt, heightPt, pageName) {
   } else {
     // The page's own size, or smaller to fit when the browser keeps its own margins (iOS and macOS Safari add a
     // header and footer); the shape never changes, so the fields stay in place.
-    // 2px short of the page: a sheet that fills the page exactly makes Firefox add a blank page after it.
-    sheet.style.width = `min(${widthPt}pt, 100vw, calc((100vh - 2px) * ${widthPt / heightPt}))`
+    // A few px short of the page: a sheet that fills the page exactly makes Firefox add a blank page after it.
+    sheet.style.width = `min(${widthPt}pt, 100vw, calc((100vh - 4px) * ${widthPt / heightPt}))`
     sheet.style.aspectRatio = `${widthPt} / ${heightPt}`
     face.style.width = '100%'
     face.style.height = '100%'
