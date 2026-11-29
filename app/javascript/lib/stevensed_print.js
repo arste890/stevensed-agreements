@@ -166,6 +166,14 @@ function install (sheets, sizes) {
   document.head.appendChild(style)
   document.body.appendChild(root)
   document.body.classList.add('se-print-ready')
+
+  // Firefox's print preview starts a blank page when the page type changes after the last sheet (from its
+  // named size back to the document's default), so the document and the root take the last sheet's page type.
+  const lastPage = sheets[sheets.length - 1]?.style.page || ''
+
+  root.style.page = lastPage
+  document.documentElement.style.setProperty('page', lastPage)
+  document.body.style.setProperty('page', lastPage)
 }
 
 function sizeName (sizes, widthPt, heightPt) {
@@ -263,6 +271,8 @@ export function cleanup () {
   document.getElementById(ROOT_ID)?.remove()
   document.getElementById(STYLE_ID)?.remove()
   document.body.classList.remove('se-print-ready')
+  document.documentElement.style.removeProperty('page')
+  document.body.style.removeProperty('page')
   objectUrls.forEach((url) => URL.revokeObjectURL(url))
   objectUrls = []
 }
