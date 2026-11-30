@@ -227,7 +227,6 @@ module Submissions
         sender && [t(:sender), cell.call(sender_label(sender))],
         [t(:created), cell.call(format_time(submission.created_at, timezone, :long))],
         completed_at && [t(:completed), cell.call(format_time(completed_at, timezone, :long))],
-        [t(:signers), cell.call(signers_summary(submission, timezone))],
         [t(:issued_by), cell.call("#{Stevensed::LEGAL_ENTITY}, #{Stevensed::OFFICE}")],
         [t(:log_generated), cell.call(format_time(Time.current, timezone, :long))]
       ].compact
@@ -1127,20 +1126,6 @@ module Submissions
     # Every time in the log carries seconds and its zone abbreviation, with the same moment in UTC (ISO 8601).
     def format_time(time, timezone, _format)
       "#{Stevensed.format_datetime(time, timezone, seconds: true)} (#{utc_time(time)})"
-    end
-
-    # Who signed and when, for the summary: "Jordan Reyes (Instructor), signed 1:11:50 PM MST".
-    def signers_summary(submission, timezone)
-      submission.template_submitters.filter_map do |item|
-        submitter = submission.submitters.find { |e| e.uuid == item['uuid'] }
-        next unless submitter&.completed_at
-
-        name = Stevensed::SignerName.for(submitter) || submitter.email
-        time = format_time(submitter.completed_at, timezone, :long)
-
-        t(:signer_summary, name: TextUtils.maybe_rtl_reverse(name.to_s.squish),
-                           role: TextUtils.maybe_rtl_reverse(item['name'].to_s), time:)
-      end.join("\n\n")
     end
 
     # Non-breaking hyphens and spaces keep a UTC time on one line.

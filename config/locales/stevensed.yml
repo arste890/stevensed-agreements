@@ -228,7 +228,6 @@ en:
       envelope: Envelope
       document_count: Document %{number} of %{total}
       page: page %{number}
-      signer_summary: "%{name} (%{role})\nSigned %{time}"
       pages: Pages
       consent_record: Consent form
       version: version %{number}
