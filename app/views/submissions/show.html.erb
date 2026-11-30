@@ -46,6 +46,15 @@
               <span class="hidden md:inline"><%= t('audit_log') %></span>
             </a>
           </native-action>
+          <%# StevensED: a reissued log of an imported record keeps the original, for staff (Stevensed::AuditReissue). %>
+          <% if signed_in? && can?(:manage, @submission) && @submission.original_audit_trail.present? %>
+            <native-action data-label="<%= t('stevensed.original_audit_log') %>" data-icon="external_link">
+              <a href="<%= ActiveStorage::Blob.proxy_path(@submission.original_audit_trail.blob, expires_at: 4.hours.from_now) %>" class="white-button" target="_blank" title="<%= t('stevensed.original_audit_log_title', docuseal: Stevensed::AuditReissue::ISSUER) %>">
+                <%= svg_icon('external_link', class: 'w-6 h-6') %>
+                <span class="hidden md:inline"><%= t('stevensed.original_audit_log') %></span>
+              </a>
+            </native-action>
+          <% end %>
         <% elsif signed_in? && !is_generating %>
           <native-action data-label="<%= t('event_log') %>" data-icon="logs">
             <open-modal-mobile class="flex">

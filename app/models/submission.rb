@@ -66,6 +66,10 @@ class Submission < ApplicationRecord
   attribute :slug, :string, default: -> { SecureRandom.base58(14) }
 
   has_one_attached :audit_trail
+  # StevensED: an imported record whose audit log was reissued keeps the original log and the transcription record
+  # (Stevensed::AuditReissue).
+  has_one_attached :original_audit_trail
+  has_one_attached :audit_reissue_record
   has_one_attached :combined_document
   has_one_attached :merged_document
   has_one_attached :preview_merged_document

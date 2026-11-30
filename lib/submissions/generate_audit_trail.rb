@@ -122,6 +122,11 @@ module Submissions
         document = compact if compact.pages.count < document.pages.count
       end
 
+      # StevensED: a reissued log of an imported record carries the original (Stevensed::AuditReissue).
+      if (original = submission.original_audit_trail.presence) && submission.audit_reissue_record.attached?
+        Stevensed::AuditReissue.append_annex(document, original.blob.download)
+      end
+
       document
     end
 
@@ -152,7 +157,10 @@ module Submissions
 
       last_submitter = submission.submitters.select(&:completed_at).max_by(&:completed_at)
 
-      with_signature_id = configs.find { |c| c.key == AccountConfig::WITH_SIGNATURE_ID }&.value == true
+      # StevensED: present for an imported record whose log is reissued (Stevensed::AuditReissue).
+      reissue = Stevensed::AuditReissue.record(submission) if submission.original_audit_trail.attached?
+
+      with_signature_id =configs.find { |c| c.key == AccountConfig::WITH_SIGNATURE_ID }&.value == true
       with_file_links = configs.find { |c| c.key == AccountConfig::WITH_FILE_LINKS_KEY }&.value == true
       with_audit_values = configs.find { |c| c.key == AccountConfig::WITH_AUDIT_VALUES_KEY }&.value != false
       with_audit_sender = configs.find { |c| c.key == AccountConfig::WITH_AUDIT_SENDER_KEY }&.value == true
@@ -196,7 +204,12 @@ module Submissions
 
       composer.text(account.testing? ? I18n.t('testing_log_not_for_production_use') : t(:title),
                     font: [SERIF, { variant: :bold }], font_size: TYPE[:title], fill_color: INK,
-                    padding: [0, 0, gap.call(8), 0])
+                    padding: [0, 0, gap.call(reissue ? 2 : 8), 0])
+
+      if reissue
+        composer.text(t(:reissue_subtitle), font: SANS, font_size: TYPE[:name], fill_color: MUTED,
+                                            padding: [0, 0, gap.call(8), 0])
+      end
 
       layout = composer.document.layout
       # An empty cell has no height and HexaPDF can never place it, so empty values read "Not recorded".
@@ -218,6 +231,18 @@ module Submissions
         [t(:issued_by), cell.call("#{Stevensed::LEGAL_ENTITY}, #{Stevensed::OFFICE}")],
         [t(:log_generated), cell.call(format_time(Time.current, timezone, :long))]
       ].compact
+
+      if reissue
+        summary_rows += [
+          [t(:reissue_recorded_by), cell.call(t(:reissue_recorded_by_text))],
+          [t(:reissue_imported),
+           cell.call(t(:reissue_imported_text,
+                       date: Stevensed.format_date(Time.zone.parse(reissue['imported_at']).in_time_zone(timezone))))],
+          [t(:reissue_reissued),
+           cell.call(t(:reissue_reissued_text, date: Stevensed.format_date(Time.current.in_time_zone(timezone))))],
+          [t(:reissue_original_sha256), cell.call(group_hex(reissue.dig('original', 'sha256')), style: :hash)]
+        ]
+      end
 
       if show_verify?(submission)
         summary_rows << [I18n.t('verify'),
@@ -248,6 +273,25 @@ module Submissions
         end
 
         original_hashes = original_documents.map { |attachment| sha256_hex(attachment) }
+
+        if reissue
+          stored_hex = Digest::SHA256.hexdigest(document.download)
+          entry = reissue['documents'].find { |e| e['stored_sha256'] == stored_hex } || {}
+          verbatim = ->(key) { Stevensed::AuditReissue.display(entry[key]) || t(:reissue_not_recorded) }
+
+          next [
+            (if document_index.positive?
+               { header: [t(:document_count, number: document_index + 1, total: result_documents.size), ''] }
+             end),
+            [cell.call(t(:file_name)), strong.call(TextUtils.maybe_rtl_reverse(document.filename.to_s))],
+            [cell.call(t(:reissue_document_original_sha256)),
+             cell.call(verbatim.call('original_sha256'), style: :hash)],
+            [cell.call(t(:reissue_document_result_sha256)), cell.call(verbatim.call('result_sha256'), style: :hash)],
+            [cell.call(t(:reissue_document_stored_sha256)), cell.call(group_hex(stored_hex), style: :hash)],
+            (pages = page_count(document)) && [cell.call(t(:pages)), cell.call(pages)],
+            [cell.call(t(:reissue_sealed_by)), cell.call(t(:reissue_sealed_by_text))]
+          ].select(&:itself)
+        end
 
         [
           (if document_index.positive?
@@ -340,6 +384,25 @@ module Submissions
           *(completed_event.data['ua'] && detail.call(t(:user_agent), completed_event.data['ua'].to_s.squish)),
           *(submitter.timezone && detail.call(t(:time_zone), submitter.timezone.to_s.sub('Kiev', 'Kyiv')))
         ].grep(Array)
+
+        # StevensED: an imported signer's details are those transcribed from the original log, printed as they
+        # appear there; nothing is derived from them.
+        if reissue && (facts = Stevensed::AuditReissue.signer_for(reissue, submitter))
+          verbatim = ->(key) { Stevensed::AuditReissue.display(facts[key]) || t(:reissue_not_recorded) }
+          range = Stevensed::AuditReissue.source_range(facts)
+
+          detail_rows = [
+            *(submitter.viewer? && detail.call(t(:access), I18n.t('view_only'))),
+            *detail.call(t(:reissue_email_verification), verbatim.call('email_verification')),
+            *detail.call(t(:ip_address), [verbatim.call('ip'), :hash]),
+            *detail.call(I18n.t('session_id'), [verbatim.call('session_id'), :hash]),
+            *detail.call(t(:user_agent), verbatim.call('user_agent')),
+            *detail.call(t(:time_zone), verbatim.call('time_zone')),
+            *(range && detail.call(t(:reissue_details_source),
+                                   t(:reissue_details_source_text, page: range[:page], from: range[:from],
+                                                                   to: range[:to])))
+          ].grep(Array)
+        end
 
         signer_rows = identity_rows.map { |label, value| [cell.call(label), value] } +
                       detail_rows.map do |label, (value, style)|
@@ -580,7 +643,7 @@ module Submissions
         end
 
         ip =
-          if event.event_type.start_with?('send_') then t(:sent_by_system)
+          if event.event_type.start_with?('send_') then t(reissue ? :reissue_sent_by_system : :sent_by_system)
           elsif event.data['ip'].present? then "IP #{event.data['ip']}"
           else t(:ip_not_recorded)
           end
@@ -591,7 +654,8 @@ module Submissions
       end
 
       bold = [SANS, { variant: :bold }]
-      system_line = { text: "\n#{t(:system_event)}", font_size: TYPE[:meta], fill_color: MUTED }
+      system_line = { text: "\n#{t(reissue ? :reissue_system_event : :system_event)}", font_size: TYPE[:meta],
+                      fill_color: MUTED }
       created_text =
         if sender
           [{ text: t(:event_created), font: bold }, " #{t(:by)} #{sender_label(sender)}",
@@ -606,7 +670,8 @@ module Submissions
                                                                  " #{t(:event_completed_detail)}", system_line])]
       end
 
-      if (sealed_at = select_attachments(last_submitter).map(&:created_at).max)
+      # StevensED: an imported record was sealed by DocuSeal; its attachment times are the import, not a sealing.
+      if !reissue && (sealed_at = select_attachments(last_submitter).map(&:created_at).max)
         events_data << [sealed_at, layout.formatted_text_box([{ text: t(:event_sealed), font: bold },
                                                               " #{t(:event_sealed_detail)}", system_line])]
       end
@@ -632,7 +697,10 @@ module Submissions
                                          padding: cell_padding)
       end
 
-      add_certificate_summary(composer, account, timezone, padding: cell_padding, sealed_at:)
+      add_certificate_summary(composer, account, timezone, padding: cell_padding,
+                                                           sealed_at: reissue ? Time.current : sealed_at, reissue:)
+
+      add_annex_heading(composer, submission, reissue, padding: cell_padding) if reissue
 
       frame = composer.frame
       fill = 1 - (frame.available_height / frame.height)
@@ -845,7 +913,7 @@ module Submissions
       details.present? ? "#{issuer_name} (#{details})" : "#{issuer_name} (#{algorithm})"
     end
 
-    def add_certificate_summary(composer, account, timezone, padding: CELL_PADDING, sealed_at: nil)
+    def add_certificate_summary(composer, account, timezone, padding: CELL_PADDING, sealed_at: nil, reissue: nil)
       # The summary is informational: an account without a signing certificate gets a log without it.
       pkcs = begin
         Accounts.load_signing_pkcs(account)
@@ -876,8 +944,12 @@ module Submissions
         [t(:serial_number), hex_bytes(certificate.serial.to_s(16)), :hash],
         [t(:valid), "#{Stevensed.format_date(certificate.not_before.in_time_zone(timezone))} to " \
                     "#{Stevensed.format_date(certificate.not_after.in_time_zone(timezone))}"],
-        sealed_at && [t(:valid_at_sealing),
-                      sealed_at.between?(certificate.not_before, certificate.not_after) ? t(:valid_yes) : t(:valid_no)],
+        sealed_at && [t(reissue ? :reissue_valid_at_signing : :valid_at_sealing),
+                      if sealed_at.between?(certificate.not_before, certificate.not_after)
+                        t(reissue ? :reissue_valid_yes : :valid_yes)
+                      else
+                        t(:valid_no)
+                      end],
         [t(:sha256_fingerprint), hex_bytes(OpenSSL::Digest::SHA256.hexdigest(certificate.to_der)), :hash],
         [t(:public_key), key_text],
         [t(:certificate_signed_by), certificate_signature_text(certificate, chain, name_part)],
@@ -886,9 +958,10 @@ module Submissions
       ].compact
 
       layout = composer.document.layout
-      verify = layout.formatted_text_box(["#{t(:verification)} ",
+      verify = layout.formatted_text_box(["#{t(reissue ? :reissue_verification : :verification)} ",
                                           { link: Stevensed::PKI_URL, text: Stevensed::PKI_URL.delete_suffix('/'),
-                                            style: :link }, ". #{t(:verify_file)}"])
+                                            style: :link },
+                                          ". #{t(:verify_file)}#{" #{t(:reissue_verify_original)}" if reissue}"])
 
       table = layout.table_box(
         [
@@ -896,11 +969,12 @@ module Submissions
             [layout.text_box(label.to_s), style ? layout.text_box(value.to_s, style:) : layout.text_box(value.to_s)]
           end,
           [layout.text_box(t(:how_to_verify)), verify],
-          [layout.text_box(t(:record)), layout.text_box(t(:certification))]
+          [layout.text_box(t(:record)), layout.text_box(t(reissue ? :reissue_certification : :certification))]
         ],
         column_widths: [LABEL_COLUMN_WIDTH, -1],
         header: lambda do |_table|
-          [[header_cell(layout, t(:certificate_heading), padding), header_cell(layout, '', padding)]]
+          [[header_cell(layout, t(reissue ? :reissue_certificate_heading : :certificate_heading), padding),
+            header_cell(layout, '', padding)]]
         end,
         cell_style: lambda do |cell|
           cell.style.update(padding:, border: { width: [0, 0, HAIRLINE, 0], color: RULE })
@@ -912,6 +986,32 @@ module Submissions
       boxes = [*heading_boxes(composer, t(:signing_certificate)), table]
       keep_together(composer, boxes)
       boxes.each { |box| composer.draw_box(box) }
+    end
+
+    # StevensED: the page that opens the annex of a reissued log. The original's own pages follow it, unaltered
+    # (Stevensed::AuditReissue.append_annex).
+    def add_annex_heading(composer, submission, reissue, padding: CELL_PADDING)
+      layout = composer.document.layout
+      pages = reissue.dig('original', 'pages').to_i
+
+      composer.new_page
+      composer.text(t(:reissue_annex_heading), style: :section)
+      composer.text(t(:reissue_annex_text, count: pages, filename: Stevensed::AuditReissue::EMBEDDED_FILENAME),
+                    padding: [0, 0, 8, 0])
+
+      rows = [
+        [layout.text_box(I18n.t('envelope_id')), layout.text_box(submission.id.to_s)],
+        [layout.text_box(t(:reissue_original_sha256)),
+         layout.text_box(group_hex(reissue.dig('original', 'sha256')), style: :hash)],
+        [layout.text_box(t(:pages)), layout.text_box(pages.to_s)]
+      ]
+
+      composer.draw_box(layout.table_box(rows, column_widths: [LABEL_COLUMN_WIDTH, -1],
+                                               cell_style: lambda do |cell|
+                                                 cell.style.update(padding:, border: { width: [0, 0, HAIRLINE, 0],
+                                                                                       color: RULE })
+                                                 cell.style.update(background_color: LABEL_CELL) if cell.column.zero?
+                                               end))
     end
 
     def header_cell(layout, text, padding)
@@ -936,6 +1036,11 @@ module Submissions
     end
 
     # A hexadecimal value as colon-separated bytes, in two even halves.
+    # A hex digest in groups of eight, four groups to a line, as the document hashes are set.
+    def group_hex(hex)
+      hex.to_s.scan(/.{1,8}/).each_slice(4).map { |groups| groups.join(' ') }.join("\n")
+    end
+
     def hex_bytes(hex)
       hex = hex.to_s.upcase
       even_halves((hex.length.odd? ? "0#{hex}" : hex).scan(/../).join(':'))
@@ -1013,8 +1118,10 @@ module Submissions
       end
     end
 
+    # The issuer of an imported record is named through %{docuseal}: Stevensed::I18nWhiteLabel replaces the
+    # literal name in every translation with the product name.
     def t(key, **)
-      I18n.t(key, scope: 'stevensed.audit_log', **)
+      I18n.t(key, scope: 'stevensed.audit_log', docuseal: Stevensed::AuditReissue::ISSUER, **)
     end
 
     # Every time in the log carries seconds and its zone abbreviation, with the same moment in UTC (ISO 8601).

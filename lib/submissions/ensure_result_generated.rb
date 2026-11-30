@@ -21,7 +21,16 @@ module Submissions
 
       return submitter.documents.reload if ApplicationRecord.uncached { LockEvent.exists?(key:, event_name: :complete) }
 
-      events = ApplicationRecord.uncached { LockEvent.where(key:).order(:id).to_a }
+      # StevensED: sealed documents are never generated a second time. A signer whose documents already exist, or
+      # whose record was imported from the former DocuSeal cloud account (sealed there, with only the documents the
+      # import carried), keeps what is stored, and the generated marker is recorded so the check is not repeated.
+      if (stored = sealed_original(submitter))
+        mark_complete(key)
+
+        return stored
+      end
+
+      events =ApplicationRecord.uncached { LockEvent.where(key:).order(:id).to_a }
 
       if events.present? && events.last.event_name.in?(%w[start retry])
         wait_for_complete_or_fail(submitter)
@@ -48,6 +57,21 @@ module Submissions
       LockEvent.create!(key:, event_name: :fail)
 
       raise
+    end
+
+    # The stored documents when they must not be regenerated, otherwise nil.
+    def sealed_original(submitter)
+      documents = submitter.documents.reload
+
+      return documents if documents.present?
+
+      documents if submitter.metadata.to_h['imported_from_docuseal_cloud_id'].present?
+    end
+
+    def mark_complete(key)
+      LockEvent.create!(key:, event_name: :complete)
+    rescue ActiveRecord::RecordNotUnique
+      nil
     end
 
     def wait_for_complete_or_fail(submitter)

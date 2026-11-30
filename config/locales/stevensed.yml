@@ -102,6 +102,8 @@ en:
     sign_in_with_saml: Sign in with single sign-on
     or: or
     my_agreements: My agreements
+    original_audit_log: Original log
+    original_audit_log_title: The original audit log as issued by %{docuseal}, unaltered
     my_agreements_intro: Agreements sent to %{email}. Open one to view or download the signed copy.
     no_agreements: There are no agreements for your email address yet.
     signed_on: Signed %{date}
@@ -234,6 +236,35 @@ en:
       unknown_browser: Unknown browser
       'on': 'on'
       certification: StevensED Agreements recorded each event in this log as it occurred. StevensED keeps the signed documents and this log; to request copies, write to legal@stevensed.org.
+      reissue_subtitle: Reissued from the original audit log issued by %{docuseal}
+      reissue_recorded_by: Recorded and sealed by
+      reissue_recorded_by_text: "%{docuseal} (cloud). %{docuseal} recorded the events in this log and sealed the signed documents at the original times, under %{docuseal}'s certificate."
+      reissue_imported: Imported
+      reissue_imported_text: Imported into StevensED Agreements on %{date}.
+      reissue_reissued: Reissued
+      reissue_reissued_text: Reissued on %{date} in the StevensED format from the original audit record. The original audit log, SHA-256 below, is retained unaltered. It is embedded in this file and its pages are reproduced in the annex.
+      reissue_original_sha256: Original audit log SHA-256 (hex)
+      reissue_document_original_sha256: Original file SHA-256, as given in the original log
+      reissue_document_result_sha256: Signed file SHA-256, as given in the original log
+      reissue_document_stored_sha256: Signed file SHA-256 (hex), computed from the stored file
+      reissue_sealed_by: Sealed by
+      reissue_sealed_by_text: "%{docuseal} (cloud), under %{docuseal}'s certificate"
+      reissue_email_verification: Email verification
+      reissue_details_source: Source of these details
+      reissue_details_source_text: Transcribed verbatim from the original audit log, page %{page}, lines %{from} to %{to} (reproduced in the annex).
+      reissue_not_recorded: Not recorded in the original log
+      reissue_system_event: Recorded by %{docuseal} (cloud)
+      reissue_sent_by_system: Sent by %{docuseal} (cloud)
+      reissue_certificate_heading: StevensED signing certificate (this reissued log)
+      reissue_valid_at_signing: Valid when this log was signed
+      reissue_valid_yes: Yes. The time this log was signed falls within the validity period above.
+      reissue_verification: This reissued log is signed with the certificate above. The signature attests to the reissue only. %{docuseal} recorded the events and sealed the signed documents under %{docuseal}'s own certificate. To confirm this signature, open the file in Adobe Acrobat or Reader and compare the certificate's SHA-256 fingerprint with the one published at
+      reissue_verify_original: To confirm the original audit log, save the file embedded in this PDF and compare its SHA-256 with the value in the Summary.
+      reissue_certification: "%{docuseal} (cloud) recorded each event in this log as it occurred. The record was imported into StevensED Agreements, and StevensED keeps the signed documents, the original audit log and this reissue; to request copies, write to legal@stevensed.org."
+      reissue_annex_heading: 'Annex: original audit trail as issued by %{docuseal}'
+      reissue_annex_text:
+        one: The page that follows reproduces the original audit log as issued by %{docuseal}, unaltered. The original file, with %{docuseal}'s signature, is embedded in this PDF as %{filename}.
+        other: The %{count} pages that follow reproduce the original audit log as issued by %{docuseal}, unaltered. The original file, with %{docuseal}'s signature, is embedded in this PDF as %{filename}.
       name: Name
       email: Email
       phone: Phone
