@@ -27,6 +27,8 @@
   @media (min-width: 768px) { .se-page-title__full { display: none; } }
   .se-page-title__toggle > summary:focus-visible { outline: 2px solid var(--sd-focus, #2f3e68); outline-offset: 2px; }
   @media (min-width: 768px) { .se-page-title__toggle > summary { cursor: default; pointer-events: none; } }
+  /* A StevensED official signing for the company keeps that line on phones too, where the requester line is hidden. */
+  @media (max-width: 767px) { .se-page-zone__title .se-page-subtitle--official { display: block; white-space: normal; } }
 
   /* Phones: one compact row (book mark, form name, Finish, Other actions), so the document gets the screen. */
   @media (max-width: 767px) {
@@ -43,6 +45,42 @@
   /* The page keeps room for the docked field card, so the light footer ends the page just above it. */
   #scrollbox > .pb-72 { padding-bottom: calc(var(--se-dock-h, 18rem) + 0.75rem); }
   #scrollbox .se-signer-footer { padding-bottom: 1rem; }
+
+  /* Wide screens (1024 px and up): the field card is a form panel in its own column to the right of the page, just
+     below the sticky header, so it never covers the document. The page takes the rest of the width (up to its usual
+     1000 px) and the pair is centred. Phones and narrow screens keep the card docked at the bottom. The signing form
+     element is in the server HTML, so the layout holds from the first paint and pdf.js renders at the final width. */
+  @media (min-width: 1024px) {
+    body:has(submission-form) {
+      --se-side-w: clamp(20rem, 28vw, 25rem);
+      --se-side-gap: 1.5rem;
+      --se-doc-w: min(1000px, calc(100vw - var(--se-side-w) - var(--se-side-gap) - 3rem));
+      --se-doc-x: max(1.5rem, calc((100vw - var(--se-doc-w) - var(--se-side-gap) - var(--se-side-w)) / 2));
+    }
+    /* Below the sticky header (z 50), so the Other actions menu opens over the card. */
+    body:has(submission-form) .fixed.z-50:has(submission-form) { z-index: 40; }
+    body:has(submission-form) #scrollbox > .pb-72 { max-width: var(--se-doc-w) !important; margin-left: var(--se-doc-x); margin-right: 0; padding-bottom: 1rem; }
+    body:has(submission-form) :is(#form_container, #expand_form_button) {
+      position: fixed; top: calc(var(--se-head-h, 4.5rem) + 1rem); bottom: auto;
+      left: calc(var(--se-doc-x) + var(--se-doc-w) + var(--se-side-gap)); width: var(--se-side-w) !important; margin: 0 !important;
+    }
+    body:has(submission-form) #form_container { max-height: calc(100dvh - var(--se-head-h, 4.5rem) - 2rem); overflow-y: auto; overscroll-behavior: contain; padding: 1.25rem; }
+    body:has(submission-form) #form_container > div { padding-inline: 0; }
+    body:has(submission-form) #form_container .steps-form > .md\:mt-4 { margin-top: 0; }
+    /* Signature tools wrap inside the narrower column instead of squeezing (Draw and Type stay a pair). */
+    body:has(submission-form) #form_container .se-sig-tools { flex-wrap: wrap; row-gap: 0.5rem; }
+    body:has(submission-form) #form_container .se-sig-tools .btn { flex-wrap: nowrap; white-space: nowrap; }
+    body:has(submission-form) #form_container .se-pad-hint { left: 1rem; right: 1rem; font-size: 0.8125rem; }
+    /* Nothing to hide the card from: it covers nothing. */
+    body:has(submission-form) #minimize_form_button { display: none !important; }
+    /* The Next flag sits on the page's own edge: the column gap is too narrow for it. */
+    body:has(submission-form) .se-guide-tag.se-guide-tag--right { left: auto; right: 0; margin-left: 0; padding: 0 0.6rem 0 1.35rem; }
+    body:has(submission-form) .se-guide-tag.se-guide-tag--right::before { border-radius: 0; }
+  }
+  @media (min-width: 1024px) and (max-width: 1703px) {
+    body:has(submission-form) .se-guide-tag:not(.se-guide-tag--right) { right: auto; left: 0; margin-right: 0; transform: translate(0, -20%); padding-left: 0.6rem; }
+    body:has(submission-form) .se-guide-tag:not(.se-guide-tag--right)::before { border-radius: 0; }
+  }
   /* After signing, the light footer sits under the done panel's content, the last thing on the screen. */
   .se-done-footer-slot .se-signer-footer { padding: 1.25rem 0 0.25rem; }
   .se-done-footer-slot .se-signer-footer ul { padding-top: 0.875rem; }

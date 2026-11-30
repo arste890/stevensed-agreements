@@ -1517,6 +1517,7 @@ export default {
   beforeUnmount () {
     screen?.orientation?.removeEventListener('change', this.onOrientationChange)
     this.dockObserver?.disconnect()
+    this.headerObserver?.disconnect()
   },
   updated () {
     this.observeDock()
@@ -1651,6 +1652,19 @@ export default {
       const root = this.$root.$el?.parentNode?.getRootNode?.() || document
       const card = root.getElementById?.('form_container')
       const el = (card?.offsetHeight ? card : root.getElementById?.('expand_form_button')) || card
+
+      // On wide screens the card sits in a column beside the page, just below the sticky header (its height in
+      // --se-head-h).
+      if (!this.headerObserver) {
+        const header = root.querySelector?.('.se-site-header--sticky, #signing_form_header')
+
+        if (header) {
+          this.headerObserver = new ResizeObserver(() => {
+            document.documentElement.style.setProperty('--se-head-h', `${header.offsetHeight}px`)
+          })
+          this.headerObserver.observe(header)
+        }
+      }
 
       if (el === this.dockedEl) return
 

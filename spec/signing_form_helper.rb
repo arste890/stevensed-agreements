@@ -8,12 +8,13 @@ module SigningFormHelper
       const canvas = document.querySelector('#form_container canvas');
       const rect = canvas.getBoundingClientRect();
 
-      const startX = rect.left + 50;
-      const startY = rect.top + 100;
+      // Inside the pad whatever its size (the field card is narrower in the side column on desktop).
+      const startX = rect.left + Math.min(50, rect.width * 0.1);
+      const startY = rect.top + rect.height / 2;
 
-      const amplitude = 20;
+      const amplitude = Math.min(20, rect.height / 3);
       const wavelength = 30;
-      const length = 300;
+      const length = Math.min(300, rect.width - 2 * (startX - rect.left));
 
       function dispatchPointerEvent(type, x, y) {
         const event = new PointerEvent(type, {

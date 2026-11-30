@@ -163,13 +163,19 @@ export default {
 
           // The docked field card covers the bottom of the screen: a field that would end under it is brought up
           // above it (the page keeps room below the document for the card, so the end of the page can always be
-          // scrolled clear of it).
+          // scrolled clear of it). On wide screens the card sits in a column beside the page and covers nothing.
           const card = document.getElementById('form_container')
+          const cardRect = card?.offsetHeight ? card.getBoundingClientRect() : null
+          const pageRect = areaRef.$el.closest('page-container')?.getBoundingClientRect() || areaRect
 
-          if (card?.offsetHeight) {
+          if (cardRect && cardRect.left < pageRect.right && cardRect.right > pageRect.left) {
             const room = card.getBoundingClientRect().top - 16
 
             if (areaRect.bottom - delta > room) delta = areaRect.bottom - room
+          } else if (cardRect) {
+            // With the card beside the page, the field sits a quarter of the way down the free screen, so the text
+            // that leads up to it stays in view.
+            delta = areaRect.top - (headerBottom + Math.max(56, Math.round((window.innerHeight - headerBottom) / 4)))
           }
 
           window.scrollTo({ top: Math.max(window.scrollY + delta, 0), behavior: 'smooth' })

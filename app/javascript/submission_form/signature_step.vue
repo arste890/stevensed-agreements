@@ -626,7 +626,9 @@ export default {
 
       if (canvas) {
         const width = canvas.parentNode.clientWidth
-        const height = width / 3
+        // StevensED: at least 120 px tall, so a narrow card (a phone, the side column on smaller desktops) keeps room
+        // to sign above the hint line.
+        const height = Math.max(width / 3, 120)
 
         if (canvas.width !== width * scale || canvas.height !== height * scale) {
           canvas.width = width * scale
