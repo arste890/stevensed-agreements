@@ -11,14 +11,24 @@
 DK { color-scheme: dark;
   --sd-bg: #141a2e; --sd-raised: #1c2440; --sd-hover: #232c4c; --sd-deep: #0e1324; --sd-band: #2f3e68;
   --sd-rule: #3a4670; --sd-edge: #5b6a99; --sd-control: #6e7dae;
-  --sd-text: #e9e3d8; --sd-head: #f7f5f1; --sd-muted: #b7c0cc; --sd-label: #c9d0de;
+  --sd-text: #dcd6cb; --sd-head: #f7f5f1; --sd-muted: #b7c0cc; --sd-label: #c9d0de;
   --sd-link: #b7c7f0; --sd-focus: #9fb4e8; --sd-danger-text: #f5c2c4; --sd-danger-edge: #d46a6f;
-  --sd-primary: #4a5b90; --sd-primary-hover: #52639a; --sd-disabled-text: #9aa5b8;
+  /* Primary and selected: one light periwinkle with deep navy on it (11.6:1), unmistakably the main action or the chosen
+     option on the page (11.6:1) and on panels (10.3:1). A split button's divider is the edge blue (3.6:1 on the fill). */
+  --sd-primary: #c9d4f2; --sd-primary-hover: #dde5f8; --sd-on-primary: #141a2e; --sd-split: #5b6a99;
+  --sd-selected: #c9d4f2; --sd-on-selected: #141a2e; --sd-selected-tint: #252f55;
+  /* Disabled: one quiet style; the label keeps AA (5.9:1). Secondary (outlined) buttons take a brighter edge than fields
+     (5.7:1 on the page, 5.1:1 on panels); every field keeps the one input edge, --sd-control (4.3:1 / 3.8:1). */
+  --sd-disabled-bg: #262e4a; --sd-disabled-text: #a3adc0; --sd-disabled-edge: #3a4670;
+  --sd-outline: #8593c2; --sd-input: var(--sd-control); --sd-signed: #93c4a0; --sd-footer: #2f3e68;
   --sd-ok-bg: #1d3324; --sd-ok: #a9ddb4; --sd-bad-bg: #3a1e22; --sd-bad: #f5c2c4; --sd-note-bg: #33290f; --sd-note: #efd597;
   --sd-info-bg: #24305a; --sd-info: #c9d4f2; --sd-quiet-bg: #262e4a; --sd-quiet: #c9d0de;
   --se-builder-bg: var(--sd-bg); --se-drop-hover: var(--sd-hover); }
 DK .field-type-button.border-base-300 { border-color: var(--sd-control); }
 DK body { background-color: var(--sd-bg); color: var(--sd-text); }
+/* One heading/body relationship: headings cream #f7f5f1, body parchment #dcd6cb (a deliberate step, 1.3:1 between them;
+   both AA on every surface). Headings with their own colour utility keep it. */
+DK :is(h1, h2, h3)~P:not([class*="text-base-content"]):not([class*="text-neutral"]):not([class*="text-red"]):not([class*="text-gray"]):not([class*="text-white"]) { color: var(--sd-head); }
 DK ::selection { background: #9fb4e84d; color: var(--sd-head); }
 
 /* Brand tokens used by the public and app chrome. */
@@ -33,17 +43,21 @@ DK .se-brand { color: var(--sd-head); }
 DK .se-brand__tag { color: var(--sd-muted); }
 DK img[src="/stevensed/logo-lockup.svg"]:not(.se-logo-frame img) { content: url("/stevensed/logo-lockup-dark.svg"); }
 DK .se-nav a:hover { background: var(--sd-hover); color: var(--sd-link); }
-DK .se-site-footer { background: var(--sd-deep); border-top: 1px solid var(--sd-rule); }
-DK .se-skip { background: var(--sd-primary); }
-DK .bg-\[\#2f3e68\] { background-color: var(--sd-primary); }
+/* The footer is the brand navy band, as in light: plainly its own band against the night page (1.65:1 between the two
+   surfaces), cream text 7.1:1, crimson-tint headings and link hover 5.4:1. */
+DK .se-site-footer { background: var(--sd-footer); border-top: 0; }
+DK .se-skip { background: var(--sd-primary); color: var(--sd-on-primary); }
+/* The account initials stay a quiet navy disc with white letters (6.6:1): an identity marker, not an action. */
+DK .bg-\[\#2f3e68\] { background-color: #4a5b90; color: #fff; }
 DK .se-page-zone__rule { background: var(--sd-rule); }
 DK .se-page-zone__title, DK .se-page-zone__title a:not(.btn):not(.white-button):not(.base-button) { color: var(--sd-head); }
 
 /* Buttons: primary filled, secondary outlined, destructive outlined. */
-/* The fill is the email button navy; a lighter 1px edge gives the shape 3:1 against the page. */
-DK :is(.base-button, .btn-neutral)~P { background-color: var(--sd-primary); border-color: var(--sd-edge); color: #fff; }
-DK .base-button:hover, DK .btn-neutral:hover { background-color: var(--sd-primary-hover); border-color: var(--sd-control); }
-DK .white-button, DK .btn-outline:not(.btn-error):not(.btn-warning):not(.btn-success):not(.btn-info) { background-color: transparent; border-color: var(--sd-control); color: var(--sd-head); }
+DK :is(.base-button, .btn-neutral)~P { background-color: var(--sd-primary); border-color: var(--sd-primary); color: var(--sd-on-primary); }
+DK .base-button:hover, DK .btn-neutral:hover { background-color: var(--sd-primary-hover); border-color: var(--sd-primary-hover); }
+/* Split buttons (Download with its menu): the divider is drawn in the edge blue so the two halves read on the light fill. */
+DK .join :is(.base-button, .btn-neutral).\!rounded-l-none { border-left-color: var(--sd-split) !important; }
+DK .white-button, DK .btn-outline:not(.btn-error):not(.btn-warning):not(.btn-success):not(.btn-info) { background-color: transparent; border-color: var(--sd-outline); color: var(--sd-head); }
 DK .white-button:hover, DK .btn-outline:not(.btn-error):not(.btn-warning):not(.btn-success):not(.btn-info):hover { background-color: var(--sd-hover); border-color: var(--sd-label); color: var(--sd-head); }
 DK .btn-outline.btn-error:not(:hover):not(:focus-visible), DK .btn-outline.btn-error:not(:hover):not(:focus-visible) { color: var(--sd-danger-text); border-color: var(--sd-danger-edge); }
 DK .btn-outline.btn-error:hover { background: var(--sd-bad-bg); color: var(--sd-danger-text); border-color: var(--sd-danger-edge); }
@@ -53,22 +67,23 @@ DK .btn-ghost:hover { background-color: var(--sd-hover); }
 /* Ghost buttons stay frameless, as in light ("Sign Yourself" in the builder, "Unarchive" on an envelope). */
 DK .btn-primary.btn-ghost { background-color: transparent; border-color: transparent; color: var(--sd-head); }
 DK .btn-primary.btn-ghost:hover { background-color: var(--sd-hover); border-color: transparent; }
-DK .btn-disabled, DK .btn[disabled], DK .btn:disabled { background-color: var(--sd-hover); border-color: var(--sd-rule); color: var(--sd-muted); }
+DK :is(.btn-disabled, .btn[disabled], .btn:disabled, .base-button:disabled, .base-button[disabled], .white-button:disabled),
+DK :is(.btn-disabled, .btn[disabled], .btn:disabled, .base-button:disabled, .base-button[disabled], .white-button:disabled):hover { background-color: var(--sd-disabled-bg); border-color: var(--sd-disabled-edge); color: var(--sd-disabled-text); }
 /* Pager: a disabled arrow is plainly dimmed inside the joined pill (no edge of its own). */
 DK .join > .btn-disabled { border-color: transparent; color: var(--sd-edge); cursor: not-allowed; }
-DK .se-page-zone__actions .white-button { background: transparent; border-color: var(--sd-control); color: var(--sd-head); }
-DK .se-page-zone__actions .base-button, DK .se-page-zone__actions .btn-neutral { background: var(--sd-primary); border-color: var(--sd-primary); color: #fff; }
-DK .se-btn { background: var(--sd-primary); color: #fff !important; box-shadow: none; }
+DK .se-page-zone__actions .white-button { background: transparent; border-color: var(--sd-outline); color: var(--sd-head); }
+DK .se-page-zone__actions :is(.base-button, .btn-neutral):not(:disabled):not(.btn-disabled) { background: var(--sd-primary); border-color: var(--sd-primary); color: var(--sd-on-primary); }
+DK .se-btn { background: var(--sd-primary); color: var(--sd-on-primary) !important; box-shadow: none; }
 DK .se-btn:hover { background: var(--sd-primary-hover); box-shadow: none; }
 DK .se-btn.se-btn--accent { background: #c13f44; }
 DK .se-btn.se-btn--accent:hover { background: #a3333a; }
-DK .se-btn.se-btn--header { background: var(--sd-primary); color: #fff !important; }
+DK .se-btn.se-btn--header { background: var(--sd-primary); color: var(--sd-on-primary) !important; }
 DK .se-btn.se-btn--header:hover { background: var(--sd-primary-hover); }
-DK .se-btn-quiet { background: transparent; color: var(--sd-head) !important; box-shadow: inset 0 0 0 1.5px var(--sd-control); }
+DK .se-btn-quiet { background: transparent; color: var(--sd-head) !important; box-shadow: inset 0 0 0 1.5px var(--sd-outline); }
 DK .se-btn-quiet:hover { background: var(--sd-hover); box-shadow: inset 0 0 0 1.5px var(--sd-label); }
 DK .se-link { color: var(--sd-link) !important; text-decoration-color: #b7c7f080; }
 DK .se-link:hover { text-decoration-color: var(--sd-link); }
-DK .se-btn-sm { background: transparent; border-color: var(--sd-control); color: var(--sd-head); }
+DK .se-btn-sm { background: transparent; border-color: var(--sd-outline); color: var(--sd-head); }
 DK .se-btn-sm:hover { background: var(--sd-hover); }
 DK .se-btn-sm--danger { border-color: var(--sd-danger-edge); color: var(--sd-danger-text); }
 DK .se-btn-sm--danger:hover { background: var(--sd-bad-bg); }
@@ -84,16 +99,19 @@ DK search-input .input:not(.input-outlined):not(:focus) { background-color: tran
 
 /* Paper: document pages (and the fields drawn on them) and signature images keep the light theme. */
 DK :is(page-container, .se-paper-area) { color-scheme: light; LIGHTVARS color: hsl(var(--bc)); }
-DK .se-paper { background-color: #e9e3d8; }
+/* Signature images on the envelope page: paper white inside a thin edge, no cream mat. */
+DK .se-paper { background-color: #fff; border: 1px solid var(--sd-edge); border-radius: 0.375rem; }
 
 /* Surfaces and hard-coded light utilities, outside paper. Signature pads and the QR code stay white (black ink
    on paper). */
 DK .bg-white~P:not(canvas):not(img) { background-color: var(--sd-raised); }
 DK .draw-canvas, DK canvas.bg-white, DK .draw-canvas ~ .bg-white, DK .bg-white:has(> canvas) { background-color: #fff; }
-/* The pad is paper on purpose: a lighter edge and a narrow mat seat it in the panel. */
-DK .draw-canvas { border-color: var(--sd-edge); box-shadow: 0 0 0 4px var(--sd-hover); }
-DK .relative:has(> .draw-canvas) > .absolute .btn-ghost { color: #1f2948; }
-DK .relative:has(> .draw-canvas) > .absolute .btn-ghost:hover { background-color: #e9e3d8; }
+/* The pad is paper on purpose: one subtle edge seats it in the panel (no second ring). Clear sits on the paper as the
+   house secondary button for dark: a panel-navy pill with the outline edge, so it reads as a control, not ink. */
+DK .draw-canvas { border: 1px solid var(--sd-edge); box-shadow: none; outline: 0; }
+DK .btn.se-pad-clear { background: var(--sd-raised) !important; border-color: var(--sd-outline) !important; color: var(--sd-head) !important; }
+DK .btn.se-pad-clear:hover { background: var(--sd-hover) !important; border-color: var(--sd-label) !important; color: var(--sd-head) !important; }
+DK .btn.se-pad-clear:disabled, DK .btn.se-pad-clear:disabled:hover { background: var(--sd-disabled-bg) !important; border-color: var(--sd-disabled-edge) !important; color: var(--sd-disabled-text) !important; }
 DK :is(.bg-neutral-100, .bg-gray-100, .bg-gray-50)~P { background-color: var(--sd-raised); }
 DK :is(.bg-neutral-200, .bg-gray-200)~P { background-color: var(--sd-hover); }
 DK :is(.border-neutral-200, .border-neutral-300, .border-gray-300, .border-gray-200)~P { border-color: var(--sd-rule); }
@@ -113,16 +131,20 @@ DK :is(.base-checkbox, .base-radio, .checkbox, .radio)~P { background-color: var
 /* Toggles: off is a visible outlined track (#8593c2, over 5:1 on page and panel); on is filled with the primary and a
    light-blue edge, so the shape holds 3:1 on either surface. */
 DK .toggle { --tglbg: var(--sd-bg); color: #8593c2; border-color: #8593c2; }
-DK .toggle:checked { --tglbg: var(--sd-primary); color: #fff; border-color: #9fb4e8; }
+/* On: the selected periwinkle with a deep navy knob, in daisyUI's toggles and the settings toggles alike. */
+DK .toggle:checked { --tglbg: var(--sd-selected); --se-tgl-track: var(--sd-selected); --se-tgl-edge: var(--sd-selected); --se-tgl-knob: var(--sd-on-selected); border-color: var(--sd-selected); }
+DK .toggle:checked:not(:is(.se-settings-nav, .se-settings-nav + div) .toggle) { background-color: var(--sd-on-selected); color: var(--sd-on-selected); }
 DK .toggle:disabled { opacity: 0.5; }
-DK :is(.base-checkbox, .checkbox)~P:checked { background-color: var(--sd-primary); border-color: #9fb4e8; }
-DK :is(.base-radio, .radio)~P:checked { background-color: #c9d4f2; border-color: #c9d4f2; box-shadow: 0 0 0 3px var(--sd-bg) inset, 0 0 0 3px var(--sd-bg) inset; } /* the dot is the fill inside a ring of page colour */
+/* daisyUI paints the tick with --chkbg / --chkfg (HSL channels): the selected periwinkle and a deep navy tick. */
+DK :is(.base-checkbox, .checkbox)~P { --chkbg: 224 61% 87%; --chkfg: 226 40% 13%; }
+DK :is(.base-checkbox, .checkbox)~P:checked { background-color: var(--sd-selected); border-color: var(--sd-selected); }
+DK :is(.base-radio, .radio)~P:checked { background-color: var(--sd-selected); border-color: var(--sd-selected); box-shadow: 0 0 0 3px var(--sd-bg) inset, 0 0 0 3px var(--sd-bg) inset; } /* the dot is the fill inside a ring of page colour */
 DK .label, DK .label-text { color: var(--sd-label); }
 DK .text-base-content\/50, DK .text-base-content\/60 { color: var(--sd-muted); }
 DK .menu-title, DK .menu-title > *, DK .table :where(thead, tfoot) { color: var(--sd-label); }
 DK main:has(#account_settings_menu) { --se-edge: var(--sd-rule); --se-field-edge: var(--sd-control); }
 DK main > div > div:has(> #account_settings_menu) + div > h1 + p { color: var(--sd-text); }
-DK main > div > div:has(> #account_settings_menu) + div .white-button { border-color: var(--sd-control); color: var(--sd-head); }
+DK main > div > div:has(> #account_settings_menu) + div .white-button { border-color: var(--sd-outline); color: var(--sd-head); }
 DK main > div > div:has(> #account_settings_menu) + div .white-button:hover { background: var(--sd-hover); border-color: var(--sd-label); color: var(--sd-head); }
 DK main > div > div:has(> #account_settings_menu) + div :is(.input, .select, .textarea, .base-input, .base-select, .base-textarea):focus { outline-color: var(--sd-focus); }
 DK main > div > div:has(> #account_settings_menu) + div :is(.card, .collapse).bg-base-200,
@@ -139,6 +161,11 @@ DK .se-logo-frame { background: #f7f5f1; border-color: var(--sd-rule); }
 /* Menus, dropdowns, modals, tooltips, tables, tabs. */
 DK .dropdown-content:is(.bg-base-100, .bg-base-200, .menu) { background-color: var(--sd-raised); border: 1px solid var(--sd-rule); box-shadow: 0 12px 28px -8px rgb(4 7 18 / 0.7); }
 DK .dropdown-content .menu li > :is(a, button, label):hover, DK .menu li > :is(a, button):hover { background-color: var(--sd-hover); }
+/* Selected states share one colour: the active sidebar pill, the boxed tab, the send panel's mode, the signature mode. */
+DK .menu li > .active, DK .menu li > .active:hover, DK #account_settings_menu li > a.bg-base-300 { background-color: var(--sd-selected); color: var(--sd-on-selected); }
+DK .tabs-boxed .tab-active, DK .tabs-boxed .tab-active:hover { background-color: var(--sd-selected); color: var(--sd-on-selected); }
+DK .se-send__tabs input:checked + label { background: var(--sd-selected) !important; color: var(--sd-on-selected); box-shadow: none; }
+DK .se-sig-tools .se-sig-modes .btn.se-sig-mode--on, DK .se-sig-tools .se-sig-modes .btn.se-sig-mode--on:hover { background: var(--sd-selected) !important; border-color: var(--sd-selected) !important; color: var(--sd-on-selected) !important; }
 DK flash-message .bg-base-200 { background-color: var(--sd-hover); border: 1px solid var(--sd-edge); color: var(--sd-head); box-shadow: 0 12px 28px -8px rgb(4 7 18 / 0.7); }
 DK .modal-box { background-color: var(--sd-raised); }
 DK .modal-backdrop, DK .modal { background-color: rgb(6 9 20 / 0.7); }
@@ -189,7 +216,10 @@ DK .se-dropzone:hover { background: var(--sd-hover); }
 DK .se-agreements__empty { background: var(--sd-raised); border-color: var(--sd-rule); color: var(--sd-text); }
 DK .se-agreements__empty strong { color: var(--sd-head); }
 DK .se-appearance__option { background: var(--sd-raised); border-color: var(--sd-rule); color: var(--sd-head); }
-DK .se-appearance__option:has(:checked) { border-color: #c9d4f2; box-shadow: inset 0 0 0 1px #c9d4f2; }
+DK .se-appearance__option:has(:checked), DK .se-settings-nav + div .se-appearance .se-appearance__option:has(:checked) { background: var(--sd-selected); border-color: var(--sd-selected); box-shadow: none; color: var(--sd-on-selected); }
+/* Option cards (connection security on the email server page): the selected edge and a faint tint, no near-white frame. */
+DK .se-choice:has(:checked) { background: var(--sd-selected-tint); border-color: var(--sd-selected); box-shadow: inset 0 0 0 1px var(--sd-selected); }
+DK .se-choice__radio:checked { border-color: var(--sd-selected); background: radial-gradient(circle, var(--sd-selected) 0 0.3rem, transparent 0.33rem); }
 DK .se-appearance__hint { color: var(--sd-muted); }
 
 /* Envelope record panel, hold, pages. Thumbnails are the document and stay white. */
@@ -200,7 +230,7 @@ DK .se-record__copy svg, DK .se-hold__label svg { color: var(--sd-muted); }
 DK .se-record__copy:hover svg, DK .se-record__copy:focus-visible svg { color: var(--sd-head); }
 DK .se-hold { border-top-color: var(--sd-rule); }
 DK .se-hold--on .se-hold__label svg { color: var(--sd-danger-edge); }
-DK .se-hold__action { background: transparent; border-color: var(--sd-control); color: var(--sd-head); }
+DK .se-hold__action { background: transparent; border-color: var(--sd-outline); color: var(--sd-head); }
 DK .se-hold__action:hover { background: var(--sd-hover); }
 DK .se-hold--on .se-hold__action { border-color: var(--sd-danger-edge); color: var(--sd-danger-text); }
 DK .se-hold--on .se-hold__action:hover { background: var(--sd-bad-bg); }
@@ -211,9 +241,13 @@ DK .se-pages__num { background: rgb(14 19 36 / 0.88); }
 /* Staff lists, tour, send panel. */
 DK .se-sub__name { color: var(--sd-head); }
 DK .se-sub__state { color: var(--sd-muted); }
-DK .se-sub__state--completed { color: var(--sd-ok); }
+/* "Signed" in a row is quieter than the Completed pill it sits beside (7.7:1 on the card). */
+DK .se-sub__state--completed { color: var(--sd-signed); }
+/* Submission cards are one surface: the template column loses its lighter fill and keeps a hairline divider. */
+DK .se-sub__template { background-color: transparent; border-bottom: 1px solid var(--sd-rule); }
+@media (min-width: 1024px) { DK .se-sub__template { border-bottom: 0; border-right: 1px solid var(--sd-rule); } }
 DK .se-sub__state--declined { color: var(--sd-danger-text); }
-DK .se-sub__mini { background: transparent; border-color: var(--sd-control); color: var(--sd-head); }
+DK .se-sub__mini { background: transparent; border-color: var(--sd-outline); color: var(--sd-head); }
 DK .se-sub__mini:hover { background: var(--sd-hover); }
 DK .se-tour { background: var(--sd-raised); border-color: var(--sd-rule); }
 DK .se-tour__title { color: var(--sd-head); }
@@ -226,10 +260,10 @@ DK .se-send__close:hover { background: var(--sd-hover); }
 DK .se-signing-progress { color: var(--sd-muted); }
 /* The floating step card: the raised panel colour and a visible edge, so its rounded shape reads as it does in light. */
 DK #form_container { background-color: var(--sd-raised); border-color: var(--sd-rule); box-shadow: 0 16px 36px -12px rgb(4 7 18 / 0.75); }
-DK .se-finish .btn:not(.btn-disabled):not(.se-finish--pending) { background: var(--sd-primary) !important; border-color: var(--sd-primary) !important; color: #fff !important; }
+DK .se-finish .btn:not(.btn-disabled):not(.se-finish--pending) { background: var(--sd-primary) !important; border-color: var(--sd-primary) !important; color: var(--sd-on-primary) !important; }
 DK .se-finish .btn:not(.btn-disabled):not(.se-finish--pending):hover { background: var(--sd-primary-hover) !important; border-color: var(--sd-primary-hover) !important; }
 DK .se-finish button:focus-visible, DK .se-other-actions:focus-visible { outline-color: var(--sd-focus); }
-DK .se-other-actions { background: transparent; border-color: var(--sd-control); color: var(--sd-head); }
+DK .se-other-actions { background: transparent; border-color: var(--sd-outline); color: var(--sd-head); }
 DK .se-other-actions:hover { background: var(--sd-hover); border-color: var(--sd-label); }
 DK .se-other-actions__menu { color: var(--sd-text); }
 DK .se-guide-tag { filter: drop-shadow(0 2px 3px rgb(4 7 18 / 0.6)); }
@@ -239,7 +273,7 @@ DK .completed-form-icon { color: #c9d4f2; }
 DK .completed-form-message-body, DK .se-signer-page { color: var(--sd-text); }
 DK .se-signer-title { color: var(--sd-head); }
 DK .se-signer-hint { color: var(--sd-muted); }
-DK .se-signer-page .white-button { background: transparent; border-color: var(--sd-control); color: var(--sd-head); }
+DK :is(.se-signer-page, .se-done) .white-button { background: transparent; border-color: var(--sd-outline); color: var(--sd-head); }
 DK .se-signer-page .white-button:hover { background: var(--sd-hover); border-color: var(--sd-label); color: var(--sd-head); }
 DK .se-signer-page :is(a, button):focus-visible { outline-color: var(--sd-focus); }
 DK .se-signer-footer, DK .se-signer-footer a { color: var(--sd-muted); }
@@ -250,7 +284,8 @@ DK .se-legal-list a { color: var(--sd-link); }
 /* ESIGN consent gate. */
 DK .se-gate { background: rgb(6 9 20 / 0.78); color: var(--sd-text); }
 DK .se-gate__card { background: var(--sd-raised); box-shadow: 0 20px 50px rgb(4 7 18 / 0.7); }
-DK .se-gate__eyebrow { color: var(--sd-label); }
+/* The "From StevensED" eyebrow keeps its crimson accent as a tint (7.9:1 on the card). */
+DK .se-gate__eyebrow { color: #f0a7a9; }
 DK .se-gate__title, DK .se-gate__check, DK .se-gate__field, DK .se-gate__message, DK .se-gate__text strong { color: var(--sd-head); }
 DK .se-gate__doc { color: #c9d4f2; }
 DK .se-gate__text a, DK .se-gate__note a, DK .se-gate__link { color: var(--sd-link); }
@@ -260,13 +295,13 @@ DK .se-gate__check, DK .se-gate__message { background: var(--sd-bg); border-colo
 DK .se-gate__message { border-left-color: #c9d4f2; }
 /* The consent box in the palette, not the browser's grey: page-colour square, blue-grey edge, primary fill when ticked. */
 DK .se-gate__check input { appearance: none; -webkit-appearance: none; display: inline-grid; place-content: center; background: var(--sd-bg); border: 1.5px solid #8593c2; border-radius: 4px; cursor: pointer; }
-DK .se-gate__check input:checked { background: var(--sd-primary) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 80% no-repeat; border-color: #9fb4e8; }
+DK .se-gate__check input:checked { background: var(--sd-selected) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='%23141a2e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 80% no-repeat; border-color: var(--sd-selected); }
 DK .se-gate__check input:focus-visible { outline: 2px solid var(--sd-focus); outline-offset: 2px; }
 DK .se-gate__field input { background: var(--sd-bg); border-color: var(--sd-control); color: var(--sd-head); }
 DK .se-gate__field input:focus-visible { outline-color: var(--sd-focus); }
 DK .se-gate__error { color: var(--sd-danger-text); }
 DK .se-gate__note { color: var(--sd-muted); }
-DK .se-gate .se-gate__continue:hover:not(:disabled) { background: var(--sd-primary-hover); }
+DK .se-gate .se-gate__continue:hover:not(:disabled) { background: var(--sd-primary-hover); color: var(--sd-on-primary) !important; }
 
 /* Public pages (sign in, legal, home). */
 DK .se-panel { background: var(--sd-raised); box-shadow: 0 30px 60px -36px rgb(4 7 18 / 0.8); border: 1px solid var(--sd-rule); }
