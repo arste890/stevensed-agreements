@@ -20,6 +20,7 @@ module.exports = {
           'base-300': '#d8d0c1',
           'base-content': '#1f2948',
           '--rounded-btn': '1.9rem',
+          '--btn-text-case': 'none', // StevensED: buttons in sentence case, as written
           '--tab-border': '2px',
           '--tab-radius': '.5rem'
         }
