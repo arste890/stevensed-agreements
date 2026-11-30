@@ -33,7 +33,7 @@ module.exports = {
           'secondary-content': '#141a2e',
           accent: '#c13f44',
           'accent-content': '#ffffff',
-          neutral: '#34478a',
+          neutral: '#4a5b90',
           'neutral-content': '#ffffff',
           'base-100': '#141a2e',
           'base-200': '#1c2440',

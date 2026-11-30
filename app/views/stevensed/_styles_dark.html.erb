@@ -12,19 +12,19 @@ DK { color-scheme: dark;
   --sd-bg: #141a2e; --sd-raised: #1c2440; --sd-hover: #232c4c; --sd-deep: #0e1324; --sd-band: #2f3e68;
   --sd-rule: #3a4670; --sd-edge: #5b6a99; --sd-control: #6e7dae;
   --sd-text: #e9e3d8; --sd-head: #f7f5f1; --sd-muted: #b7c0cc; --sd-label: #c9d0de;
-  --sd-link: #f2c4c6; --sd-focus: #f2c4c6; --sd-danger-text: #f5c2c4; --sd-danger-edge: #d46a6f;
-  --sd-primary: #34478a; --sd-primary-hover: #3d52a0;
+  --sd-link: #b7c7f0; --sd-focus: #9fb4e8; --sd-danger-text: #f5c2c4; --sd-danger-edge: #d46a6f;
+  --sd-primary: #4a5b90; --sd-primary-hover: #52639a; --sd-disabled-text: #9aa5b8;
   --sd-ok-bg: #1d3324; --sd-ok: #a9ddb4; --sd-bad-bg: #3a1e22; --sd-bad: #f5c2c4; --sd-note-bg: #33290f; --sd-note: #efd597;
   --sd-info-bg: #24305a; --sd-info: #c9d4f2; --sd-quiet-bg: #262e4a; --sd-quiet: #c9d0de;
   --se-builder-bg: var(--sd-bg); --se-drop-hover: var(--sd-hover); }
 DK .field-type-button.border-base-300 { border-color: var(--sd-control); }
 DK body { background-color: var(--sd-bg); color: var(--sd-text); }
-DK ::selection { background: #f2c4c640; color: var(--sd-head); }
+DK ::selection { background: #9fb4e84d; color: var(--sd-head); }
 
 /* Brand tokens used by the public and app chrome. */
 DK .se, DK .se-site-header, DK .se-site-footer, DK .se-gate { --navy: #c9d4f2; --navy-deep: #f7f5f1; --ink: var(--sd-head); --text: var(--sd-text); --muted: var(--sd-muted); --crimson: #f2c4c6; --rule: var(--sd-rule); }
 DK .se { background: var(--sd-bg); color: var(--sd-text); }
-DK .se ::selection { background: #f2c4c640; color: var(--sd-head); }
+DK .se ::selection { background: #9fb4e84d; color: var(--sd-head); }
 
 /* Header, logo, footer. The book mark keeps its crimson; the wordmark turns parchment. */
 DK .se-site-header { border-bottom-color: var(--sd-rule); }
@@ -50,7 +50,12 @@ DK .btn-outline.btn-error:hover { background: var(--sd-bad-bg); color: var(--sd-
 DK .btn-primary { background-color: var(--sd-raised); border-color: var(--sd-rule); color: var(--sd-head); }
 DK .btn-primary:hover { background-color: var(--sd-hover); border-color: var(--sd-control); }
 DK .btn-ghost:hover { background-color: var(--sd-hover); }
+/* Ghost buttons stay frameless, as in light ("Sign Yourself" in the builder, "Unarchive" on an envelope). */
+DK .btn-primary.btn-ghost { background-color: transparent; border-color: transparent; color: var(--sd-head); }
+DK .btn-primary.btn-ghost:hover { background-color: var(--sd-hover); border-color: transparent; }
 DK .btn-disabled, DK .btn[disabled], DK .btn:disabled { background-color: var(--sd-hover); border-color: var(--sd-rule); color: var(--sd-muted); }
+/* Pager: a disabled arrow is plainly dimmed inside the joined pill (no edge of its own). */
+DK .join > .btn-disabled { border-color: transparent; color: var(--sd-edge); cursor: not-allowed; }
 DK .se-page-zone__actions .white-button { background: transparent; border-color: var(--sd-control); color: var(--sd-head); }
 DK .se-page-zone__actions .base-button, DK .se-page-zone__actions .btn-neutral { background: var(--sd-primary); border-color: var(--sd-primary); color: #fff; }
 DK .se-btn { background: var(--sd-primary); color: #fff !important; box-shadow: none; }
@@ -61,16 +66,21 @@ DK .se-btn.se-btn--header { background: var(--sd-primary); color: #fff !importan
 DK .se-btn.se-btn--header:hover { background: var(--sd-primary-hover); }
 DK .se-btn-quiet { background: transparent; color: var(--sd-head) !important; box-shadow: inset 0 0 0 1.5px var(--sd-control); }
 DK .se-btn-quiet:hover { background: var(--sd-hover); box-shadow: inset 0 0 0 1.5px var(--sd-label); }
-DK .se-link { color: var(--sd-link) !important; text-decoration-color: #f2c4c666; }
+DK .se-link { color: var(--sd-link) !important; text-decoration-color: #b7c7f080; }
 DK .se-link:hover { text-decoration-color: var(--sd-link); }
 DK .se-btn-sm { background: transparent; border-color: var(--sd-control); color: var(--sd-head); }
 DK .se-btn-sm:hover { background: var(--sd-hover); }
 DK .se-btn-sm--danger { border-color: var(--sd-danger-edge); color: var(--sd-danger-text); }
 DK .se-btn-sm--danger:hover { background: var(--sd-bad-bg); }
 
-/* Focus: navy rings vanish on navy; the crimson tint reads on every dark surface. */
+/* Focus: navy rings vanish on navy; a calm light blue reads on every dark surface without suggesting an error. */
 DK :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline-color: var(--sd-focus) !important; }
-DK .se a:focus-visible, DK .se .se-btn:focus-visible { outline-color: var(--sd-focus); }
+DK .se a:focus-visible, DK .se .se-btn:focus-visible, DK .se-local summary:focus-visible { outline-color: var(--sd-focus); }
+/* Sign-in, the signing card and the consent gate: the same 2px ring as light (border plus 1px), in the focus blue. */
+DK :is(.se-local-form, #form_container) :is(.base-input, .base-textarea, .base-select):is(:focus, :focus-visible) { border-color: var(--sd-focus); box-shadow: 0 0 0 1px var(--sd-focus); }
+DK .se-gate__field input:is(:focus, :focus-visible) { border-color: var(--sd-focus); box-shadow: 0 0 0 1px var(--sd-focus); }
+/* The search field is a magnifier until it is used, as in light: no box until it has focus or a query. */
+DK search-input .input:not(.input-outlined):not(:focus) { background-color: transparent; border-color: transparent; }
 
 /* Paper: document pages (and the fields drawn on them) and signature images keep the light theme. */
 DK :is(page-container, .se-paper-area) { color-scheme: light; LIGHTVARS color: hsl(var(--bc)); }
@@ -80,6 +90,8 @@ DK .se-paper { background-color: #e9e3d8; }
    on paper). */
 DK .bg-white~P:not(canvas):not(img) { background-color: var(--sd-raised); }
 DK .draw-canvas, DK canvas.bg-white, DK .draw-canvas ~ .bg-white, DK .bg-white:has(> canvas) { background-color: #fff; }
+/* The pad is paper on purpose: a lighter edge and a narrow mat seat it in the panel. */
+DK .draw-canvas { border-color: var(--sd-edge); box-shadow: 0 0 0 4px var(--sd-hover); }
 DK .relative:has(> .draw-canvas) > .absolute .btn-ghost { color: #1f2948; }
 DK .relative:has(> .draw-canvas) > .absolute .btn-ghost:hover { background-color: #e9e3d8; }
 DK :is(.bg-neutral-100, .bg-gray-100, .bg-gray-50)~P { background-color: var(--sd-raised); }
@@ -98,6 +110,11 @@ DK :is(.shadow, .shadow-md, .shadow-lg, .shadow-xl, .shadow-2xl) { --tw-shadow-c
 DK :is(.base-input, .base-textarea, .base-select, .input, .select, .textarea)~P { background-color: var(--sd-bg); border-color: var(--sd-control); color: var(--sd-head); }
 DK :is(.base-input, .base-textarea, .input, .textarea)::placeholder { color: #9aa5b8; }
 DK :is(.base-checkbox, .base-radio, .checkbox, .radio)~P { background-color: var(--sd-bg); border-color: var(--sd-control); }
+/* Toggles: off is a visible outlined track (#8593c2, over 5:1 on page and panel); on is filled with the primary and a
+   light-blue edge, so the shape holds 3:1 on either surface. */
+DK .toggle { --tglbg: var(--sd-bg); color: #8593c2; border-color: #8593c2; }
+DK .toggle:checked { --tglbg: var(--sd-primary); color: #fff; border-color: #9fb4e8; }
+DK .toggle:disabled { opacity: 0.5; }
 DK :is(.base-checkbox, .checkbox)~P:checked { background-color: var(--sd-primary); border-color: #9fb4e8; }
 DK :is(.base-radio, .radio)~P:checked { background-color: #c9d4f2; border-color: #c9d4f2; box-shadow: 0 0 0 3px var(--sd-bg) inset, 0 0 0 3px var(--sd-bg) inset; } /* the dot is the fill inside a ring of page colour */
 DK .label, DK .label-text { color: var(--sd-label); }
@@ -144,6 +161,9 @@ DK .badge-warning:not(.badge-outline) { background-color: var(--sd-note-bg); bor
 DK .badge-success:not(.badge-outline) { background-color: var(--sd-ok-bg); border-color: var(--sd-ok-bg); color: var(--sd-ok); }
 DK .badge-error:not(.badge-outline) { background-color: var(--sd-bad-bg); border-color: var(--sd-bad-bg); color: var(--sd-bad); }
 DK .badge-info.badge-outline { color: var(--sd-info); }
+/* Filter counts (14, 11, 3) on the template page and in the filter menu. */
+DK .badge-neutral.badge-outline { color: var(--sd-label); border-color: var(--sd-edge); }
+DK .badge-ghost { background-color: var(--sd-hover); border-color: var(--sd-rule); color: var(--sd-label); }
 DK .se-status--active, DK .se-status--completed { background: var(--sd-ok-bg); color: var(--sd-ok); }
 DK .se-status--pending, DK .se-status--default { background: var(--sd-info-bg); color: var(--sd-info); }
 DK .se-status--declined, DK .se-status--expired, DK .se-status--hold { background: var(--sd-bad-bg); color: var(--sd-bad); }
@@ -204,8 +224,10 @@ DK .se-send__close:hover { background: var(--sd-hover); }
 
 /* Guided signing and the signer pages. */
 DK .se-signing-progress { color: var(--sd-muted); }
-DK .se-finish .btn, DK .se-finish button, DK .se-finish .btn-disabled { background: var(--sd-primary) !important; border-color: var(--sd-primary) !important; color: #fff !important; }
-DK .se-finish .btn:hover, DK .se-finish button:hover { background: var(--sd-primary-hover) !important; border-color: var(--sd-primary-hover) !important; }
+/* The floating step card: the raised panel colour and a visible edge, so its rounded shape reads as it does in light. */
+DK #form_container { background-color: var(--sd-raised); border-color: var(--sd-rule); box-shadow: 0 16px 36px -12px rgb(4 7 18 / 0.75); }
+DK .se-finish .btn:not(.btn-disabled):not(.se-finish--pending) { background: var(--sd-primary) !important; border-color: var(--sd-primary) !important; color: #fff !important; }
+DK .se-finish .btn:not(.btn-disabled):not(.se-finish--pending):hover { background: var(--sd-primary-hover) !important; border-color: var(--sd-primary-hover) !important; }
 DK .se-finish button:focus-visible, DK .se-other-actions:focus-visible { outline-color: var(--sd-focus); }
 DK .se-other-actions { background: transparent; border-color: var(--sd-control); color: var(--sd-head); }
 DK .se-other-actions:hover { background: var(--sd-hover); border-color: var(--sd-label); }
@@ -223,26 +245,28 @@ DK .se-signer-page :is(a, button):focus-visible { outline-color: var(--sd-focus)
 DK .se-signer-footer, DK .se-signer-footer a { color: var(--sd-muted); }
 DK .se-signer-footer ul { border-top-color: var(--sd-rule); }
 DK .se-signer-footer a:hover { color: var(--sd-head); }
-DK .se-local-form .base-input:focus, DK .se-local-form .base-input:focus-visible { outline-color: var(--sd-focus); border-color: var(--sd-label); }
 DK .se-legal-list a { color: var(--sd-link); }
 
 /* ESIGN consent gate. */
 DK .se-gate { background: rgb(6 9 20 / 0.78); color: var(--sd-text); }
 DK .se-gate__card { background: var(--sd-raised); box-shadow: 0 20px 50px rgb(4 7 18 / 0.7); }
-DK .se-gate__eyebrow { color: var(--sd-link); }
+DK .se-gate__eyebrow { color: var(--sd-label); }
 DK .se-gate__title, DK .se-gate__check, DK .se-gate__field, DK .se-gate__message, DK .se-gate__text strong { color: var(--sd-head); }
 DK .se-gate__doc { color: #c9d4f2; }
-DK .se-gate__text a, DK .se-gate__note a, DK .se-gate__decline, DK .se-gate__link { color: var(--sd-link); }
+DK .se-gate__text a, DK .se-gate__note a, DK .se-gate__link { color: var(--sd-link); }
+DK .se-gate__decline { color: var(--sd-danger-text); }
 DK .se-gate__text a:hover, DK .se-gate__note a:hover, DK .se-gate__link:hover { color: var(--sd-head); }
 DK .se-gate__check, DK .se-gate__message { background: var(--sd-bg); border-color: var(--sd-rule); }
 DK .se-gate__message { border-left-color: #c9d4f2; }
-DK .se-gate__check input { accent-color: #9fb4e8; }
+/* The consent box in the palette, not the browser's grey: page-colour square, blue-grey edge, primary fill when ticked. */
+DK .se-gate__check input { appearance: none; -webkit-appearance: none; display: inline-grid; place-content: center; background: var(--sd-bg); border: 1.5px solid #8593c2; border-radius: 4px; cursor: pointer; }
+DK .se-gate__check input:checked { background: var(--sd-primary) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 80% no-repeat; border-color: #9fb4e8; }
+DK .se-gate__check input:focus-visible { outline: 2px solid var(--sd-focus); outline-offset: 2px; }
 DK .se-gate__field input { background: var(--sd-bg); border-color: var(--sd-control); color: var(--sd-head); }
 DK .se-gate__field input:focus-visible { outline-color: var(--sd-focus); }
 DK .se-gate__error { color: var(--sd-danger-text); }
 DK .se-gate__note { color: var(--sd-muted); }
 DK .se-gate .se-gate__continue:hover:not(:disabled) { background: var(--sd-primary-hover); }
-DK .se-gate .se-gate__continue:disabled:hover { background: var(--sd-primary); }
 
 /* Public pages (sign in, legal, home). */
 DK .se-panel { background: var(--sd-raised); box-shadow: 0 30px 60px -36px rgb(4 7 18 / 0.8); border: 1px solid var(--sd-rule); }
@@ -250,7 +274,7 @@ DK .se-band { background: var(--sd-raised); }
 DK .se-doc { background: var(--sd-bg); }
 DK .se-doc:hover { background: var(--sd-hover); }
 DK .se-doc svg { color: #c9d4f2; }
-DK .se-local summary { color: var(--sd-link); text-decoration-color: #f2c4c666; }
+DK .se-local summary { color: var(--sd-link); text-decoration-color: #b7c7f080; }
 DK .se-local-form a { color: var(--sd-link); }
 DK .se-signin-note { border-top-color: var(--sd-rule); }
 <% end %>
