@@ -30,7 +30,7 @@ module Submissions
         return stored
       end
 
-      events =ApplicationRecord.uncached { LockEvent.where(key:).order(:id).to_a }
+      events = ApplicationRecord.uncached { LockEvent.where(key:).order(:id).to_a }
 
       if events.present? && events.last.event_name.in?(%w[start retry])
         wait_for_complete_or_fail(submitter)

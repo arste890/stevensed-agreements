@@ -160,7 +160,7 @@ module Submissions
       # StevensED: present for an imported record whose log is reissued (Stevensed::AuditReissue).
       reissue = Stevensed::AuditReissue.record(submission) if submission.original_audit_trail.attached?
 
-      with_signature_id =configs.find { |c| c.key == AccountConfig::WITH_SIGNATURE_ID }&.value == true
+      with_signature_id = configs.find { |c| c.key == AccountConfig::WITH_SIGNATURE_ID }&.value == true
       with_file_links = configs.find { |c| c.key == AccountConfig::WITH_FILE_LINKS_KEY }&.value == true
       with_audit_values = configs.find { |c| c.key == AccountConfig::WITH_AUDIT_VALUES_KEY }&.value != false
       with_audit_sender = configs.find { |c| c.key == AccountConfig::WITH_AUDIT_SENDER_KEY }&.value == true

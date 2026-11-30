@@ -30,6 +30,8 @@ module Stevensed
       'Time zone:' => 'time_zone'
     }.freeze
     SIGNER_FIELDS = %w[role email_verification ip session_id user_agent time_zone].freeze
+    TRANSCRIBED_SIGNER_FIELDS = (['email'] + SIGNER_FIELDS).freeze
+    DOCUMENT_FIELDS = %w[original_sha256 result_sha256 generated_at].freeze
     NOT_A_ROLE = /\A(Generated at:|Result SHA256:|Original SHA256:|Envelope ID:|[A-Za-z0-9_-]{43}=\z)/
     ORIGINAL_LABEL = 'Original SHA256:'
     RESULT_LABEL = 'Result SHA256:'
@@ -174,37 +176,47 @@ module Stevensed
     # found at its page and line, every stored signed document must match a Result SHA256 in the original, and every
     # signer must match one signer of the original by email.
     def verify!(submission, record, bytes)
-      text_at = lines(bytes).to_h { |page, line, text| [[page, line], text] }
       fail_with = ->(message) { raise MismatchError, "envelope #{submission.id}: #{message}" }
+
+      verify_lines!(record, bytes, fail_with)
+      verify_documents!(submission, record, fail_with)
+      verify_signers!(submission, record, fail_with)
+
+      true
+    end
+
+    def verify_lines!(record, bytes, fail_with)
+      text_at = lines(bytes).to_h { |page, line, text| [[page, line], text] }
 
       each_field(record) do |name, value|
         value['source'].zip(value['text']).each do |source, text|
-          printed = text_at[[source['page'], source['line']]]
-
-          next if printed&.include?(text)
+          next if text_at[[source['page'], source['line']]]&.include?(text)
 
           fail_with.call("#{name} not found at page #{source['page']}, line #{source['line']}")
         end
       end
+    end
 
-      result_hashes = record['documents'].filter_map do |document|
-        document.dig('result_sha256', 'text', 0)&.then { |value| Base64.urlsafe_decode64(value).unpack1('H*') }
-      end
+    def result_hex(document)
+      document.dig('result_sha256', 'text', 0)&.then { |value| Base64.urlsafe_decode64(value).unpack1('H*') }
+    end
 
+    def verify_documents!(submission, record, fail_with)
       last_submitter = submission.submitters.select(&:completed_at?).max_by(&:completed_at)
       stored = last_submitter.documents.map { |attachment| Digest::SHA256.hexdigest(attachment.blob.download) }
-
-      unmatched = stored - result_hashes
+      unmatched = stored - record['documents'].filter_map { |document| result_hex(document) }
 
       fail_with.call("#{unmatched.size} stored signed document(s) not in the original") if unmatched.any?
 
       record['documents'].each do |document|
-        hex = document.dig('result_sha256', 'text', 0)&.then { |value| Base64.urlsafe_decode64(value).unpack1('H*') }
+        hex = result_hex(document)
         document['stored_sha256'] = hex if stored.include?(hex)
       end
+    end
 
-      original_emails = record['signers'].map { |signer| signer.dig('email', 'text', 0).downcase }
-      stored_emails = submission.submitters.map { |submitter| submitter.email.to_s.downcase }
+    def verify_signers!(submission, record, fail_with)
+      emails = record['signers'].map { |signer| signer.dig('email', 'text', 0).downcase }
+      by_email = submission.submitters.index_by { |submitter| submitter.email.to_s.downcase }
 
       # DocuSeal prints the time zone after the user agent. Without it the end of a wrapped user agent is not certain.
       record['signers'].each_with_index do |signer, index|
@@ -213,29 +225,23 @@ module Stevensed
         fail_with.call("signer #{index + 1}: user agent without a following time zone line")
       end
 
-      fail_with.call('signer emails differ from the original') unless original_emails.sort == stored_emails.sort
-      fail_with.call('two signers share an email') if original_emails.uniq.size != original_emails.size
+      fail_with.call('signer emails differ from the original') unless emails.sort == by_email.keys.sort
+      fail_with.call('two signers share an email') if emails.uniq.size != emails.size
 
-      record['signers'].each do |signer|
-        signer['submitter_id'] = submission.submitters.find do |submitter|
-          submitter.email.to_s.downcase == signer.dig('email', 'text', 0).downcase
-        end.id
-      end
-
-      true
+      record['signers'].each_with_index { |signer, index| signer['submitter_id'] = by_email[emails[index]].id }
     end
 
     def each_field(record, &)
       record['original']['envelope_line'].then { |value| yield('envelope line', value) }
 
       record['documents'].each_with_index do |document, index|
-        %w[original_sha256 result_sha256 generated_at].each do |key|
+        DOCUMENT_FIELDS.each do |key|
           yield("document #{index + 1} #{key}", document[key]) if document[key]
         end
       end
 
       record['signers'].each_with_index do |signer, index|
-        (['email'] + SIGNER_FIELDS).each { |key| yield("signer #{index + 1} #{key}", signer[key]) }
+        TRANSCRIBED_SIGNER_FIELDS.each { |key| yield("signer #{index + 1} #{key}", signer[key]) }
       end
     end
 
@@ -255,8 +261,8 @@ module Stevensed
 
       return if sources.empty?
 
-      pages = sources.map { |s| s['page'] }.uniq
-      lines = sources.map { |s| s['line'] }
+      pages = sources.pluck('page').uniq
+      lines = sources.pluck('line')
 
       { page: pages.first, from: lines.min, to: lines.max, pages: }
     end
@@ -288,16 +294,16 @@ module Stevensed
       raise MismatchError, "envelope #{submission.id}: original hash differs from the snapshot" if
         record.dig('original', 'sha256') != expected_sha256
 
-      if import_dir && (path = Dir.glob(File.join(import_dir, '*', 'audit-log.pdf')).find do |file|
-        Digest::SHA256.file(file).hexdigest == expected_sha256
-      end).nil?
+      import_files = import_dir ? Dir.glob(File.join(import_dir, '*', 'audit-log.pdf')) : []
+
+      if import_dir && import_files.none? { |file| Digest::SHA256.file(file).hexdigest == expected_sha256 }
         raise MismatchError, "envelope #{submission.id}: no import file with the snapshot hash"
       end
 
       return record if dry_run
 
       submission.transaction do
-        original.update_columns(name: 'original_audit_trail') # rubocop:disable Rails/SkipsModelValidations
+        original.update_columns(name: 'original_audit_trail')
 
         ActiveStorage::Attachment.create!(
           name: 'audit_reissue_record', record: submission,
@@ -326,10 +332,12 @@ module Stevensed
       raise MismatchError, 'original hash changed' if original_sha256 != expected_sha256
       raise MismatchError, 'reissued log missing' unless reissued && reissued.blob_id != original.blob_id
 
+
       pdf = HexaPDF::Document.new(io: StringIO.new(reissued.blob.download))
       embedded = pdf.files.find { |spec| spec.path == EMBEDDED_FILENAME }
 
       raise MismatchError, 'original not embedded in the reissue' unless embedded
+
       embedded_sha256 = Digest::SHA256.hexdigest(embedded.embedded_file_stream.stream)
 
       raise MismatchError, 'embedded original differs' if embedded_sha256 != expected_sha256
