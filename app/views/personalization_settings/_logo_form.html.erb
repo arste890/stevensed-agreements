@@ -1,14 +1,16 @@
 <%# StevensED: company logo upload (replaces the Pro placeholder). %>
 <div class="space-y-3">
-  <div class="flex items-center space-x-4">
-    <img src="<%= Stevensed.logo_url(current_account) %>" alt="<%= t('company_logo') %>" class="h-16 w-auto max-w-[16rem] object-contain bg-white rounded p-1">
+  <div class="flex items-center gap-4">
+    <span class="se-logo-frame">
+      <img src="<%= Stevensed.logo_url(current_account) %>" alt="<%= t('company_logo') %>">
+    </span>
     <% if current_account.logo.attached? %>
-      <%= button_to t('remove'), settings_logo_path, method: :delete, class: 'btn btn-sm btn-outline', form: { data: { turbo_confirm: t('are_you_sure_') } } %>
+      <%= button_to t('remove'), settings_logo_path, method: :delete, class: 'se-btn-sm se-btn-sm--danger', form: { data: { turbo_confirm: t('are_you_sure_') } } %>
     <% end %>
   </div>
   <%= form_with url: settings_logo_path, method: :post, multipart: true, class: 'flex flex-wrap items-center gap-2' do |f| %>
-    <%= f.file_field :logo, accept: 'image/png,image/jpeg,image/webp', required: true, class: 'file-input file-input-bordered file-input-sm min-w-0 flex-1 basis-56' %>
-    <%= f.button t('upload'), class: 'btn btn-sm btn-neutral text-white flex-none' %>
+    <%= f.file_field :logo, accept: 'image/png,image/jpeg,image/webp', required: true, class: 'se-file min-w-0 flex-1 basis-56', aria: { label: t('company_logo') } %>
+    <%= f.button t('upload'), class: 'base-button flex-none' %>
   <% end %>
   <p class="text-sm text-base-content/70"><%= t('stevensed.logo_hint') %></p>
 </div>

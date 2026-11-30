@@ -18,18 +18,16 @@
           <% if content_for(:add_user_button) %>
             <%= content_for(:add_user_button) %>
           <% else %>
-            <%= link_to new_user_path, class: 'shrink-0 md:order-3 btn btn-primary btn-md gap-2', title: t('new_user'), data: { turbo_frame: 'modal' } do %>
-              <%= svg_icon('plus', class: 'w-6 h-6') %>
-              <span class="md:hidden"><%= t('new') %></span>
-              <span class="hidden md:inline"><%= t('new_user') %></span>
+            <%= link_to new_user_path, class: 'shrink-0 md:order-3 base-button gap-2', title: t('new_user'), data: { turbo_frame: 'modal' } do %>
+              <%= svg_icon('plus', class: 'w-5 h-5') %>
+              <span><%= t('new_user') %></span>
             <% end %>
           <% end %>
         <% else %>
           <div class="shrink-0 md:order-3 md:tooltip" data-tip="<%= t('contact_your_administrator_to_add_new_users') %>">
-            <%= link_to '#', class: 'btn btn-primary btn-md gap-2 btn-disabled', title: t('new_user'), data: { turbo_frame: 'modal' } do %>
-              <%= svg_icon('plus', class: 'w-6 h-6') %>
-              <span class="md:hidden"><%= t('new') %></span>
-              <span class="hidden md:inline"><%= t('new_user') %></span>
+            <%= link_to '#', class: 'base-button gap-2 btn-disabled', title: t('new_user'), data: { turbo_frame: 'modal' } do %>
+              <%= svg_icon('plus', class: 'w-5 h-5') %>
+              <span><%= t('new_user') %></span>
             <% end %>
           </div>
         <% end %>
@@ -106,9 +104,9 @@
     </div>
     <% unless turbo_native_app? %>
       <div class="hidden md:block overflow-x-auto">
-        <table class="table w-full table-lg rounded-b-none overflow-hidden">
-          <thead class="bg-base-200">
-            <tr class="text-neutral uppercase">
+        <table class="table w-full table-lg rounded-b-none overflow-hidden se-users-table">
+          <thead>
+            <tr>
               <th>
                 <%= t('name') %>
               </th>
@@ -121,7 +119,8 @@
               <th>
                 <%= t('last_session') %>
               </th>
-              <th class="text-right" width="1px">
+              <th class="se-users-actions">
+                <span class="sr-only">Actions</span>
               </th>
             </tr>
           </thead>
@@ -146,24 +145,30 @@
                   </span>
                 </td>
                 <td>
-                  <%= user.current_sign_in_at ? l(user.current_sign_in_at.in_time_zone(current_account.timezone), format: :short, locale: current_account.locale) : '-' %>
+                  <% if user.current_sign_in_at %>
+                    <%= l(user.current_sign_in_at.in_time_zone(current_account.timezone), format: :short, locale: current_account.locale) %>
+                  <% else %>
+                    <span class="se-muted"><%= t('stevensed.never_signed_in') %></span>
+                  <% end %>
                 </td>
-                <td class="flex items-center space-x-2 justify-end">
+                <td class="se-users-actions">
+                  <div class="se-users-actions__inner">
                   <% if params[:status].blank? && can?(:update, user) && user.archived_at.blank? %>
-                    <%= link_to edit_user_path(user), class: 'btn btn-outline btn-xs', title: t('edit'), data: { turbo_frame: 'modal' } do %>
+                    <%= link_to edit_user_path(user), class: 'se-btn-sm', title: t('edit'), data: { turbo_frame: 'modal' } do %>
                       <%= t('edit') %>
                     <% end %>
                   <% end %>
                   <% if params[:status] != 'archived' && can?(:destroy, user) && user != current_user %>
-                    <%= button_to user_path(user), method: :delete, class: 'btn btn-outline btn-error btn-xs', title: t('remove'), data: { turbo_confirm: t('are_you_sure_') } do %>
+                    <%= button_to user_path(user), method: :delete, class: 'se-btn-sm se-btn-sm--danger', title: t('remove'), data: { turbo_confirm: t('are_you_sure_') } do %>
                       <%= t('remove') %>
                     <% end %>
                   <% end %>
                   <% if params[:status] == 'archived' && can?(:create, user) && user != current_user && user.archived_at? %>
-                    <%= button_to user_path(user), method: :put, params: { user: { archived_at: nil } }, class: 'btn btn-outline btn-xs', title: t('unarchive'), data: { turbo_confirm: t('are_you_sure_') } do %>
+                    <%= button_to user_path(user), method: :put, params: { user: { archived_at: nil } }, class: 'se-btn-sm', title: t('unarchive'), data: { turbo_confirm: t('are_you_sure_') } do %>
                       <%= t('unarchive') %>
                     <% end %>
                   <% end %>
+                  </div>
                 </td>
               </tr>
             <% end %>

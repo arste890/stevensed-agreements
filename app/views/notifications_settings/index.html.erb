@@ -10,7 +10,7 @@
       <% if can?(:manage, user_config) %>
         <%= form_for user_config, url: user_configs_path, method: :post do |f| %>
           <%= f.hidden_field :key %>
-          <div class="flex items-center justify-between">
+          <div class="flex items-center justify-between gap-4">
             <span>
               <%= t('receive_notification_emails_on_completed_submission') %>
             </span>

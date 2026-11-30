@@ -38,7 +38,7 @@
         </div>
         <% if !Docuseal.multitenant? || can?(:manage, :personalization_advanced) %>
           <div class="form-control">
-            <%= ff.label :security_label, 'SMTP Security', class: 'label' %>
+            <%= ff.label :security_label, 'Connection security', class: 'label' %>
             <div class="flex flex-wrap items-center gap-x-6">
               <% [%w[STARTTLS none], %w[TLS tls], %w[SSL ssl], %w[Noverify noverify]].each do |(label, val)| %>
                 <%= ff.label :security, value: val, for: "#{val}_radio", class: 'label' do %>

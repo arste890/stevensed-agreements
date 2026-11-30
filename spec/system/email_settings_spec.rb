@@ -17,7 +17,7 @@ RSpec.describe 'Email Settings' do
       fill_in 'Username', with: 'user@example.com'
       fill_in 'Password', with: 'password'
       fill_in 'Domain', with: 'example.com'
-      fill_in 'Send from Email', with: 'user@example.com'
+      fill_in 'Send from address', with: 'user@example.com'
       select 'Plain', from: 'Authentication'
       choose 'TLS'
 
@@ -63,7 +63,7 @@ RSpec.describe 'Email Settings' do
       expect(page).to have_field('Username', with: encrypted_config.value['username'])
       expect(page).to have_field('Domain', with: encrypted_config.value['domain'])
       expect(page).to have_select('Authentication', selected: 'Plain')
-      expect(page).to have_field('Send from Email', with: encrypted_config.value['from_email'])
+      expect(page).to have_field('Send from address', with: encrypted_config.value['from_email'])
     end
 
     it 'updates SMTP settings' do
@@ -72,7 +72,7 @@ RSpec.describe 'Email Settings' do
       fill_in 'Username', with: 'user@gmail.com'
       fill_in 'Password', with: 'new_password'
       fill_in 'Domain', with: 'gmail.com'
-      fill_in 'Send from Email', with: 'user@gmail.com'
+      fill_in 'Send from address', with: 'user@gmail.com'
       select 'Plain', from: 'Authentication'
       choose 'SSL'
 

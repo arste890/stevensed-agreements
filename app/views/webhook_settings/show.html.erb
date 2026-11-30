@@ -1,15 +1,15 @@
-<% content_for(:native_title, 'Webhook') if turbo_native_app? %>
+<% content_for(:native_title, 'Webhooks') if turbo_native_app? %>
 <div class="flex flex-wrap space-y-4 md:flex-nowrap md:space-y-0 md:space-x-10">
   <%= render 'shared/settings_nav' %>
   <div class="flex-grow">
     <div class="flex flex-col gap-2 md:flex-row md:justify-between md:items-end mb-4">
-      <h1 class="text-3xl md:text-4xl font-bold">Webhook</h1>
+      <h1 class="text-3xl md:text-4xl font-bold">Webhooks</h1>
       <div class="flex flex-col gap-2 md:flex-row md:justify-between md:items-center">
         <% if params[:action] == 'index' && (current_user == true_user || current_account.testing?) %>
           <%= render 'shared/test_mode_toggle' %>
         <% end %>
         <% if @webhook_url.persisted? && params[:action] == 'index' %>
-          <%= link_to new_settings_webhook_path, class: 'md:ml-3 btn bg-white btn-outline btn-md gap-2 w-full md:w-fit', aria: { label: t('new_webhook') }, data: { turbo_frame: 'modal' } do %>
+          <%= link_to new_settings_webhook_path, class: 'md:ml-3 white-button gap-2 w-full md:w-fit', aria: { label: t('new_webhook') }, data: { turbo_frame: 'modal' } do %>
             <%= svg_icon('plus', class: 'w-6 h-6') %>
             <span><%= t('new_webhook') %></span>
           <% end %>
@@ -22,12 +22,12 @@
           <%= label_tag :url, 'Webhook URL', class: 'text-sm font-semibold' %>
           <% if @webhook_url.persisted? %>
             <div class="flex items-center space-x-2 md:absolute md:right-0">
-              <%= link_to webhook_secret_path(@webhook_url), class: 'btn btn-outline btn-sm bg-white', aria: { label: t('webhook_security') }, data: { turbo_frame: 'modal' } do %>
+              <%= link_to webhook_secret_path(@webhook_url), class: 'se-btn-sm gap-1.5', aria: { label: t('webhook_security') }, data: { turbo_frame: 'modal' } do %>
                 <%= svg_icon('lock', class: 'w-4 h-4') %>
                 <span><%= t('security') %></span>
               <% end %>
               <div class="tooltip tooltip-left md:tooltip-top tooltip-no-touch" data-tip="<%= t('delete_webhook') %>">
-                <%= button_to settings_webhook_path(@webhook_url), class: 'btn btn-warning btn-sm', method: :delete, data: { turbo_confirm: t('are_you_sure_') } do %>
+                <%= button_to settings_webhook_path(@webhook_url), class: 'se-btn-sm se-btn-sm--danger', method: :delete, data: { turbo_confirm: t('are_you_sure_') } do %>
                   <span><%= t('delete') %></span>
                 <% end %>
               </div>
@@ -42,16 +42,12 @@
           <% unless @webhook_url.persisted? %>
             <div class="space-y-4 mt-4">
               <% WebhookUrl::EVENTS.group_by { |e| e.include?('form') }.each do |_, events| %>
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-y-2 gap-x-4">
+                <div class="se-events">
                   <%= f.collection_check_boxes(:events, events, :to_s, :to_s, include_hidden: false) do |b| %>
-                    <div class="flex">
-                      <label class="flex items-center space-x-2">
-                        <%= b.check_box class: 'base-checkbox', checked: @webhook_url.events.include?(b.value) %>
-                        <span class="min-w-0 [overflow-wrap:anywhere]">
-                          <%= b.label %>
-                        </span>
-                      </label>
-                    </div>
+                    <label>
+                      <%= b.check_box class: 'base-checkbox', checked: @webhook_url.events.include?(b.value) %>
+                      <span><%= safe_join(b.value.split('.'), safe_join(['.', tag.wbr])) %></span>
+                    </label>
                   <% end %>
                 </div>
               <% end %>
@@ -62,17 +58,15 @@
           <%= form_for @webhook_url, url: webhook_preference_path(@webhook_url), method: :put, html: { autocomplete: 'off', class: 'mt-2' } do |f| %>
             <div class="space-y-4">
               <% WebhookUrl::EVENTS.group_by { |e| e.include?('form') }.each do |_, events| %>
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-y-4 gap-x-4">
+                <div class="se-events">
                   <% events.each do |event| %>
                     <%= f.fields_for :events do |ff| %>
-                      <div class="flex">
-                        <label class="flex items-center cursor-pointer">
-                          <submit-form data-on="change" class="flex">
-                            <%= ff.check_box event, class: 'base-checkbox', checked: @webhook_url.events.include?(event) %>
-                          </submit-form>
-                          <span class="ml-2 min-w-0 [overflow-wrap:anywhere]"><%= event %></span>
-                        </label>
-                      </div>
+                      <label>
+                        <submit-form data-on="change" class="flex">
+                          <%= ff.check_box event, class: 'base-checkbox', checked: @webhook_url.events.include?(event) %>
+                        </submit-form>
+                        <span><%= safe_join(event.split('.'), safe_join(['.', tag.wbr])) %></span>
+                      </label>
                     <% end %>
                   <% end %>
                 </div>
@@ -133,7 +127,7 @@
                 <%= t('submission_example_payload') %>
               </span>
               <% if @webhook_url.url.present? && @webhook_url.events.include?('form.completed') %>
-                <%= button_to button_title(title: 'Test Webhook', disabled_with: t('sending'), icon_disabled: svg_icon('loader', class: 'w-4 h-4 animate-spin')), settings_webhook_resend_path(@webhook_url), class: 'btn btn-neutral btn-outline btn-sm', method: :post %>
+                <%= button_to button_title(title: 'Test webhook', disabled_with: t('sending'), icon_disabled: svg_icon('loader', class: 'w-4 h-4 animate-spin')), settings_webhook_resend_path(@webhook_url), class: 'se-btn-sm', method: :post %>
               <% end %>
             </div>
           </div>

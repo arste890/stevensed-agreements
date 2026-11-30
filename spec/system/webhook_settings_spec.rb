@@ -190,7 +190,7 @@ RSpec.describe 'Webhook Settings' do
       visit settings_webhooks_path
 
       expect do
-        click_button 'Test Webhook'
+        click_button 'Test webhook'
       end.to change(SendTestWebhookRequestJob.jobs, :size).by(1)
 
       args = SendTestWebhookRequestJob.jobs.last['args'].first

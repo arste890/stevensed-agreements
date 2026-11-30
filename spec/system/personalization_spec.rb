@@ -15,7 +15,7 @@ RSpec.describe 'Personalization' do
     expect(page).to have_content('View-only invitation')
     expect(page).to have_content('Reminder')
     expect(page).to have_content('Completion notice to the sender')
-    expect(page).to have_content('Documents copy to the signer')
+    expect(page).to have_content('Signed copy to each signer')
     expect(page).to have_content('Company logo')
   end
 end
