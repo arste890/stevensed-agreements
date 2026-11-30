@@ -683,6 +683,7 @@
         :with-send-copy-button="withSendCopyButton && !completedRedirectUrl"
         :with-download-button="withDownloadButton && !completedRedirectUrl && !dryRun"
         :with-confetti="withConfetti"
+        :awaiting-others="awaitingOthers"
         :can-send-email="canSendEmail && !!submitter.email"
         :submitter-slug="submitterSlug"
         :native-platform="nativePlatform"
@@ -953,6 +954,11 @@ export default {
       type: Boolean,
       required: false,
       default: true
+    },
+    awaitingOthers: {
+      type: Boolean,
+      required: false,
+      default: false
     },
     withConfetti: {
       type: Boolean,

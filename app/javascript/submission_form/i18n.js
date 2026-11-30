@@ -105,6 +105,8 @@ const en = {
   document_has_been_signed: 'Document signed',
   documents_have_been_signed: 'Documents signed',
   your_copy_is_ready: 'Your copy is ready to download.',
+  signed_by_you: 'You have signed',
+  awaiting_other_signers: 'The document still needs another signature. We will email you the final copy once everyone has signed.',
   create_a_free_account: 'Create a free account',
   powered_by: 'Powered by',
   please_check_the_box_to_continue: 'Please check the box to continue.',

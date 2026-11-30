@@ -15,7 +15,7 @@
         :stroke-width="1.75"
       />
       <span class="font-semibold text-xl completed-form-message-title">
-        {{ completedMessage.title || (hasSignatureFields ? (hasMultipleDocuments ? t('documents_have_been_signed') : t('document_has_been_signed')) : t('form_has_been_completed')) }}
+        {{ completedMessage.title || (awaitingOthers ? t('signed_by_you') : (hasSignatureFields ? (hasMultipleDocuments ? t('documents_have_been_signed') : t('document_has_been_signed')) : t('form_has_been_completed'))) }}
       </span>
     </div>
     <div
@@ -26,6 +26,12 @@
         :string="completedMessage.body"
       />
     </div>
+    <p
+      v-else-if="awaitingOthers"
+      class="mt-1 text-center completed-form-message-body se-done__lede"
+    >
+      {{ t('awaiting_other_signers') }}
+    </p>
     <p
       v-else-if="withDownloadButton && (!isWebView || isNativeApp)"
       class="mt-1 text-center completed-form-message-body se-done__lede"
@@ -177,6 +183,12 @@ export default {
   },
   inject: ['baseUrl', 't'],
   props: {
+    // StevensED: other parties still have to sign, so the final copy is not ready yet.
+    awaitingOthers: {
+      type: Boolean,
+      required: false,
+      default: false
+    },
     submitterSlug: {
       type: String,
       required: true
