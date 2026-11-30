@@ -156,7 +156,7 @@ describe Stevensed::EmailParts do
 
     expect(completed.subject).to eq('Done: Enrollment agreement')
     expect(html_of(completed)).to include('Signed by Jordan Rivera.')
-    expect(html_of(completed)).to include('View submission')
+    expect(html_of(completed)).to include('View the record')
 
     SubmitterMailer.documents_copy_email(submitter).deliver_now
     copy = ActionMailer::Base.deliveries.last
