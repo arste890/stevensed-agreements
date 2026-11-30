@@ -103,7 +103,7 @@ en:
     or: or
     my_agreements: My agreements
     original_audit_log: Original log
-    original_audit_log_title: The original audit log as issued by %{docuseal}, unaltered
+    original_audit_log_title: The original audit log, unaltered
     my_agreements_intro: Agreements sent to %{email}. Open one to view or download the signed copy.
     no_agreements: There are no agreements for your email address yet.
     signed_on: Signed %{date}
