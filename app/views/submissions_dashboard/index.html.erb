@@ -43,7 +43,7 @@
   <% end %>
 <% end %>
 <% if is_show_tabs %>
-  <div class="flex items-center flex-col md:flex-row md:flex-wrap gap-2 mb-4">
+  <div class="se-filters flex items-center flex-col md:flex-row md:flex-wrap gap-2 mb-4">
     <div class="hidden <%= 'md:flex' unless turbo_native_app? %> md:items-end gap-2 md:w-fit">
       <a href="<%= url_for(params: request.query_parameters.except('status')) %>" class="<%= params[:status].blank? ? 'border-neutral-700' : 'border-neutral-300' %> flex h-10 px-3 py-1 text-lg items-center justify-between gap-3 border text-center text-neutral font-semibold rounded-xl w-full md:w-auto hover:border-neutral-600">
         <div class="flex items-center space-x-1">

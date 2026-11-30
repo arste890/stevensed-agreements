@@ -5,7 +5,7 @@
 <% end %>
 <% unless turbo_native_app? %>
   <div>
-    <%= link_to root_path, class: 'flex items-center mb-1 md:mb-0' do %>
+    <%= link_to submissions_path, class: 'se-back flex items-center mb-1 md:mb-0' do %>
       <%= svg_icon('chevron_left', class: 'w-5 h-5') %>
       <span style="margin-left: 3px"><%= t('back_to_active') %></span>
     <% end %>
@@ -15,7 +15,7 @@
   <div class="group/header flex w-full justify-between items-center">
     <% unless turbo_native_app? %>
       <div class="max-md:group-has-[search-input:focus-within]/header:hidden">
-        <h1 class="text-2xl md:text-3xl font-bold md:block <%= 'hidden' if params[:q].present? %>"><%= t('submissions') %> <span class="se-status se-status--archived"><span class="se-status__dot" aria-hidden="true"></span><%= t('archived') %></span></h1>
+        <h1 class="text-2xl md:text-3xl font-bold md:block <%= 'hidden' if params[:q].present? %>"><%= t('archived_submissions') %></h1>
       </div>
     <% end %>
     <div class="max-md:has-[search-input:focus-within]:grow <%= 'max-md:grow' if params[:q].present? %>">
@@ -24,7 +24,7 @@
       <% end %>
     </div>
   </div>
-  <div class="flex items-center md:items-end gap-2">
+  <div class="se-filters flex items-center md:items-end gap-2">
     <%= render 'submissions_filters/applied_filters', filter_params:, with_status: true, with_default_status: true %>
     <%= render 'submissions_filters/filter_button', filter_params: %>
   </div>

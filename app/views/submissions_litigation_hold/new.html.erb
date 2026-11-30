@@ -1,7 +1,7 @@
-<%# StevensED: place a litigation hold (Stevensed::Retention). Admins only. %>
-<%= render 'shared/turbo_modal', title: t('stevensed.retention.place_hold_title', id: @submission.id) do %>
-  <% unless turbo_frame_request? %><span class="se-modal-page" hidden></span><% end %>
-  <%= form_with url: submission_litigation_hold_path(@submission), method: :post, data: { turbo_frame: '_top' }, class: 'space-y-4' do %>
+<%# StevensED: place a litigation hold (Stevensed::Retention). Admins only. Opened from the envelope page it is a modal over the envelope; opened by its own address it is a page of its own, named for the record it acts on. %>
+<% form_name = @submission.name.presence || @submission.template&.name %>
+<% hold_form = capture do %>
+  <%= form_with url: submission_litigation_hold_path(@submission), method: :post, data: { turbo_frame: '_top' }, class: 'se-hold-form space-y-4' do %>
     <p class="text-sm text-base-content/80"><%= t('stevensed.retention.hold_hint') %></p>
     <div class="form-control">
       <label for="hold_note" class="label px-0 pt-0"><span class="label-text font-medium"><%= t('stevensed.retention.hold_note') %></span></label>
@@ -9,8 +9,28 @@
       <p id="hold_note_help" class="mt-1.5 text-sm text-base-content/80"><%= t('stevensed.retention.hold_note_help') %></p>
     </div>
     <div class="flex justify-end gap-2">
-      <a href="#" class="white-button !border" data-action="click:turbo-modal#close"><%= t('cancel') %></a>
+      <% if turbo_frame_request? %>
+        <a href="#" class="white-button !border" data-action="click:turbo-modal#close"><%= t('cancel') %></a>
+      <% else %>
+        <%= link_to t('cancel'), submission_path(@submission), class: 'white-button !border' %>
+      <% end %>
       <button type="submit" class="base-button"><%= t('stevensed.retention.place_hold') %></button>
     </div>
   <% end %>
+<% end %>
+<% if turbo_frame_request? %>
+  <%= render 'shared/turbo_modal', title: t('stevensed.retention.place_hold_title') do %>
+    <p class="se-hold-form__subject" title="<%= form_name %>"><%= t('stevensed.retention.hold_subject', form: form_name, id: @submission.id) %></p>
+    <%= hold_form %>
+  <% end %>
+<% else %>
+  <section class="se-hold-page">
+    <%= link_to submission_path(@submission), class: 'se-back' do %>
+      <%= svg_icon('chevron_left', class: 'w-5 h-5 flex-none') %>
+      <span><%= t('stevensed.back_to_envelope') %></span>
+    <% end %>
+    <h1 class="se-hold-page__title"><%= t('stevensed.retention.place_hold_title') %></h1>
+    <p class="se-hold-form__subject"><%= t('stevensed.retention.hold_subject', form: form_name, id: @submission.id) %></p>
+    <%= hold_form %>
+  </section>
 <% end %>

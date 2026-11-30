@@ -28,7 +28,10 @@
       </span>
     </div>
   <% end %>
-  <%# StevensED: on wide screens the hold is in the record panel (left column); narrower screens show it here. %>
+  <%# StevensED: on wide screens the record facts and the hold are in the record panel (left column); narrower screens show a compact summary and the hold here, above the document. %>
+  <% if signed_in? && !local_assigns[:is_preview] && !turbo_native_app? %>
+    <%= render 'submissions/stevensed_record_summary', submission: @submission %>
+  <% end %>
   <% if signed_in? && !local_assigns[:is_preview] && @submission.completed_at? %>
     <div class="lg:hidden mr-4 mb-3">
       <%= render 'submissions/stevensed_litigation_hold', submission: @submission, variant: :strip %>
@@ -60,16 +63,16 @@
         <% end %>
         <% if @submission.audit_trail.present? %>
           <native-action data-label="<%= t('audit_log') %>" data-icon="external_link">
-            <a href="<%= ActiveStorage::Blob.proxy_path(@submission.audit_trail.blob, expires_at: 4.hours.from_now) %>" class="white-button" target="_blank" title="<%= t('stevensed.audit_log_title') %>" aria-label="<%= t('audit_log') %>">
-              <%= svg_icon('external_link', class: 'w-6 h-6') %>
-              <span class="hidden md:inline"><%= t('audit_log') %></span>
+            <a href="<%= ActiveStorage::Blob.proxy_path(@submission.audit_trail.blob, expires_at: 4.hours.from_now) %>" class="white-button se-log-button" target="_blank" title="<%= t('stevensed.audit_log_title') %>">
+              <%= svg_icon('certificate', class: 'w-5 h-5') %>
+              <span><%= t('audit_log') %></span>
             </a>
           </native-action>
           <%# StevensED: a reissued log of an imported record keeps the original, for staff (Stevensed::AuditReissue). %>
           <% if signed_in? && can?(:manage, @submission) && @submission.original_audit_trail.present? %>
             <native-action data-label="<%= t('stevensed.original_audit_log') %>" data-icon="external_link">
-              <a href="<%= ActiveStorage::Blob.proxy_path(@submission.original_audit_trail.blob, expires_at: 4.hours.from_now) %>" class="white-button" target="_blank" title="<%= t('stevensed.original_audit_log_title') %>" aria-label="<%= t('stevensed.original_audit_log') %>">
-                <%= svg_icon('external_link', class: 'w-6 h-6') %>
+              <a href="<%= ActiveStorage::Blob.proxy_path(@submission.original_audit_trail.blob, expires_at: 4.hours.from_now) %>" class="white-button se-log-button" target="_blank" title="<%= t('stevensed.original_audit_log_title') %>" aria-label="<%= t('stevensed.original_audit_log') %>">
+                <%= svg_icon('certificate', class: 'w-5 h-5') %>
                 <span class="hidden xl:inline"><%= t('stevensed.original_audit_log') %></span>
               </a>
             </native-action>
@@ -77,9 +80,9 @@
         <% elsif signed_in? && !is_generating %>
           <native-action data-label="<%= t('event_log') %>" data-icon="logs">
             <open-modal-mobile class="flex">
-              <%= link_to submission_events_path(@submission), class: 'white-button', title: t('stevensed.event_log_title'), aria: { label: t('event_log') }, data: { turbo_frame: :modal } do %>
-                <%= svg_icon('logs', class: 'w-6 h-6') %>
-                <span class="hidden md:block"><%= t('event_log') %></span>
+              <%= link_to submission_events_path(@submission), class: 'white-button se-log-button', title: t('stevensed.event_log_title'), data: { turbo_frame: :modal } do %>
+                <%= svg_icon('logs', class: 'w-5 h-5') %>
+                <span><%= t('event_log') %></span>
               <% end %>
             </open-modal-mobile>
           </native-action>
@@ -205,7 +208,6 @@
           <% submitters_index = @submission.submitters.index_by(&:uuid) %>
           <% submitters_order_index = nil %>
           <% page_blob_struct = Struct.new(:url, :metadata) %>
-          <% bg_classes = %w[bg-red-100 bg-sky-100 bg-emerald-100 bg-yellow-100 bg-purple-100 bg-pink-100 bg-cyan-100 bg-orange-100 bg-lime-100 bg-indigo-100] %>
           <% schema.each do |item| %>
             <% document = @submission.schema_documents.find { |e| e.uuid == item['attachment_uuid'] } || template_documents_index[item['attachment_uuid']] %>
             <% document_annots_index = document.metadata.dig('pdf', 'annotations')&.group_by { |e| e['page'] } || {} %>
@@ -242,10 +244,16 @@
                     <% elsif field['readonly'] != true && submitter && !submitter.completed_at? %>
                       <% submitters_order_index ||= (@submission.template_submitters || @submission.template.submitters).each_with_index.to_h { |s, i| [s['uuid'], i] } %>
                       <% submitter_index = submitters_order_index[submitter.uuid] %>
-                      <% bg_class = bg_classes[submitter_index % bg_classes.size] %>
-                      <div class="absolute overflow-visible" style="width: <%= area['w'].to_f * 100 %>%; height: <%= area['h'].to_f * 100 %>%; left: <%= area['x'].to_f * 100 %>%; top: <%= area['y'].to_f * 100 %>%;">
-                        <div class="flex h-full w-full bg-opacity-80 justify-center items-center <%= bg_class %>">
-                          <%= svg_icon(SubmissionsController::FIELD_ICONS.fetch(field['type'], 'text_size'), class: 'max-h-10 w-full h-full stroke-2 opacity-50') %>
+                      <%# StevensED: a field still to be filled reads as a calm placeholder naming whose turn it is. %>
+                      <% role_name = (@submission.template_submitters || @submission.template.submitters)[submitter_index]&.dig('name') %>
+                      <% awaiting = role_name.present? ? t('stevensed.awaiting_role', role: role_name) : t('stevensed.record_panel.status.pending') %>
+                      <div class="absolute overflow-visible se-await" style="width: <%= area['w'].to_f * 100 %>%; height: <%= area['h'].to_f * 100 %>%; left: <%= area['x'].to_f * 100 %>%; top: <%= area['y'].to_f * 100 %>%;" title="<%= awaiting %>">
+                        <div class="se-await__box">
+                          <% unless field['type'].in?(%w[checkbox radio]) %>
+                            <span class="se-await__text"><%= awaiting %></span>
+                          <% else %>
+                            <span class="sr-only"><%= awaiting %></span>
+                          <% end %>
                         </div>
                       </div>
                     <% end %>
@@ -319,10 +327,10 @@
                 <% end %>
                 <span class="truncate">
                   <% if submitter&.declined_at? %>
-                    <%= t('declined_on_time', time: l(submitter.declined_at.in_time_zone(@submission.account.timezone), format: :short, locale: @submission.account.locale)) %>
+                    <%= t('declined_on_time', time: l(submitter.declined_at.in_time_zone(@submission.account.timezone), format: :long, locale: @submission.account.locale)) %>
                   <% elsif submitter&.viewer? %>
                     <% if submitter.opened_at? %>
-                      <%= t('viewed_on_time', time: l(submitter.opened_at.in_time_zone(@submission.account.timezone), format: :short, locale: @submission.account.locale)) %>
+                      <%= t('viewed_on_time', time: l(submitter.opened_at.in_time_zone(@submission.account.timezone), format: :long, locale: @submission.account.locale)) %>
                     <% elsif @submission.completed_at? %>
                       <%= t('not_viewed') %>
                     <% else %>
@@ -337,7 +345,7 @@
                       <% if @submission.expired? %>
                         <%= t(:expired) %>
                       <% else %>
-                        <%= t('expire_on_time', time: l(@submission.expire_at.in_time_zone(@submission.account.timezone), format: :short, locale: @submission.account.locale)) %>
+                        <%= t('expire_on_time', time: l(@submission.expire_at.in_time_zone(@submission.account.timezone), format: :long, locale: @submission.account.locale)) %>
                       <% end %>
                     <% else %>
                       <%= t('not_completed_yet') %>
@@ -357,7 +365,7 @@
               <% end %>
               <% if signed_in? && submitter && submitter.email && !submitter.completed_at && !@submission.completed_at? && !@submission.archived_at? && !@submission.template&.archived_at? && can?(:update, @submission) && (Docuseal.multitenant? || Accounts.can_send_emails?(current_account)) && !@submission.expired? && !submitter.declined_at? %>
                 <div class="mt-2 mb-1">
-                  <%= button_to button_title(title: submitter.sent_at? ? t('re_send_email') : t('send_email'), disabled_with: t('sending')), submitter_send_email_index_path(submitter), class: 'btn btn-sm btn-primary w-full' %>
+                  <%= button_to button_title(title: submitter.sent_at? ? t('re_send_email') : t('send_email'), disabled_with: t('sending'), icon: svg_icon('mail_forward', class: 'w-4 h-4')), submitter_send_email_index_path(submitter), class: 'btn btn-sm btn-outline se-signer-action w-full' %>
                 </div>
               <% end %>
               <% if signed_in? && submitter && submitter.phone && !submitter.completed_at && !@submission.completed_at? && !@submission.archived_at? && !@submission.template&.archived_at? && can?(:update, @submission) && !@submission.expired? && !submitter.declined_at? %>
@@ -365,14 +373,15 @@
               <% end %>
               <% if signed_in? && submitter && !submitter.viewer? && !submitter.completed_at? && !@submission.completed_at? && !@submission.archived_at? && !@submission.template&.archived_at? && can?(:create, @submission) && !@submission.expired? && !submitter.declined_at? %>
                 <div class="mt-2 mb-1">
-                  <a class="btn btn-sm btn-primary w-full" target="_blank" href="<%= submit_form_path(slug: submitter.slug) %>">
-                    <%= t('sign_in_person') %>
+                  <a class="btn btn-sm btn-outline se-signer-action w-full" target="_blank" href="<%= submit_form_path(slug: submitter.slug) %>">
+                    <%= svg_icon('writing_sign', class: 'w-4 h-4') %>
+                    <span><%= t('sign_in_person') %></span>
                   </a>
                 </div>
               <% end %>
               <% if signed_in? && submitter && submitter.completed_at? && submitter.email == current_user.email && submitter.completed_at > 1.month.ago && can?(:update, @submission) %>
                 <div class="mt-2 mb-1">
-                  <%= button_to t('resubmit'), submitters_resubmit_path(submitter), method: :put, class: 'btn btn-sm btn-primary w-full', form: { target: '_blank' }, data: { turbo: false } %>
+                  <%= button_to t('resubmit'), submitters_resubmit_path(submitter), method: :put, class: 'btn btn-sm btn-outline se-signer-action w-full', form: { target: '_blank' }, data: { turbo: false } %>
                 </div>
               <% end %>
             </div>

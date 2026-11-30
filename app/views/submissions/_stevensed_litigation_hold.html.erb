@@ -2,7 +2,7 @@
 <% hold = Stevensed::Retention.hold(submission) %>
 <% admin = current_user&.role == User::ADMIN_ROLE && can?(:manage, submission) %>
 <% if hold || admin %>
-  <% placed = hold && hold['placed_at'].present? ? Stevensed.format_date(Time.zone.parse(hold['placed_at']).in_time_zone(submission.account.timezone)) : nil %>
+  <% placed = hold && hold['placed_at'].present? ? l(Time.zone.parse(hold['placed_at']).in_time_zone(submission.account.timezone), format: :long) : nil %>
   <div class="se-hold se-hold--<%= variant %><%= ' se-hold--on' if hold %>">
     <div class="se-hold__row">
       <span class="se-hold__label"><%= svg_icon(hold ? 'lock' : 'lock_open', class: 'w-4 h-4') %><%= t('stevensed.retention.hold_title') %></span>

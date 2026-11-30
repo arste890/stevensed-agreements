@@ -21,14 +21,14 @@
     <div>
       <dt><%= t('stevensed.record_panel.document_id') %></dt>
       <dd class="se-record__id">
-        <clipboard-copy data-text="<%= document_id %>" class="se-record__copy" title="<%= t('stevensed.record_panel.copy_document_id') %>">
+        <clipboard-copy data-text="<%= document_id %>" class="se-record__copy" role="button" tabindex="0" title="<%= t('stevensed.record_panel.copy_document_id') %>" aria-label="<%= t('stevensed.record_panel.copy_document_id') %>">
           <span class="se-mono"><%= document_id.first(8) %>…</span>
           <%= svg_icon('copy', class: 'w-3.5 h-3.5') %>
         </clipboard-copy>
       </dd>
     </div>
     <% if submission.completed_at? %>
-      <div><dt><%= t('stevensed.record_panel.completed') %></dt><dd><%= Stevensed.format_date(submission.completed_at.in_time_zone(timezone)) %></dd></div>
+      <div><dt><%= t('stevensed.record_panel.completed') %></dt><dd><%= l(submission.completed_at.in_time_zone(timezone), format: :long) %></dd></div>
     <% end %>
   </dl>
   <% if submission.completed_at? && signed_in? %>

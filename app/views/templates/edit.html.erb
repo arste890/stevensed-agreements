@@ -15,4 +15,11 @@
   <%# StevensED: the builder renders its title and actions into the institutional header. %>
   <% content_for(:stevensed_page_title) { tag.div(id: 'se_builder_header', class: 'se-builder-header') } %>
 <% end %>
+<% unless turbo_native_app? %>
+  <%# StevensED: the builder needs a larger screen to place fields; phones get a short notice above it. %>
+  <div class="se-builder-notice md:hidden" role="note">
+    <%= svg_icon('device_desktop', class: 'w-5 h-5 flex-none') %>
+    <p><%= t('stevensed.builder_phone_notice') %> <%= link_to t('stevensed.back_to_template'), template_path(@template) %></p>
+  </div>
+<% end %>
 <template-builder data-header-target="<%= '#se_builder_header' unless turbo_native_app? %>" data-native-platform="<%= turbo_native_ios? ? 'ios' : (turbo_native_android? ? 'android' : '') %>" data-accept-file-types="image/*, application/pdf, application/zip, application/json, <%= Templates::CreateAttachments.document_extensions.join(', ') %>" class="grid" data-template="<%= @template_data.to_json %>" data-custom-fields="<%= custom_fields.to_json %>" data-date-formats="<%= date_formats.to_json %>" data-autosave="<%= autosave %>" data-with-sign-yourself-button="<%= !@template.archived_at? %>" data-with-fields-detection="true" data-with-conditions="true" data-with-formula="true" data-with-send-button="<%= !@template.archived_at? && can?(:create, @template.submissions.new(account: current_account)) %>" data-with-revisions-menu="<%= @template.template_versions.exists? %>" data-locale="<%= I18n.locale %>" data-show-tour-start-form="<%= @show_tour_start_form %>"></template-builder>

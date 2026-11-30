@@ -1,11 +1,11 @@
 <div id="<%= dom_id(submission) %>" class="bg-base-200 rounded-2xl flex flex-col lg:flex-row" data-native-title="<%= submission.name.presence || (local_assigns[:template] || submission.template)&.name if turbo_native_app? %>">
   <% if local_assigns[:with_template] %>
     <% template = submission.template %>
-    <a href="<%= template ? template_path(template) : submission_path(submission) %>" data-native-title="<%= template&.name %>" data-native-actions="<%= (!template.archived_at? && can?(:update, template) ? 'pencil,menu' : 'file_text,menu') if template && turbo_native_app? %>" class="se-sub__template px-5 lg:pr-3 py-3 lg:pb-4 group lg:rounded-l-2xl lg:rounded-tr-none rounded-t-2xl flex lg:flex-col justify-between lg:w-52 w-full flex-shrink-0 bg-base-300/60 space-x-2 lg:space-x-0">
+    <a href="<%= template ? template_path(template) : submission_path(submission) %>" data-native-title="<%= template&.name %>" data-native-actions="<%= (!template.archived_at? && can?(:update, template) ? 'pencil,menu' : 'file_text,menu') if template && turbo_native_app? %>" title="<%= submission.name || template&.name %>" class="se-sub__template px-5 lg:pr-3 py-3 lg:pb-4 group lg:rounded-l-2xl lg:rounded-tr-none rounded-t-2xl flex lg:flex-col justify-between lg:w-60 w-full flex-shrink-0 bg-base-300/60 space-x-2 lg:space-x-0">
       <div>
         <div class="font-medium items-start w-full group-hover:link text-sm flex space-x-1">
           <%= svg_icon('file_text', class: 'w-4 h-4 mt-0.5 flex-shrink-0') %>
-          <span style="overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;">
+          <span style="overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3;">
             <% (submission.name || template&.name).to_s.split(/(_)/).each do |item| %><%= item %><wbr><% end %>
             <%= svg_icon('arrow_right', class: 'w-4 h-4 sm:inline group-hover:visible invisible hidden') %>
           </span>
@@ -26,22 +26,24 @@
       </div>
     </a>
   <% end %>
-  <%# StevensED: every row has the same three parts: the envelope status (one pill, fixed column), the signers (with each signer's state while the envelope is open, and a signer's own link or copy beside the name), and the actions (a fixed-width main action, View, Archive). %>
+  <%# StevensED: every row has the same three parts: the envelope status (one pill, fixed column; an archived row keeps its real status and adds a quiet Archived marker), the signers (each signer's state while the envelope is open, and the signer's own Copy link or Download as a small outlined chip beside the name), and the actions. The only filled button in a row is the envelope's own action (Download when completed, Sign now when it is yours to sign); View, Restore and Archive are outlined; Delete is the destructive outline. %>
   <% submitters = (submission.template_submitters || submission.template.submitters).filter_map { |item| submission.submitters.find { |e| e.uuid == item['uuid'] } } %>
-  <% row_status = if submission.archived_at? then 'archived'
-                  elsif submission.completed_at? then 'completed'
+  <% row_status = if submission.completed_at? then 'completed'
                   elsif submitters.any?(&:declined_at?) then 'declined'
                   elsif submission.expired? then 'expired'
                   else 'pending'
                   end %>
-  <% status_at = { 'archived' => submission.archived_at, 'completed' => submission.completed_at, 'declined' => submitters.filter_map(&:declined_at).max, 'expired' => submission.expire_at }[row_status] || submitters.filter_map(&:status_event_at).max %>
-  <% open_for_signing = row_status == 'pending' && !template&.archived_at? %>
+  <% status_at = { 'completed' => submission.completed_at, 'declined' => submitters.filter_map(&:declined_at).max, 'expired' => submission.expire_at }[row_status] || submitters.filter_map(&:status_event_at).max %>
+  <% open_for_signing = row_status == 'pending' && !submission.archived_at? && !template&.archived_at? %>
   <% sign_now_submitter = submitters.find { |item| !item.completed_at? && !item.declined_at? && current_user.email == item.email } if open_for_signing %>
   <div class="se-sub w-full min-w-0 relative cursor-pointer">
     <div class="se-sub__status">
       <a href="<%= submission_path(submission) %>" class="relative z-[1] flex tooltip tooltip-no-touch" data-tip="<%= l(status_at.in_time_zone(current_account.timezone), format: :short, locale: current_account.locale) if status_at %>">
         <span class="se-status se-status--<%= row_status %>"><span class="se-status__dot" aria-hidden="true"></span><%= t("stevensed.record_panel.status.#{row_status}") %></span>
       </a>
+      <% if submission.archived_at? %>
+        <span class="se-sub__archived" title="<%= l(submission.archived_at.in_time_zone(current_account.timezone), format: :short, locale: current_account.locale) %>"><%= svg_icon('archive', class: 'w-4 h-4') %><%= t('stevensed.records.archived_marker') %></span>
+      <% end %>
     </div>
     <ul class="se-sub__people">
       <% submitters.each do |submitter| %>
@@ -62,8 +64,8 @@
           <% unless submission.completed_at? %>
             <span class="se-sub__state se-sub__state--<%= submitter.status %> relative z-[1] tooltip tooltip-no-touch" data-tip="<%= l(submitter.status_event_at.in_time_zone(current_account.timezone), format: :short, locale: current_account.locale) %>"><%= t("stevensed.signer_state.#{submitter.status}") %></span>
           <% end %>
-          <% if submitters.many? && !submission.completed_at? %>
-            <% if submitter.completed_at? %>
+          <% if !submission.completed_at? %>
+            <% if submitter.completed_at? && submitters.many? %>
               <download-button role="button" tabindex="0" data-src="<%= submitter_download_index_path(submitter) %>" class="se-sub__mini relative z-[1]" aria-label="<%= t('stevensed.signer_download', name:) %>" title="<%= t('stevensed.signer_download', name:) %>">
                 <span class="flex items-center gap-1" data-target="download-button.defaultButton"><%= svg_icon('download', class: 'w-4 h-4 stroke-2') %><span><%= t('download') %></span></span>
                 <span class="flex items-center gap-1 hidden" data-target="download-button.loadingButton"><%= svg_icon('loader', class: 'w-4 h-4 animate-spin') %><span><%= t('downloading') %></span></span>
@@ -84,23 +86,24 @@
         </div>
       <% elsif sign_now_submitter %>
         <div class="se-sub__primary">
-          <a href="<%= submit_form_path(slug: sign_now_submitter.slug) %>" data-turbo="false" target="_blank" id="sign_yourself_button" class="btn btn-sm btn-neutral btn-outline bg-white w-full">
+          <a href="<%= submit_form_path(slug: sign_now_submitter.slug) %>" data-turbo="false" target="_blank" id="sign_yourself_button" class="btn btn-sm btn-neutral text-white w-full">
             <%= svg_icon('writing_sign', class: 'w-4 h-4 stroke-2') %>
             <span><%= t('sign_now') %></span>
           </a>
-        </div>
-      <% elsif open_for_signing && submitters.one? && !submitters.first.declined_at? %>
-        <div class="se-sub__primary">
-          <%= render 'shared/clipboard_copy', text: submit_form_url(slug: submitters.first.slug, host: form_link_host), class: 'btn btn-sm btn-neutral text-white w-full', icon_class: 'w-4 h-4 text-white', copy_title: t('copy_link'), copy_title_md: t('copy_link'), copied_title_md: t('copied') %>
         </div>
       <% end %>
       <a href="<%= submission_path(submission) %>" class="btn btn-outline btn-sm se-sub__view"><%= t('view') %></a>
       <% if !submission.archived_at? && can?(:destroy, submission) %>
         <%= render 'shared/stevensed_archive_button', submission: %>
       <% end %>
+      <% if submission.archived_at? && can?(:destroy, submission) && !template&.archived_at? %>
+        <span data-tip="<%= t('stevensed.records.restore') %>" class="tooltip tooltip-top tooltip-no-touch">
+          <%= button_to button_title(title: nil, disabled_with: nil, icon: svg_icon('rotate', class: 'w-5 h-5'), icon_disabled: svg_icon('loader', class: 'w-5 h-5 animate-spin')), submission_unarchive_index_path(submission), class: 'btn btn-outline btn-sm', form: { class: 'flex' }, title: t('stevensed.records.restore'), aria: { label: t('stevensed.records.restore') } %>
+        </span>
+      <% end %>
       <% if local_assigns[:archived] && can?(:destroy, submission) %>
-        <span data-tip="<%= t('remove') %>" class="tooltip tooltip-top tooltip-no-touch">
-          <%= button_to button_title(title: nil, disabled_with: nil, icon: svg_icon('trash', class: 'w-5 h-5'), icon_disabled: svg_icon('loader', class: 'w-5 h-5 animate-spin')), submission_path(submission, permanently: true), class: 'btn btn-outline btn-sm', form: { class: 'flex' }, title: t('remove'), aria: { label: t('remove') }, method: :delete, data: { turbo_confirm: t('submission_deletion_is_irreversible_and_will_permanently_remove_all_associated_signed_documents_with_it_are_you_sure_') } %>
+        <span data-tip="<%= t('stevensed.records.delete_permanently') %>" class="tooltip tooltip-top tooltip-no-touch">
+          <%= button_to button_title(title: nil, disabled_with: nil, icon: svg_icon('trash', class: 'w-5 h-5'), icon_disabled: svg_icon('loader', class: 'w-5 h-5 animate-spin')), submission_path(submission, permanently: true), class: 'btn btn-outline btn-error btn-sm', form: { class: 'flex' }, title: t('stevensed.records.delete_permanently'), aria: { label: t('stevensed.records.delete_permanently') }, method: :delete, data: { turbo_confirm: t('submission_deletion_is_irreversible_and_will_permanently_remove_all_associated_signed_documents_with_it_are_you_sure_') } %>
         </span>
       <% end %>
     </div>
