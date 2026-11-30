@@ -16,7 +16,7 @@ RSpec.describe 'Submission Preview' do
       end
 
       it 'completes the form' do
-        expect(page).to have_content('Not completed')
+        expect(page).to have_content(I18n.t('stevensed.signer_card.awaiting'))
       end
     end
 

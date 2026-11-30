@@ -20,7 +20,7 @@
 <% end %>
 <% if turbo_frame_request? %>
   <%= render 'shared/turbo_modal', title: t('stevensed.retention.place_hold_title') do %>
-    <p class="se-hold-form__subject" title="<%= form_name %>"><%= t('stevensed.retention.hold_subject', form: form_name, id: @submission.id) %></p>
+    <p class="se-hold-form__subject" title="<%= form_name %>"><%= t('stevensed.retention.hold_subject', form: form_name, id: Stevensed::Records.reference(@submission)) %></p>
     <%= hold_form %>
   <% end %>
 <% else %>
@@ -30,7 +30,7 @@
       <span><%= t('stevensed.back_to_envelope') %></span>
     <% end %>
     <h1 class="se-hold-page__title"><%= t('stevensed.retention.place_hold_title') %></h1>
-    <p class="se-hold-form__subject"><%= t('stevensed.retention.hold_subject', form: form_name, id: @submission.id) %></p>
+    <p class="se-hold-form__subject"><%= t('stevensed.retention.hold_subject', form: form_name, id: Stevensed::Records.reference(@submission)) %></p>
     <%= hold_form %>
   </section>
 <% end %>

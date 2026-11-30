@@ -42,7 +42,7 @@
         <span class="se-status se-status--<%= row_status %>"><span class="se-status__dot" aria-hidden="true"></span><%= t("stevensed.record_panel.status.#{row_status}") %></span>
       </a>
       <% if submission.archived_at? %>
-        <span class="se-sub__archived" title="<%= l(submission.archived_at.in_time_zone(current_account.timezone), format: :short, locale: current_account.locale) %>"><%= svg_icon('archive', class: 'w-4 h-4') %><%= t('stevensed.records.archived_marker') %></span>
+        <span class="se-sub__archived" title="<%= l(submission.archived_at.in_time_zone(current_account.timezone), format: :short, locale: current_account.locale) %>"><%= svg_icon('archive', class: 'w-4 h-4') %><%= t(row_status == 'pending' ? 'stevensed.records.archived_marker_paused' : 'stevensed.records.archived_marker') %></span>
       <% end %>
     </div>
     <ul class="se-sub__people">
@@ -52,10 +52,10 @@
           <span class="se-sub__who">
             <a href="<%= submission_path(submission) %>" class="se-sub__name relative z-[1] peer"><%= name %></a>
             <% if open_for_signing && !submitter.completed_at? && can?(:update, submission) && !submitter.start_form_submission_events.any? && !submitter.declined_at? %>
-              <span class="relative z-[1] shrink-0 tooltip tooltip-top tooltip-no-touch max-md:before:hidden max-md:after:hidden md:opacity-0 md:hover:opacity-100 md:peer-hover:opacity-100 md:focus-within:opacity-100" data-tip="<%= t('edit') %>">
+              <span class="relative z-[1] shrink-0 tooltip tooltip-top tooltip-no-touch max-md:before:hidden max-md:after:hidden md:opacity-0 md:hover:opacity-100 md:peer-hover:opacity-100 md:focus-within:opacity-100" data-tip="<%= t('edit_recipient') %>">
                 <open-modal-mobile>
-                  <%= link_to edit_submitter_path(submitter), class: 'shrink-0 flex', data: { turbo_frame: 'modal', native_modal: 'medium' }, aria: { label: t('edit_recipient') } do %>
-                    <%= svg_icon('pencil', class: 'w-4 h-4') %>
+                  <%= link_to edit_submitter_path(submitter), class: 'se-edit-link', data: { turbo_frame: 'modal', native_modal: 'medium' }, aria: { label: t('edit_recipient') } do %>
+                    <%= svg_icon('pencil', class: 'w-3.5 h-3.5') %><span><%= t('edit') %></span>
                   <% end %>
                 </open-modal-mobile>
               </span>

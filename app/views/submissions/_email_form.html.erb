@@ -28,7 +28,7 @@
       <emails-textarea data-bulk-enabled="<%= Docuseal.demo? || !Docuseal.multitenant? || can?(:manage, :bulk_send) %>" data-limit="<%= Docuseal.multitenant? ? (can?(:manage, :bulk_send) ? 40 : 1) : nil %>">
         <submitters-autocomplete data-field="email" class="block relative">
           <autoresize-textarea>
-            <%= f.text_area :emails, required: true, id: emails_id, class: 'base-textarea se-send__emails block w-full !text-lg', placeholder: "#{t('type_emails_here')}...", rows: 2 %>
+            <%= f.text_area :emails, required: true, id: emails_id, class: 'base-textarea se-send__emails block w-full !text-lg', placeholder: t('type_emails_here'), rows: 2 %>
           </autoresize-textarea>
         </submitters-autocomplete>
       </emails-textarea>
@@ -69,10 +69,13 @@
   <%= local_assigns[:variables_form] %>
   <div class="mt-4">
     <%= render('submitters_order', f:, template:) if can_send_emails %>
-    <%= render 'send_email', f:, template:, can_send_emails:, viewer_submitter_uuids: local_assigns[:viewer_submitter_uuids] %>
+    <% message_field_id = "message_field_#{SecureRandom.hex(3)}" %>
+    <%= render 'send_email', f:, template:, can_send_emails:, viewer_submitter_uuids: local_assigns[:viewer_submitter_uuids], message_field_id: %>
     <%= render 'extra_fields', f: %>
   </div>
-  <div class="form-control mt-4">
+  <%# StevensED: one action row: Edit message (tertiary), then Send (primary) at the right, as in the other dialogs. %>
+  <div class="se-send__actions mt-5">
+    <%= render('edit_message_toggle', f:, message_field_id:) if can_send_emails %>
     <%= content_for(:submit_button) || capture do %>
       <%= f.button class: 'base-button' do %>
         <toggle-on-checked data-names="send_email send_sms">

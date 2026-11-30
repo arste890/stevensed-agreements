@@ -1,5 +1,6 @@
 <% template_submitters = local_assigns[:submitter]&.submission&.template_submitters || template.submitters %>
-<% message_field_id = "message_field_#{SecureRandom.hex(3)}" %>
+<%# StevensED: a form that passes message_field_id shows Edit message in its own action row, beside Send (submissions/_edit_message_toggle). %>
+<% message_field_id = local_assigns[:message_field_id].presence || "message_field_#{SecureRandom.hex(3)}" %>
 <% unless local_assigns[:submitter] %>
   <%# StevensED: Send as (requester name and office shown in the email and the From line) %>
   <div class="form-control mb-2">
@@ -26,7 +27,7 @@
     <% end %>
     <div>
       <%= render 'submissions/email_stats' %>
-      <% if can_send_emails %>
+      <% if can_send_emails && local_assigns[:message_field_id].blank? %>
         <%= content_for(:edit_button) || capture do %>
           <toggle-visible data-element-ids="<%= [message_field_id].to_json %>" class="flex">
             <label>

@@ -10,7 +10,7 @@
 <section class="se-summary lg:hidden mr-4 mb-3" aria-label="<%= t('stevensed.record_panel.label') %>">
   <span class="se-status se-status--<%= status %>"><span class="se-status__dot" aria-hidden="true"></span><%= t("stevensed.record_panel.status.#{status}") %></span>
     <% if submission.archived_at? %>
-      <span class="se-sub__archived"><%= svg_icon('archive', class: 'w-4 h-4') %><%= t('stevensed.records.archived_marker') %></span>
+      <span class="se-sub__archived"><%= svg_icon('archive', class: 'w-4 h-4') %><%= t(submission.completed_at? ? 'stevensed.records.archived_marker' : 'stevensed.records.archived_marker_paused') %></span>
     <% end %>
   <dl class="se-summary__facts">
     <% if form_key %>

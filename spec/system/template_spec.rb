@@ -119,8 +119,8 @@ RSpec.describe 'Template' do
     end
 
     it 'moves a template' do
-      find('[data-tip="Move"]', visible: false).hover
-      find('[data-tip="Move"]').click
+      find("[data-tip=\"#{I18n.t('move_into_folder')}\"]", visible: false).hover
+      find("[data-tip=\"#{I18n.t('move_into_folder')}\"] a").click
 
       within '#modal' do
         fill_in 'name', with: 'New Folder Name'

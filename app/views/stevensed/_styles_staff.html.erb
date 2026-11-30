@@ -258,4 +258,116 @@
   .se-send .link.link-hover:hover { text-decoration-thickness: 2px; }
   .se-send label:has(> .link.link-hover) { cursor: pointer; border-radius: 0.25rem; }
   .se-send label:has(> input:focus-visible) { outline: 2px solid var(--sd-focus, #2f3e68); outline-offset: 2px; }
+
+  /* ---- Round 4 (stream A). ---- */
+
+  /* Row-level buttons are all 36 px. A signer's own Download or Copy link is an outlined button in its own column, the same height and style as View. */
+  .se-sub__mini { height: 2.25rem; min-width: 7.25rem; justify-content: center; padding-inline: 0.875rem; font-size: 0.875rem; font-weight: 600; border-width: 1px; }
+  .se-sub clipboard-copy .se-sub__mini, .se-sub clipboard-copy > label.se-sub__mini { display: inline-flex; align-items: center; justify-content: center; }
+  .se-sub__people:has(.se-sub__mini) { gap: 0.5rem; }
+  @media (min-width: 768px) {
+    .se-sub__people:has(.se-sub__state) .se-sub__person { grid-template-columns: minmax(0, 1fr) 5rem 7.5rem; align-items: center; }
+    .se-sub__template + .se-sub .se-sub__people:has(.se-sub__state) { max-width: 30rem; }
+    .se-sub__mini { width: 7.5rem; min-width: 0; }
+    /* Rows without the archived marker need only the status pill's width. */
+    .se-sub:not(:has(.se-sub__archived)) { grid-template-columns: 10.5rem minmax(0, 1fr) auto; column-gap: 1rem; }
+    /* Wide screens: Edit beside a signer's name is the pencil, revealed on hover or focus with its tooltip (Edit recipient). */
+    .se-sub__who .se-edit-link > span { display: none; }
+  }
+  @media (min-width: 1024px) {
+    :not(:has(> .se-sub__template)) > .se-sub .se-sub__people:has(.se-sub__state) .se-sub__person { grid-template-columns: minmax(0, 1fr) 6rem 7.5rem; }
+  }
+  /* Phones: View is the compact button in every row; without a filled action it sits at the right with Archive. */
+  @media (max-width: 767px) {
+    .se-sub__actions { justify-content: flex-end; }
+    .se-sub__actions > .se-sub__view, .se-sub__actions:has(.se-sub__restore) > .se-sub__view { flex: 0 0 5rem; }
+    .se-sub__actions:has(.se-sub__restore) > form { flex: none; }
+    /* A signer with their own button: the name (and Edit) on one line, the state and the button on the next. */
+    .se-sub__people:has(.se-sub__mini) .se-sub__person { grid-template-columns: minmax(0, 1fr) auto; row-gap: 0.25rem; align-items: center; }
+    .se-sub__people:has(.se-sub__mini) .se-sub__who { grid-column: 1 / -1; }
+    .se-sub__people:has(.se-sub__mini) { gap: 0.75rem; }
+  }
+  /* Edit and Move: a pencil with a short visible label, never a bare icon. */
+  .se-edit-link { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.125rem 0.25rem; border-radius: 0.375rem; font-size: 0.8125rem; font-weight: 500; line-height: 1.2; color: var(--sd-muted, #4f5d70); white-space: nowrap; }
+  .se-edit-link:hover { color: var(--sd-head, #1f2948); text-decoration: underline; text-underline-offset: 2px; }
+  .se-edit-link:focus-visible { outline: 2px solid var(--sd-focus, #2f3e68); outline-offset: 1px; }
+  .se-sub__who .se-edit-link { margin-left: 0.25rem; }
+
+  /* List pages: the template column is wide enough for a title in two lines. */
+  /* Archived rows keep the narrower column: their actions (Restore, Delete) need the room. */
+  @media (min-width: 1024px) { .se-sub__template.lg\:w-60:not(:has(+ .se-sub .se-sub__restore)) { width: 17rem; } }
+  @media (min-width: 1280px) { .se-sub__template.lg\:w-60:not(:has(+ .se-sub .se-sub__restore)) { width: 22rem; } }
+
+  /* Envelope header on phones: the title first, then the page actions on their own row, left-aligned, on every envelope page. */
+  @media (max-width: 767px) {
+    .se-site-header__inner:has(.se-envelope-actions) .se-page-zone__title { order: 2; }
+    .se-site-header__inner:has(.se-envelope-actions) .se-page-zone__actions { order: 3; flex: 1 0 100%; margin-left: 0; justify-content: flex-start; padding-bottom: 0.25rem; }
+    .se-envelope-actions { gap: 0.5rem; }
+    /* Download keeps one shape: the icon alone is as wide as the icon and chevron pair's main part. */
+    .se-envelope-actions download-button.base-button:not(.\!rounded-r-none) { min-width: 3.25rem; }
+  }
+
+  /* Envelope signer cards: the record panel's type scale. The role is a small label, the name body size, contact and status smaller. */
+  .se-signer-card { padding: 0.625rem 0.75rem 0.75rem; border: 1px solid var(--sd-rule, #d8d0c1); border-radius: 0.5rem; background: var(--sd-raised, #fff); }
+  .se-signer-card__role { display: flex; align-items: center; gap: 0.4rem; min-width: 0; font-size: 0.75rem; font-weight: 600; line-height: 1.35; color: var(--sd-muted, #4f5d70); }
+  .se-signer-card__name { margin-top: 0.25rem; font-size: 0.9375rem; font-weight: 500; line-height: 1.35; color: var(--sd-text, #1f2948); min-width: 0; display: flex; }
+  .se-signer-card__line { display: flex; align-items: center; gap: 0.375rem; margin-top: 0.25rem; min-width: 0; font-size: 0.8125rem; line-height: 1.35; color: var(--sd-muted, #4f5d70); }
+  .se-signer-card__line svg { flex: none; }
+  .se-signer-card__status { align-items: flex-start; color: var(--sd-text, #3a4461); }
+  .se-signer-card__status svg { margin-top: 0.0625rem; }
+  .se-signer-card__status > .truncate { white-space: normal; overflow: visible; }
+  /* The field labels and values below a card start on the card's inner edge. */
+  .se-signer-fields { padding-inline: calc(0.75rem + 1px); }
+  /* Resend email, Sign in person: 36 px secondary buttons, one row when they fit. */
+  .se-signer-actions { display: flex; flex-wrap: wrap; gap: 0.375rem; margin-top: 0.625rem; }
+  .se-signer-actions:not(:has(*)) { display: none; }
+  .se-signer-actions__item { flex: 1 1 auto; display: flex; }
+  .se-signer-actions form.se-signer-actions__item > .btn { width: auto; flex: 1 1 auto; }
+  .se-signer-actions__item .se-signer-action { width: 100%; }
+  .se-signer-actions .se-signer-action { padding-inline: 0.5rem; flex-wrap: nowrap; white-space: nowrap; gap: 0.3rem; }
+
+  /* Archived envelope still awaiting a signature: the notice says signing is paused. */
+  .se-archived-banner__paused { display: block; margin-top: 0.125rem; color: var(--sd-muted, #4f5d70); }
+
+  /* Litigation hold: the matter reference uses the standard input (0.5rem radius) and one 2 px focus ring. */
+  .se-hold-form .base-input { height: 2.75rem; border-radius: 0.5rem; border: 1px solid var(--sd-edge, #8a93a3); background: var(--sd-input, #fff); color: var(--sd-text, #1f2948); }
+  .se-hold-form .base-input:focus, .se-hold-form .base-input:focus-visible { outline: none; border-color: var(--sd-focus, #2f3e68); box-shadow: 0 0 0 1px var(--sd-focus, #2f3e68); }
+
+  /* Send panel: one border on the recipients field, one 2 px focus ring, and one action row (Edit message, then Send at the right). */
+  .se-send .se-send__emails { border: 1px solid var(--sd-edge, #8a93a3); box-shadow: none; outline: none; background: var(--sd-input, #fff); }
+  .se-send :is(.base-textarea, .base-input, .base-select):focus, .se-send :is(.base-textarea, .base-input, .base-select):focus-visible { outline: none; border-color: var(--sd-focus, #2f3e68); box-shadow: 0 0 0 1px var(--sd-focus, #2f3e68); }
+  .se-send__actions { display: flex; align-items: center; justify-content: flex-end; gap: 1.25rem; }
+  .se-send__actions > .base-button, .se-send--page .se-send__actions > .base-button { width: auto; min-width: 9rem; height: 2.75rem; min-height: 2.75rem; padding-inline: 2rem; align-self: auto; }
+  .se-send__edit { margin-right: auto; }
+  @media (max-width: 480px) { .se-send__actions > .base-button { flex: 1 1 auto; } }
+
+  /* Template page title: balanced lines, at most three; the version stays with the last word. */
+  .se-template-title { overflow: hidden; overflow-wrap: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; text-wrap: balance; }
+  /* Phones: Archive, Clone, Edit and Link share one row. */
+  @media (max-width: 767px) {
+    .se-template-actions { gap: 0.375rem; flex-wrap: nowrap; }
+    .se-template-actions > * { min-width: 0; flex: 1 1 auto; }
+    .se-template-actions .btn { height: 2.25rem; min-height: 2.25rem; padding-inline: 0.375rem; font-size: 0.875rem; }
+    .se-template-actions .btn svg { width: 1rem; height: 1rem; }
+    .se-template-actions .btn > span, .se-template-actions .btn .flex { column-gap: 0.25rem; }
+    .se-template-actions .btn > span > * + * { margin-left: 0.25rem !important; }
+  }
+
+  /* Builder on phones: the Documents and Fields buttons sit in a bar of their own below the pages, never over the text. */
+  @media (max-width: 767px) {
+    template-builder div.sticky.bottom-0.z-20:has(> button.btn-circle) { height: 3.75rem; margin-top: 0.5rem; background: var(--sd-bg, #f7f5f1); border-top: 1px solid var(--sd-rule, #d8d0c1); }
+    template-builder div.sticky.bottom-0.z-20 > button.btn-circle.btn-lg { bottom: 0.625rem; width: auto; height: 2.5rem; min-height: 2.5rem; padding-inline: 0.875rem; gap: 0.375rem; border-radius: 999px; font-size: 0.875rem; font-weight: 600; text-transform: none; }
+    template-builder div.sticky.bottom-0.z-20 > button.btn-circle.btn-lg svg { width: 1.25rem; height: 1.25rem; }
+    template-builder div.sticky.bottom-0.z-20 > button.btn-circle.btn-lg::after { content: attr(title); }
+    template-builder div.sticky.bottom-0.z-20 > button.btn-circle.btn-lg.left-1 { left: 1rem; }
+    template-builder div.sticky.bottom-0.z-20 > button.btn-circle.btn-lg.right-4 { right: 1rem; }
+  }
+  /* Builder field list: a long field name stays on one line, so its type icon stays on the name's baseline. */
+  .fields-list-item > .flex > .flex.items-center.p-1 { min-width: 0; }
+  .fields-list-item .group\/contenteditable { display: flex; align-items: center; min-width: 0; white-space: nowrap; }
+  .fields-list-item .group\/contenteditable > [contenteditable]:not(:focus) { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .fields-list-item .group\/contenteditable > span.relative { flex: none; }
+  /* Builder palette: a lone tile in the last row fills it; two share it. */
+  .fields-grid > .fields-grid-item:nth-child(3n+1):last-child { grid-column: 1 / -1; }
+  .fields-grid > .fields-grid-item:nth-child(3n+2):last-child { grid-column: span 2; }
 </style>

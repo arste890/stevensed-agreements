@@ -27,7 +27,11 @@
         <% elsif stevensed_archive['reason'].blank? %>
           <%= t('stevensed.records.archived_notice_plain') %>
         <% else %>
-          <%= t('stevensed.records.archived_notice', user: stevensed_archive['user_name'].presence || t('stevensed.records.staff'), reason: [t("stevensed.records.reasons.#{stevensed_archive['reason']}", default: stevensed_archive['reason'].to_s), stevensed_archive['note']].compact_blank.join(': ')) %>
+          <%= t('stevensed.records.archived_notice_on', user: stevensed_archive['user_name'].presence || t('stevensed.records.staff'), date: l(@submission.archived_at.in_time_zone(@submission.account.timezone).to_date, format: :long, locale: @submission.account.locale), reason: [t("stevensed.records.reasons.#{stevensed_archive['reason']}", default: stevensed_archive['reason'].to_s), stevensed_archive['note']].compact_blank.join(': ')) %>
+        <% end %>
+        <%# StevensED: a record archived before every party signed says that signing is paused until it is restored. %>
+        <% unless @submission.completed_at? %>
+          <span class="se-archived-banner__paused"><%= t('stevensed.records.signing_paused_notice') %></span>
         <% end %>
       </span>
       <% if can?(:destroy, @submission) && !local_assigns[:is_preview] %>
@@ -48,7 +52,7 @@
   <% end %>
   <% unless native_tab == 'recipients' %>
     <% page_actions = capture do %>
-      <div class="flex items-center gap-3">
+      <div class="flex items-center gap-3 se-envelope-actions">
         <%# StevensED: on phones the signers panel opens from the header row, so nothing floats over the document. %>
         <% unless native_tab %>
           <toggle-visible data-element-ids="<%= %w[document_view parties_view].to_json %>" class="md:hidden flex se-signers-toggle">
@@ -267,11 +271,12 @@
         <% (@submission.template_submitters || @submission.template.submitters).each_with_index do |item, index| %>
           <% submitter = @submission.submitters.find { |e| e.uuid == item['uuid'] } %>
           <div class="<%= 'sticky -top-1 bg-base-100' unless native_tab == 'recipients' %> pt-1 -mt-1">
-            <div class="group border border-base-300 rounded-md px-2 py-1 mb-1">
+            <%# StevensED: signer cards on the record panel's scale: the role as a small label, the name at body size, contact and status smaller; the card's inner edge lines up with the field labels below. %>
+            <div class="group se-signer-card mb-1">
               <div class="flex items-center justify-between">
-                <div class="flex items-center space-x-1">
-                  <span class="mx-1 w-3 h-3 shrink-0 rounded-full se-signer-dot se-signer-dot--<%= index % 6 %>" aria-hidden="true"></span>
-                  <span class="text-lg" dir="auto">
+                <div class="se-signer-card__role">
+                  <span class="w-2.5 h-2.5 shrink-0 rounded-full se-signer-dot se-signer-dot--<%= index % 6 %>" aria-hidden="true"></span>
+                  <span dir="auto">
                     <%= (@submission.template_submitters || @submission.template.submitters).find { |e| e['uuid'] == submitter&.uuid }&.dig('name') || "#{(index + 1).ordinalize} Submitter" %>
                   </span>
                 </div>
@@ -286,38 +291,39 @@
                 <% end %>
               </div>
               <% if submitter&.name.present? %>
-                <div class="flex items-center space-x-1 mt-1">
-                  <%= svg_icon('user', class: 'w-5 h-5 shrink-0') %>
+                <div class="se-signer-card__name">
                   <span class="truncate">
                     <%= submitter&.name %>
                   </span>
                 </div>
               <% end %>
               <% if submitter&.email.present? %>
-                <div class="flex items-center space-x-1 mt-1">
-                  <%= svg_icon('mail', class: 'w-5 h-5 shrink-0') %>
+                <div class="se-signer-card__line">
+                  <%= svg_icon('mail', class: 'w-4 h-4 shrink-0') %>
                   <span class="truncate">
                     <%= submitter.email || 'N/A' %>
                   </span>
                 </div>
               <% end %>
               <% if submitter&.phone.present? %>
-                <div class="flex items-center space-x-1 mt-1">
-                  <%= svg_icon('phone', class: 'w-5 h-5 shrink-0') %>
+                <div class="se-signer-card__line">
+                  <%= svg_icon('phone', class: 'w-4 h-4 shrink-0') %>
                   <span class="truncate">
                     <%= submitter.phone %>
                   </span>
                 </div>
               <% end %>
-              <div class="flex items-center space-x-1 mt-1">
+              <div class="se-signer-card__line se-signer-card__status">
                 <% if submitter&.viewer? %>
-                  <%= svg_icon(submitter.opened_at? ? 'file_check' : 'file_unknown', class: 'w-5 h-5 shrink-0') %>
+                  <%= svg_icon(submitter.opened_at? ? 'file_check' : 'file_unknown', class: 'w-4 h-4 shrink-0') %>
                 <% elsif submitter && !submitter.completed_at? && @submission.completed_at? %>
-                  <%= svg_icon('writing_off', class: 'w-5 h-5 shrink-0') %>
+                  <%= svg_icon('writing_off', class: 'w-4 h-4 shrink-0') %>
                 <% elsif @submission.expire_at? && submitter && !submitter.completed_at? %>
-                  <%= svg_icon('clock_exclamation', class: 'w-5 h-5 shrink-0') %>
+                  <%= svg_icon('clock_exclamation', class: 'w-4 h-4 shrink-0') %>
+                <% elsif submitter&.completed_at? %>
+                  <%= svg_icon('writing', class: 'w-4 h-4 shrink-0') %>
                 <% else %>
-                  <%= svg_icon('writing', class: 'w-5 h-5 shrink-0') %>
+                  <%= svg_icon('clock', class: 'w-4 h-4 shrink-0') %>
                 <% end %>
                 <span class="truncate">
                   <% if submitter&.declined_at? %>
@@ -332,7 +338,7 @@
                     <% end %>
                   <% elsif submitter %>
                     <% if submitter.completed_at? %>
-                      <%= stevensed_nowrap_text(l(submitter.completed_at.in_time_zone(@submission.account.timezone), format: :long, locale: @submission.account.locale)) %>
+                      <%= t('stevensed.signer_card.signed_on', time: stevensed_nowrap_text(l(submitter.completed_at.in_time_zone(@submission.account.timezone), format: :long, locale: @submission.account.locale))) %>
                     <% elsif @submission.completed_at? %>
                       <%= t('not_completed') %>
                     <% elsif @submission.expire_at? %>
@@ -341,8 +347,10 @@
                       <% else %>
                         <%= t('expire_on_time', time: stevensed_nowrap_text(l(@submission.expire_at.in_time_zone(@submission.account.timezone), format: :long, locale: @submission.account.locale))) %>
                       <% end %>
+                    <% elsif submitter.sent_at? %>
+                      <%= t('stevensed.signer_card.awaiting_sent', date: stevensed_nowrap_text(l(submitter.sent_at.in_time_zone(@submission.account.timezone).to_date, format: :long, locale: @submission.account.locale))) %>
                     <% else %>
-                      <%= t('not_completed_yet') %>
+                      <%= t('stevensed.signer_card.awaiting') %>
                     <% end %>
                   <% else %>
                     <%= t('not_invited_yet') %>
@@ -357,30 +365,27 @@
                   </span>
                 </div>
               <% end %>
+              <%# StevensED: the signer's own actions share one row when they fit (Resend email, Sign in person), 36 px secondary buttons. %>
+              <div class="se-signer-actions">
               <% if signed_in? && submitter && submitter.email && !submitter.completed_at && !@submission.completed_at? && !@submission.archived_at? && !@submission.template&.archived_at? && can?(:update, @submission) && (Docuseal.multitenant? || Accounts.can_send_emails?(current_account)) && !@submission.expired? && !submitter.declined_at? %>
-                <div class="mt-2 mb-1">
-                  <%= button_to button_title(title: submitter.sent_at? ? t('re_send_email') : t('send_email'), disabled_with: t('sending'), icon: svg_icon('mail_forward', class: 'w-4 h-4')), submitter_send_email_index_path(submitter), class: 'btn btn-sm btn-outline se-signer-action w-full' %>
-                </div>
+                <%= button_to button_title(title: submitter.sent_at? ? t('re_send_email') : t('send_email'), disabled_with: t('sending'), icon: svg_icon('mail_forward', class: 'w-4 h-4')), submitter_send_email_index_path(submitter), class: 'btn btn-sm btn-outline se-signer-action w-full', form: { class: 'se-signer-actions__item' } %>
               <% end %>
               <% if signed_in? && submitter && submitter.phone && !submitter.completed_at && !@submission.completed_at? && !@submission.archived_at? && !@submission.template&.archived_at? && can?(:update, @submission) && !@submission.expired? && !submitter.declined_at? %>
                 <%= render 'submissions/send_sms_button', submitter: %>
               <% end %>
               <% if signed_in? && submitter && !submitter.viewer? && !submitter.completed_at? && !@submission.completed_at? && !@submission.archived_at? && !@submission.template&.archived_at? && can?(:create, @submission) && !@submission.expired? && !submitter.declined_at? %>
-                <div class="mt-2 mb-1">
-                  <a class="btn btn-sm btn-outline se-signer-action w-full" target="_blank" href="<%= submit_form_path(slug: submitter.slug) %>">
-                    <%= svg_icon('writing_sign', class: 'w-4 h-4') %>
-                    <span><%= t('sign_in_person') %></span>
-                  </a>
-                </div>
+                <a class="btn btn-sm btn-outline se-signer-action se-signer-actions__item" target="_blank" href="<%= submit_form_path(slug: submitter.slug) %>">
+                  <%= svg_icon('writing_sign', class: 'w-4 h-4') %>
+                  <span><%= t('sign_in_person') %></span>
+                </a>
               <% end %>
               <% if signed_in? && submitter && submitter.completed_at? && submitter.email == current_user.email && submitter.completed_at > 1.month.ago && can?(:update, @submission) %>
-                <div class="mt-2 mb-1">
-                  <%= button_to t('resubmit'), submitters_resubmit_path(submitter), method: :put, class: 'btn btn-sm btn-outline se-signer-action w-full', form: { target: '_blank' }, data: { turbo: false } %>
-                </div>
+                <%= button_to t('resubmit'), submitters_resubmit_path(submitter), method: :put, class: 'btn btn-sm btn-outline se-signer-action w-full', form: { target: '_blank', class: 'se-signer-actions__item' }, data: { turbo: false } %>
               <% end %>
+              </div>
             </div>
           </div>
-          <div class="px-1.5 mb-4">
+          <div class="se-signer-fields mb-4">
             <% submitter_fields_index[item['uuid']].to_a.each_with_index do |field, index| %>
               <% submitter_field_counters[field['type']] += 1 %>
               <% value = values[field['uuid']].presence || (field['default_value'] != '{{date}}' && field['readonly'] == true && field['default_value'].present? ? Submitters::SubmitValues.template_default_value_for_submitter(field['default_value'], @submission.submitters.find { |e| e.uuid == field['submitter_uuid'] }, with_time: false) : nil) %>

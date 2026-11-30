@@ -28,6 +28,7 @@ describe 'Litigation hold on a record' do
 
     expect(response).to have_http_status(:ok)
     expect(response.body).to include(I18n.t('stevensed.retention.hold_note'), 'name="hold_note"')
+    expect(response.body).to include(Stevensed::Records.reference(submission), I18n.t('stevensed.back_to_envelope'))
   end
 
   it 'shows the hold in the record panel of a completed record' do

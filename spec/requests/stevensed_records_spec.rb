@@ -31,7 +31,7 @@ describe 'Signed records and archived templates' do
       .to include('reason' => 'entered_in_error', 'note' => 'Wrong family')
 
     get submissions_archived_index_path
-    expect(response.body).to include(%(id="submission_#{record.id}"), 'Archived: Entered in error')
+    expect(response.body).to include(%(id="submission_#{record.id}"), 'Reason: Entered in error')
 
     get submissions_path
     expect(response.body).not_to include(%(id="submission_#{record.id}"))

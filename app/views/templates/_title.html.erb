@@ -3,7 +3,7 @@
     <div class="min-w-0">
       <div id="template_title" class="flex">
         <% name_html = capture do %><%# StevensED: the version stays on the line with the last word of the name. %><% template.name.sub(/ (v\d[\w.]*)\z/i, "\u00A0\\1").split(/(_)/).each do |item| %><%= item %><wbr><% end %><% end %>
-        <h1 class="text-3xl md:text-[2em] font-semibold" title="<%= template.name %>" style="overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3;">
+        <h1 class="text-3xl md:text-[2em] font-semibold se-template-title" title="<%= template.name %>">
           <% if turbo_native_app? && !template.archived_at? && can?(:update, template) %>
             <form-prompt>
               <native-action data-placement="title" data-label="<%= t('name') %>">
@@ -38,9 +38,10 @@
               </span>
             </a>
             <% if can?(:update, template) %>
-              <span class="pl-1 tooltip tooltip-right tooltip-no-touch <%= 'md:opacity-0' unless turbo_native_app? %> hover:opacity-100 peer-hover:opacity-100" data-tip="<%= t('move') %>">
-                <a href="<%= edit_template_folder_path(template.id, subfolder: @template.folder.parent_folder.present?) %>" data-turbo-frame="modal" data-native-modal="medium" aria-label="<%= t('move_into_folder') %>">
-                  <%= svg_icon('pencil_share', class: 'w-5 h-5') %>
+              <%# StevensED: the move control carries a short visible label (Move), not a bare icon. %>
+              <span class="pl-2 tooltip tooltip-right tooltip-no-touch <%= 'md:opacity-0' unless turbo_native_app? %> hover:opacity-100 peer-hover:opacity-100 focus-within:opacity-100" data-tip="<%= t('move_into_folder') %>">
+                <a href="<%= edit_template_folder_path(template.id, subfolder: @template.folder.parent_folder.present?) %>" class="se-edit-link mt-1" data-turbo-frame="modal" data-native-modal="medium" aria-label="<%= t('move_into_folder') %>">
+                  <%= svg_icon('pencil_share', class: 'w-3.5 h-3.5') %><span><%= t('move') %></span>
                 </a>
               </span>
             <% end %>
@@ -70,7 +71,8 @@
             <% end %>
           </div>
         <% end %>
-        <open-modal-mobile class="absolute md:relative -bottom-1 md:bottom-0 right-0 mt-1">
+        <%# StevensED: on phones Link sits with Archive, Clone and Edit (below); this one is for wider screens. %>
+        <open-modal-mobile class="hidden md:block relative mt-1">
           <%= link_to template_share_link_path(template), class: 'btn btn-xs md:btn-sm whitespace-nowrap btn-outline px-2', aria: { label: t('share_link') }, data: { turbo_frame: :modal, native_modal: :medium } do %>
             <span class="flex items-center justify-center space-x-2">
               <%= svg_icon('link', class: 'w-4 h-4 md:w-6 md:h-6') %>
@@ -135,7 +137,7 @@
       <% end %>
     <% end %>
   <% else %>
-    <div class="flex flex-wrap gap-2 w-full md:w-fit md:justify-between md:flex-none md:pt-1">
+    <div class="se-template-actions flex flex-wrap gap-2 w-full md:w-fit md:justify-between md:flex-none md:pt-1">
       <% if can?(:destroy, template) %>
         <% if template.archived_at? %>
           <%= button_to button_title(title: t('restore'), disabled_with: t('restoring')[..-4], icon: svg_icon('rotate', class: 'w-6 h-6')), template_restore_index_path(template), class: 'btn btn-outline btn-sm w-full', form_class: 'flex-1' %>
@@ -163,7 +165,7 @@
               </span>
             <% end %>
           </div>
-        <% elsif can?(:read, template) && !template.archived_at? %>
+        <% elsif can?(:read, template) %>
           <div class="flex-1">
             <%= link_to template_preview_path(template), class: 'btn btn-outline btn-sm w-full' do %>
               <span class="flex items-center justify-center space-x-2">
@@ -173,6 +175,15 @@
             <% end %>
           </div>
         <% end %>
+        <%# StevensED: on phones Link joins Archive, Clone and Edit in this row. %>
+        <div class="flex-1 md:hidden">
+          <%= link_to template_share_link_path(template), class: 'btn btn-outline btn-sm w-full', aria: { label: t('share_link') }, data: { turbo_frame: :modal, native_modal: :medium } do %>
+            <span class="flex items-center justify-center space-x-2">
+              <%= svg_icon('link', class: 'w-6 h-6') %>
+              <span><%= t('link') %></span>
+            </span>
+          <% end %>
+        </div>
       <% end %>
       <% if template.archived_at? %>
         <div class="flex-1">

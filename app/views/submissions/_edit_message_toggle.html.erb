@@ -1,0 +1,7 @@
+<%# StevensED: Edit message, the house tertiary (a text link), in the send panel's action row beside Send. Locals: f, message_field_id. %>
+<toggle-visible data-element-ids="<%= [message_field_id].to_json %>" class="flex se-send__edit">
+  <label>
+    <%= f.check_box :is_custom_message, checked: false, class: 'hidden peer', data: { action: 'change:toggle-visible#trigger', type: 'checkbox' } %>
+    <span class="link link-hover peer-checked:hidden"><%= t('edit_message') %></span>
+  </label>
+</toggle-visible>
