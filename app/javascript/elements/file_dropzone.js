@@ -36,7 +36,7 @@ export default actionable(targetable(class extends HTMLElement {
 
   onDragover (e) {
     if (e.dataTransfer?.types?.includes('Files')) {
-      this.style.backgroundColor = '#F7F3F0'
+      this.style.backgroundColor = 'var(--se-drop-hover, #F7F3F0)'
       this.classList.remove('border-base-300', 'hover:bg-base-200/30')
       this.classList.add('border-base-content/30')
     }

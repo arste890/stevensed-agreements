@@ -236,7 +236,7 @@ safeRegisterElement('template-builder', class extends HTMLElement {
       dateFormats: JSON.parse(this.dataset.dateFormats || '[]'),
       autosave: this.dataset.autosave !== 'false',
       dynamicDocuments: reactive(JSON.parse(this.dataset.dynamicDocuments || '[]')),
-      backgroundColor: '#faf7f5',
+      backgroundColor: 'var(--se-builder-bg, #faf7f5)', // StevensED: the dark theme sets --se-builder-bg
       locale: this.dataset.locale,
       withPhone: this.dataset.withPhone === 'true',
       withPrefillable: template.fields?.some((f) => f.prefillable),

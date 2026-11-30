@@ -1,0 +1,280 @@
+<%# StevensED dark theme: rendered from stevensed/styles. The palette is the email dark palette
+    (lib/stevensed/email_dark_styles.rb). Every rule below is written once with the DK prefix and emitted twice:
+    under prefers-color-scheme: dark when the page carries no data-theme (System), and for data-theme="docuseal-dark"
+    (the Dark choice on Settings, Profile). data-theme="docuseal" (Light) matches neither, so an explicit choice always
+    beats the device setting. Screen only: printing keeps the light palette. pdf.js pages, page thumbnails and signature
+    pads stay white paper. %>
+<%# The docuseal (light) theme variables as tailwind.config.js compiles them (daisyUI 3, HSL channels): used for paper
+    areas in dark and for print. %>
+<% light_vars = '--pf: 39 28% 81%; --sf: 358 71% 73%; --af: 358 51% 43%; --nf: 224 38% 23%; --in: 198 93% 60%; --su: 158 64% 52%; --wa: 43 96% 56%; --er: 0 91% 71%; --pc: 39 3% 17%; --sc: 359 14% 16%; --ac: 5 70% 91%; --nc: 231 16% 85%; --inc: 198 100% 12%; --suc: 158 100% 10%; --wac: 43 100% 11%; --erc: 0 100% 14%; --p: 39 28% 88%; --s: 358 71% 80%; --a: 358 51% 50%; --n: 224 38% 30%; --b1: 40 27% 96%; --b2: 39 28% 88%; --b3: 39 23% 80%; --bc: 225 40% 20%;' %>
+<% dark_css = capture do %>
+DK { color-scheme: dark;
+  --sd-bg: #141a2e; --sd-raised: #1c2440; --sd-hover: #232c4c; --sd-deep: #0e1324; --sd-band: #2f3e68;
+  --sd-rule: #3a4670; --sd-edge: #5b6a99; --sd-control: #6e7dae;
+  --sd-text: #e9e3d8; --sd-head: #f7f5f1; --sd-muted: #b7c0cc; --sd-label: #c9d0de;
+  --sd-link: #f2c4c6; --sd-focus: #f2c4c6; --sd-danger-text: #f5c2c4; --sd-danger-edge: #d46a6f;
+  --sd-primary: #34478a; --sd-primary-hover: #3d52a0;
+  --sd-ok-bg: #1d3324; --sd-ok: #a9ddb4; --sd-bad-bg: #3a1e22; --sd-bad: #f5c2c4; --sd-note-bg: #33290f; --sd-note: #efd597;
+  --sd-info-bg: #24305a; --sd-info: #c9d4f2; --sd-quiet-bg: #262e4a; --sd-quiet: #c9d0de;
+  --se-builder-bg: var(--sd-bg); --se-drop-hover: var(--sd-hover); }
+DK .field-type-button.border-base-300 { border-color: var(--sd-control); }
+DK body { background-color: var(--sd-bg); color: var(--sd-text); }
+DK ::selection { background: #f2c4c640; color: var(--sd-head); }
+
+/* Brand tokens used by the public and app chrome. */
+DK .se, DK .se-site-header, DK .se-site-footer, DK .se-gate { --navy: #c9d4f2; --navy-deep: #f7f5f1; --ink: var(--sd-head); --text: var(--sd-text); --muted: var(--sd-muted); --crimson: #f2c4c6; --rule: var(--sd-rule); }
+DK .se { background: var(--sd-bg); color: var(--sd-text); }
+DK .se ::selection { background: #f2c4c640; color: var(--sd-head); }
+
+/* Header, logo, footer. The book mark keeps its crimson; the wordmark turns parchment. */
+DK .se-site-header { border-bottom-color: var(--sd-rule); }
+DK .se-site-header::before { background: color-mix(in srgb, var(--sd-bg) 90%, transparent); }
+DK .se-brand { color: var(--sd-head); }
+DK .se-brand__tag { color: var(--sd-muted); }
+DK img[src="/stevensed/logo-lockup.svg"]:not(.se-logo-frame img) { content: url("/stevensed/logo-lockup-dark.svg"); }
+DK .se-nav a:hover { background: var(--sd-hover); color: var(--sd-link); }
+DK .se-site-footer { background: var(--sd-deep); border-top: 1px solid var(--sd-rule); }
+DK .se-skip { background: var(--sd-primary); }
+DK .bg-\[\#2f3e68\] { background-color: var(--sd-primary); }
+DK .se-page-zone__rule { background: var(--sd-rule); }
+DK .se-page-zone__title, DK .se-page-zone__title a:not(.btn):not(.white-button):not(.base-button) { color: var(--sd-head); }
+
+/* Buttons: primary filled, secondary outlined, destructive outlined. */
+/* The fill is the email button navy; a lighter 1px edge gives the shape 3:1 against the page. */
+DK :is(.base-button, .btn-neutral)~P { background-color: var(--sd-primary); border-color: var(--sd-edge); color: #fff; }
+DK .base-button:hover, DK .btn-neutral:hover { background-color: var(--sd-primary-hover); border-color: var(--sd-control); }
+DK .white-button, DK .btn-outline:not(.btn-error):not(.btn-warning):not(.btn-success):not(.btn-info) { background-color: transparent; border-color: var(--sd-control); color: var(--sd-head); }
+DK .white-button:hover, DK .btn-outline:not(.btn-error):not(.btn-warning):not(.btn-success):not(.btn-info):hover { background-color: var(--sd-hover); border-color: var(--sd-label); color: var(--sd-head); }
+DK .btn-outline.btn-error:not(:hover):not(:focus-visible), DK .btn-outline.btn-error:not(:hover):not(:focus-visible) { color: var(--sd-danger-text); border-color: var(--sd-danger-edge); }
+DK .btn-outline.btn-error:hover { background: var(--sd-bad-bg); color: var(--sd-danger-text); border-color: var(--sd-danger-edge); }
+DK .btn-primary { background-color: var(--sd-raised); border-color: var(--sd-rule); color: var(--sd-head); }
+DK .btn-primary:hover { background-color: var(--sd-hover); border-color: var(--sd-control); }
+DK .btn-ghost:hover { background-color: var(--sd-hover); }
+DK .btn-disabled, DK .btn[disabled], DK .btn:disabled { background-color: var(--sd-hover); border-color: var(--sd-rule); color: var(--sd-muted); }
+DK .se-page-zone__actions .white-button { background: transparent; border-color: var(--sd-control); color: var(--sd-head); }
+DK .se-page-zone__actions .base-button, DK .se-page-zone__actions .btn-neutral { background: var(--sd-primary); border-color: var(--sd-primary); color: #fff; }
+DK .se-btn { background: var(--sd-primary); color: #fff !important; box-shadow: none; }
+DK .se-btn:hover { background: var(--sd-primary-hover); box-shadow: none; }
+DK .se-btn.se-btn--accent { background: #c13f44; }
+DK .se-btn.se-btn--accent:hover { background: #a3333a; }
+DK .se-btn.se-btn--header { background: var(--sd-primary); color: #fff !important; }
+DK .se-btn.se-btn--header:hover { background: var(--sd-primary-hover); }
+DK .se-btn-quiet { background: transparent; color: var(--sd-head) !important; box-shadow: inset 0 0 0 1.5px var(--sd-control); }
+DK .se-btn-quiet:hover { background: var(--sd-hover); box-shadow: inset 0 0 0 1.5px var(--sd-label); }
+DK .se-link { color: var(--sd-link) !important; text-decoration-color: #f2c4c666; }
+DK .se-link:hover { text-decoration-color: var(--sd-link); }
+DK .se-btn-sm { background: transparent; border-color: var(--sd-control); color: var(--sd-head); }
+DK .se-btn-sm:hover { background: var(--sd-hover); }
+DK .se-btn-sm--danger { border-color: var(--sd-danger-edge); color: var(--sd-danger-text); }
+DK .se-btn-sm--danger:hover { background: var(--sd-bad-bg); }
+
+/* Focus: navy rings vanish on navy; the crimson tint reads on every dark surface. */
+DK :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline-color: var(--sd-focus) !important; }
+DK .se a:focus-visible, DK .se .se-btn:focus-visible { outline-color: var(--sd-focus); }
+
+/* Paper: document pages (and the fields drawn on them) and signature images keep the light theme. */
+DK :is(page-container, .se-paper-area) { color-scheme: light; LIGHTVARS color: hsl(var(--bc)); }
+DK .se-paper { background-color: #e9e3d8; }
+
+/* Surfaces and hard-coded light utilities, outside paper. Signature pads and the QR code stay white (black ink
+   on paper). */
+DK .bg-white~P:not(canvas):not(img) { background-color: var(--sd-raised); }
+DK .draw-canvas, DK canvas.bg-white, DK .draw-canvas ~ .bg-white, DK .bg-white:has(> canvas) { background-color: #fff; }
+DK .relative:has(> .draw-canvas) > .absolute .btn-ghost { color: #1f2948; }
+DK .relative:has(> .draw-canvas) > .absolute .btn-ghost:hover { background-color: #e9e3d8; }
+DK :is(.bg-neutral-100, .bg-gray-100, .bg-gray-50)~P { background-color: var(--sd-raised); }
+DK :is(.bg-neutral-200, .bg-gray-200)~P { background-color: var(--sd-hover); }
+DK :is(.border-neutral-200, .border-neutral-300, .border-gray-300, .border-gray-200)~P { border-color: var(--sd-rule); }
+DK :is(.text-neutral-700, .text-gray-700, .text-gray-900, .text-black)~P { color: var(--sd-text); }
+DK :is(.text-neutral-500, .text-gray-500, .text-gray-400)~P { color: var(--sd-muted); }
+DK :is(.text-red-600, .text-red-500)~P { color: var(--sd-danger-text); }
+DK .text-green-600~P { color: var(--sd-ok); }
+DK :is(.bg-red-100, .bg-red-50)~P { background-color: var(--sd-bad-bg); }
+DK :is(.bg-yellow-100, .bg-orange-100)~P { background-color: var(--sd-note-bg); }
+DK .bg-blue-50~P { background-color: var(--sd-info-bg); }
+DK :is(.shadow, .shadow-md, .shadow-lg, .shadow-xl, .shadow-2xl) { --tw-shadow-color: rgb(4 7 18 / 0.6); }
+
+/* Fields. */
+DK :is(.base-input, .base-textarea, .base-select, .input, .select, .textarea)~P { background-color: var(--sd-bg); border-color: var(--sd-control); color: var(--sd-head); }
+DK :is(.base-input, .base-textarea, .input, .textarea)::placeholder { color: #9aa5b8; }
+DK :is(.base-checkbox, .base-radio, .checkbox, .radio)~P { background-color: var(--sd-bg); border-color: var(--sd-control); }
+DK :is(.base-checkbox, .checkbox)~P:checked { background-color: var(--sd-primary); border-color: #9fb4e8; }
+DK :is(.base-radio, .radio)~P:checked { background-color: var(--sd-bg); --chkbg: #c9d4f2; border-color: #c9d4f2; }
+DK .label, DK .label-text { color: var(--sd-label); }
+DK .text-base-content\/50, DK .text-base-content\/60 { color: var(--sd-muted); }
+DK .menu-title, DK .menu-title > *, DK .table :where(thead, tfoot) { color: var(--sd-label); }
+DK main:has(#account_settings_menu) { --se-edge: var(--sd-rule); --se-field-edge: var(--sd-control); }
+DK main > div > div:has(> #account_settings_menu) + div > h1 + p { color: var(--sd-text); }
+DK main > div > div:has(> #account_settings_menu) + div .white-button { border-color: var(--sd-control); color: var(--sd-head); }
+DK main > div > div:has(> #account_settings_menu) + div .white-button:hover { background: var(--sd-hover); border-color: var(--sd-label); color: var(--sd-head); }
+DK main > div > div:has(> #account_settings_menu) + div :is(.input, .select, .textarea, .base-input, .base-select, .base-textarea):focus { outline-color: var(--sd-focus); }
+DK main > div > div:has(> #account_settings_menu) + div :is(.card, .collapse).bg-base-200,
+DK main > div > div:has(> #account_settings_menu) + div .bg-base-200:is(.rounded-xl, .rounded-2xl, .rounded-3xl) { background-color: var(--sd-raised); border-color: var(--sd-rule); }
+DK main > div > div:has(> #account_settings_menu) + div .table-stack tr { background: var(--sd-raised); }
+DK .se-settings-nav + div .label-text-alt { color: var(--sd-muted); }
+DK .se-settings-nav + div .label-text-alt a { color: var(--sd-link); }
+DK .se-settings-nav + div .white-button { background: transparent; }
+DK .se-file { background: var(--sd-bg); border-color: var(--sd-control); color: var(--sd-text); }
+DK .se-file::file-selector-button { background: var(--sd-raised); border-right-color: var(--sd-rule); color: var(--sd-head); }
+DK .se-file:hover::file-selector-button { background: var(--sd-hover); }
+DK .se-logo-frame { background: #f7f5f1; border-color: var(--sd-rule); }
+
+/* Menus, dropdowns, modals, tooltips, tables, tabs. */
+DK .dropdown-content:is(.bg-base-100, .bg-base-200, .menu) { background-color: var(--sd-raised); border: 1px solid var(--sd-rule); box-shadow: 0 12px 28px -8px rgb(4 7 18 / 0.7); }
+DK .dropdown-content .menu li > :is(a, button, label):hover, DK .menu li > :is(a, button):hover { background-color: var(--sd-hover); }
+DK flash-message .bg-base-200 { background-color: var(--sd-hover); border: 1px solid var(--sd-edge); color: var(--sd-head); box-shadow: 0 12px 28px -8px rgb(4 7 18 / 0.7); }
+DK .modal-box { background-color: var(--sd-raised); }
+DK .modal-backdrop, DK .modal { background-color: rgb(6 9 20 / 0.7); }
+DK .tooltip { --tooltip-color: #e9e3d8; --tooltip-text-color: #141a2e; }
+DK .table :where(th, td) { border-color: var(--sd-rule); }
+DK .table-zebra tbody tr:nth-child(even) { background-color: var(--sd-raised); }
+DK .se-tab { color: var(--sd-text); }
+DK .tabs-boxed { background-color: var(--sd-raised); }
+DK .mockup-code { background-color: var(--sd-deep); color: var(--sd-head); border: 1px solid var(--sd-rule); }
+DK .autocomplete { background-color: var(--sd-raised); border-color: var(--sd-rule); }
+DK .alert { background-color: var(--sd-raised); border-color: var(--sd-rule); color: var(--sd-text); }
+DK .alert-error, DK .alert.bg-red-100 { background-color: var(--sd-bad-bg); color: var(--sd-bad); border-color: #7a3a40; }
+DK .alert-success { background-color: var(--sd-ok-bg); color: var(--sd-ok); border-color: #3d6e49; }
+DK .alert-warning { background-color: var(--sd-note-bg); color: var(--sd-note); border-color: #6b5520; }
+DK .alert-info { background-color: var(--sd-info-bg); color: var(--sd-info); border-color: var(--sd-edge); }
+
+/* Status pills and badges. */
+DK .badge-info:not(.badge-outline) { background-color: var(--sd-info-bg); border-color: var(--sd-info-bg); color: var(--sd-info); }
+DK .badge-warning:not(.badge-outline) { background-color: var(--sd-note-bg); border-color: var(--sd-note-bg); color: var(--sd-note); }
+DK .badge-success:not(.badge-outline) { background-color: var(--sd-ok-bg); border-color: var(--sd-ok-bg); color: var(--sd-ok); }
+DK .badge-error:not(.badge-outline) { background-color: var(--sd-bad-bg); border-color: var(--sd-bad-bg); color: var(--sd-bad); }
+DK .badge-info.badge-outline { color: var(--sd-info); }
+DK .se-status--active, DK .se-status--completed { background: var(--sd-ok-bg); color: var(--sd-ok); }
+DK .se-status--pending, DK .se-status--default { background: var(--sd-info-bg); color: var(--sd-info); }
+DK .se-status--declined, DK .se-status--expired, DK .se-status--hold { background: var(--sd-bad-bg); color: var(--sd-bad); }
+DK .se-status--retired, DK .se-status--archived { background: var(--sd-quiet-bg); color: var(--sd-quiet); }
+
+/* Settings records and certificates. */
+DK .se-rows { background: var(--sd-raised); border-color: var(--sd-rule); }
+DK .se-row + .se-row { border-top-color: var(--sd-rule); }
+DK .se-row__title, DK .se-pairs dd, DK .se-pairs code { color: var(--sd-head); }
+DK .se-row__meta, DK .se-pairs dt, DK .se-pairs dd .se-quiet { color: var(--sd-muted); }
+DK .se-note, DK .se-section-lede { color: var(--sd-text); }
+DK .se-note svg { color: var(--sd-ok); }
+DK .se-note--warn, DK .se-note--warn svg { color: var(--sd-danger-text); }
+DK .se-note--key svg, DK .se-icon-navy { color: #c9d4f2; }
+DK .se-help { color: var(--sd-muted); }
+DK .se-help:hover, DK .se-help:focus-visible { color: var(--sd-head); }
+DK .se-help:focus-visible { outline-color: var(--sd-focus); }
+DK .se-muted { color: var(--sd-muted); }
+DK .se-users-table thead { background: var(--sd-raised); }
+DK .se-users-table thead th { color: var(--sd-label); }
+DK .se-dropzone { background: var(--sd-raised); border-color: var(--sd-control); }
+DK .se-dropzone:hover { background: var(--sd-hover); }
+DK .se-agreements__empty { background: var(--sd-raised); border-color: var(--sd-rule); color: var(--sd-text); }
+DK .se-agreements__empty strong { color: var(--sd-head); }
+DK .se-appearance__option { background: var(--sd-raised); border-color: var(--sd-rule); color: var(--sd-head); }
+DK .se-appearance__option:has(:checked) { border-color: #c9d4f2; box-shadow: inset 0 0 0 1px #c9d4f2; }
+DK .se-appearance__hint { color: var(--sd-muted); }
+
+/* Envelope record panel, hold, pages. Thumbnails are the document and stay white. */
+DK .se-record, DK .se-hold--strip { background: var(--sd-raised); border-color: var(--sd-rule); color: var(--sd-text); }
+DK .se-record__facts dt, DK .se-record__muted, DK .se-hold__none, DK .se-hold__meta, DK .se-pages__count, DK .se-hold--panel .se-hold__label { color: var(--sd-muted); }
+DK .se-record__facts dd, DK .se-record__copy, DK .se-hold__label, DK .se-hold__note, DK .se-pages__name, DK .se-hold--panel .se-hold__none { color: var(--sd-head); }
+DK .se-record__copy svg, DK .se-hold__label svg { color: var(--sd-muted); }
+DK .se-record__copy:hover svg, DK .se-record__copy:focus-visible svg { color: var(--sd-head); }
+DK .se-hold { border-top-color: var(--sd-rule); }
+DK .se-hold--on .se-hold__label svg { color: var(--sd-danger-edge); }
+DK .se-hold__action { background: transparent; border-color: var(--sd-control); color: var(--sd-head); }
+DK .se-hold__action:hover { background: var(--sd-hover); }
+DK .se-hold--on .se-hold__action { border-color: var(--sd-danger-edge); color: var(--sd-danger-text); }
+DK .se-hold--on .se-hold__action:hover { background: var(--sd-bad-bg); }
+DK .se-pages__thumb img { border-color: var(--sd-rule); background: #fff; }
+DK .se-pages__thumb:hover img { border-color: var(--sd-label); box-shadow: 0 1px 4px rgb(4 7 18 / 0.6); }
+DK .se-pages__num { background: rgb(14 19 36 / 0.88); }
+
+/* Staff lists, tour, send panel. */
+DK .se-sub__name { color: var(--sd-head); }
+DK .se-sub__state { color: var(--sd-muted); }
+DK .se-sub__state--completed { color: var(--sd-ok); }
+DK .se-sub__state--declined { color: var(--sd-danger-text); }
+DK .se-sub__mini { background: transparent; border-color: var(--sd-control); color: var(--sd-head); }
+DK .se-sub__mini:hover { background: var(--sd-hover); }
+DK .se-tour { background: var(--sd-raised); border-color: var(--sd-rule); }
+DK .se-tour__title { color: var(--sd-head); }
+DK .se-tour__text { color: var(--sd-text); }
+DK .se-send__template { color: var(--sd-muted); }
+DK .se-send__template strong, DK .se-send__title, DK .se-send__close { color: var(--sd-head); }
+DK .se-send__close:hover { background: var(--sd-hover); }
+
+/* Guided signing and the signer pages. */
+DK .se-signing-progress { color: var(--sd-muted); }
+DK .se-finish .btn, DK .se-finish button, DK .se-finish .btn-disabled { background: var(--sd-primary) !important; border-color: var(--sd-primary) !important; color: #fff !important; }
+DK .se-finish .btn:hover, DK .se-finish button:hover { background: var(--sd-primary-hover) !important; border-color: var(--sd-primary-hover) !important; }
+DK .se-finish button:focus-visible, DK .se-other-actions:focus-visible { outline-color: var(--sd-focus); }
+DK .se-other-actions { background: transparent; border-color: var(--sd-control); color: var(--sd-head); }
+DK .se-other-actions:hover { background: var(--sd-hover); border-color: var(--sd-label); }
+DK .se-other-actions__menu { color: var(--sd-text); }
+DK .se-guide-tag { filter: drop-shadow(0 2px 3px rgb(4 7 18 / 0.6)); }
+DK .se-guide-tag:focus-visible { outline-color: var(--sd-focus); }
+DK .completed-form-heading { color: var(--sd-head); }
+DK .completed-form-icon { color: #c9d4f2; }
+DK .completed-form-message-body, DK .se-signer-page { color: var(--sd-text); }
+DK .se-signer-title { color: var(--sd-head); }
+DK .se-signer-hint { color: var(--sd-muted); }
+DK .se-signer-page .white-button { background: transparent; border-color: var(--sd-control); color: var(--sd-head); }
+DK .se-signer-page .white-button:hover { background: var(--sd-hover); border-color: var(--sd-label); color: var(--sd-head); }
+DK .se-signer-page :is(a, button):focus-visible { outline-color: var(--sd-focus); }
+DK .se-signer-footer, DK .se-signer-footer a { color: var(--sd-muted); }
+DK .se-signer-footer ul { border-top-color: var(--sd-rule); }
+DK .se-signer-footer a:hover { color: var(--sd-head); }
+DK .se-local-form .base-input:focus, DK .se-local-form .base-input:focus-visible { outline-color: var(--sd-focus); border-color: var(--sd-label); }
+DK .se-legal-list a { color: var(--sd-link); }
+
+/* ESIGN consent gate. */
+DK .se-gate { background: rgb(6 9 20 / 0.78); color: var(--sd-text); }
+DK .se-gate__card { background: var(--sd-raised); box-shadow: 0 20px 50px rgb(4 7 18 / 0.7); }
+DK .se-gate__eyebrow { color: var(--sd-link); }
+DK .se-gate__title, DK .se-gate__check, DK .se-gate__field, DK .se-gate__message, DK .se-gate__text strong { color: var(--sd-head); }
+DK .se-gate__doc { color: #c9d4f2; }
+DK .se-gate__text a, DK .se-gate__note a, DK .se-gate__decline, DK .se-gate__link { color: var(--sd-link); }
+DK .se-gate__text a:hover, DK .se-gate__note a:hover, DK .se-gate__link:hover { color: var(--sd-head); }
+DK .se-gate__check, DK .se-gate__message { background: var(--sd-bg); border-color: var(--sd-rule); }
+DK .se-gate__message { border-left-color: #c9d4f2; }
+DK .se-gate__check input { accent-color: #9fb4e8; }
+DK .se-gate__field input { background: var(--sd-bg); border-color: var(--sd-control); color: var(--sd-head); }
+DK .se-gate__field input:focus-visible { outline-color: var(--sd-focus); }
+DK .se-gate__error { color: var(--sd-danger-text); }
+DK .se-gate__note { color: var(--sd-muted); }
+DK .se-gate .se-gate__continue:hover:not(:disabled) { background: var(--sd-primary-hover); }
+DK .se-gate .se-gate__continue:disabled:hover { background: var(--sd-primary); }
+
+/* Public pages (sign in, legal, home). */
+DK .se-panel { background: var(--sd-raised); box-shadow: 0 30px 60px -36px rgb(4 7 18 / 0.8); border: 1px solid var(--sd-rule); }
+DK .se-band { background: var(--sd-raised); }
+DK .se-doc { background: var(--sd-bg); }
+DK .se-doc:hover { background: var(--sd-hover); }
+DK .se-doc svg { color: #c9d4f2; }
+DK .se-local summary { color: var(--sd-link); text-decoration-color: #f2c4c666; }
+DK .se-local-form a { color: var(--sd-link); }
+DK .se-signin-note { border-top-color: var(--sd-rule); }
+<% end %>
+<% dark_rules = dark_css.to_str.sub('LIGHTVARS', light_vars).gsub('~P', ':where(:not(:is(page-container, .se-paper-area) *))') %>
+<style>
+  @media screen and (prefers-color-scheme: dark) {
+<%== dark_rules.gsub('DK', ':root:not([data-theme=docuseal])') %>
+  }
+  @media screen {
+<%== dark_rules.gsub('DK', ':root[data-theme=docuseal-dark]') %>
+  }
+  /* Appearance choice on Settings, Profile. */
+  .se-appearance__hint { float: left; width: 100%; margin: 0 0 0.875rem; font-size: 0.9375rem; color: #4f5d70; }
+  .se-appearance__options { clear: both; display: flex; flex-wrap: wrap; gap: 0.625rem; }
+  .se-appearance__option { display: inline-flex; align-items: center; gap: 0.625rem; height: 2.75rem; padding-inline: 0.875rem 1.125rem; border: 1px solid #d8d0c1; border-radius: 999px; background: #fff; color: #1f2948; font-weight: 600; font-size: 0.9375rem; cursor: pointer; transition: border-color 0.15s ease, box-shadow 0.15s ease; }
+  .se-appearance__option:has(:checked) { border-color: #2f3e68; box-shadow: inset 0 0 0 1px #2f3e68; }
+  .se-appearance__option:has(:focus-visible) { outline: 2px solid #2f3e68; outline-offset: 2px; }
+  .se-appearance__option input { position: absolute; opacity: 0; pointer-events: none; }
+  .se-appearance__swatch { width: 1.25rem; height: 1.25rem; border-radius: 999px; border: 1px solid #7b8597; flex: none; }
+  .se-appearance__swatch--light { background: #f7f5f1; }
+  .se-appearance__swatch--dark { background: #141a2e; }
+  .se-appearance__swatch--system { background: linear-gradient(135deg, #f7f5f1 50%, #141a2e 50%); }
+  @media print {
+    /* Records print on paper: the light palette whatever the screen shows. */
+    :root:not([data-theme=docuseal]) { color-scheme: light; <%= light_vars %> }
+  }
+</style>

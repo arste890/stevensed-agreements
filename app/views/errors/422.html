@@ -21,11 +21,25 @@
       p.help { margin: 1.5rem 0 0; font-size: 1rem; line-height: 1.6; }
       p.help a { color: #2f3e68; text-decoration: underline; text-underline-offset: 0.2em; }
       p.help a:focus-visible { outline: 3px solid #c13f44; outline-offset: 3px; border-radius: 2px; }
+      /* Dark system setting: the StevensED dark palette (lib/stevensed/email_dark_styles.rb). */
+      @media (prefers-color-scheme: dark) {
+        :root { color-scheme: dark; }
+        body { background: #141a2e; color: #e9e3d8; }
+        .code { color: #b7c0cc; }
+        h1 { color: #f7f5f1; }
+        a.button { background: #34478a; }
+        a.button:hover { background: #3d52a0; }
+        a.button:focus-visible, p.help a:focus-visible { outline-color: #f2c4c6; }
+        p.help a { color: #f2c4c6; }
+      }
     </style>
   </head>
   <body>
     <main>
-      <img class="logo" src="/stevensed/logo-lockup.svg" alt="StevensED Agreements">
+      <picture>
+        <source srcset="/stevensed/logo-lockup-dark.svg" media="(prefers-color-scheme: dark)">
+        <img class="logo" src="/stevensed/logo-lockup.svg" alt="StevensED Agreements">
+      </picture>
       <p class="code">Error 422</p>
       <h1>This request could not be completed.</h1>
       <p class="lead">The page may have expired. Go back, reload the page and try again.</p>
