@@ -3,7 +3,7 @@
 # StevensED: a staff member signed in to StevensED who countersigns the StevensED slot for the company signs as its
 # authorized official, so the consumer e-records consent step does not apply (Stevensed::Consents.official?).
 describe 'StevensED official countersigning' do
-  let(:account) { create(:account) }
+  let!(:account) { create(:account) }
   let(:author) { create(:user, account:, role: User::ADMIN_ROLE) }
   let(:staff) do
     create(:user, account:, role: User::EDITOR_ROLE, email: 'registrar@example.org', first_name: 'Robin',
@@ -29,6 +29,17 @@ describe 'StevensED official countersigning' do
   let(:countersigner) do
     create(:submitter, submission:, account:, uuid: template.submitters.second['uuid'], email: 'Registrar@example.org',
                        name: 'Robin Registrar', esign_consent: false)
+  end
+
+  # Signs in through the auth.stevensed.org callback (OpenID Connect provider "stevensed"), as staff do.
+  def sso_sign_in(user, acr: nil)
+    claims = Base64.urlsafe_encode64({ sub: "sub-#{user.id}", acr: }.compact.to_json, padding: false)
+    auth = OmniAuth::AuthHash.new(provider: 'stevensed', uid: "sub-#{user.id}",
+                                  info: { email: user.email, first_name: user.first_name, last_name: user.last_name },
+                                  extra: { raw_info: { 'role' => 'staff', 'email_verified' => true } },
+                                  credentials: { id_token: "e30.#{claims}.sig" })
+    get '/auth/stevensed/callback', env: { 'omniauth.auth' => auth }
+    expect(response).to redirect_to(root_path)
   end
 
   def gate_shown?
@@ -88,8 +99,8 @@ describe 'StevensED official countersigning' do
     expect(parent.submission_events.where(event_type: 'stevensed_signed_as_official')).not_to exist
   end
 
-  it 'lets a signed-in staff countersigner sign for StevensED LLC without the consumer consent step' do
-    sign_in(staff)
+  it 'lets a staff countersigner signed in through auth.stevensed.org sign for StevensED without the consent step' do
+    sso_sign_in(staff, acr: 'urn:stevensed:acr:mfa')
     get submit_form_path(countersigner.slug)
     get submit_form_path(countersigner.slug)
 
@@ -102,11 +113,13 @@ describe 'StevensED official countersigning' do
     expect(events.where(event_type: 'stevensed_signed_as_official').count).to eq(1)
 
     event = events.find_by!(event_type: 'stevensed_signed_as_official')
-    expect(event.data).to include('official_name' => 'Robin Registrar', 'user_id' => staff.id)
+    expect(event.data).to include('official_name' => 'Robin Registrar', 'user_id' => staff.id,
+                                  'official_acr' => 'urn:stevensed:acr:mfa')
 
     text = Stevensed::Records.event_text(event, 'Robin Registrar')
     expect(text).to eq('<b>Signed for StevensED LLC as authorized official</b> (Robin Registrar, ' \
-                       "#{I18n.t(User::EDITOR_ROLE)}); consumer e-records consent not applicable " \
+                       "#{I18n.t(User::EDITOR_ROLE)}, acr urn:stevensed:acr:mfa); consumer e-records consent " \
+                       'not applicable ' \
                        '(ESIGN §101(c); UETA §5(b))')
 
     countersigner.update!(completed_at: Time.current)
@@ -114,10 +127,40 @@ describe 'StevensED official countersigning' do
     expect(StevensedEsignConsent.where(submitter_id: countersigner.id)).not_to exist
   end
 
+  it 'keeps the consent step for the same staff countersigner signed in with a password' do
+    sign_in(staff)
+    get submit_form_path(countersigner.slug)
+
+    expect(gate_shown?).to be(true)
+    expect(response.body).not_to include('You are signing for StevensED LLC.')
+    expect(countersigner.submission_events.where(event_type: 'stevensed_signed_as_official')).not_to exist
+  end
+
+  it 'keeps the consent step when a password sign-in follows an SSO sign-in in the same browser' do
+    sso_sign_in(staff)
+    sign_out(staff)
+    sign_in(staff)
+    get submit_form_path(countersigner.slug)
+
+    expect(gate_shown?).to be(true)
+    expect(countersigner.submission_events.where(event_type: 'stevensed_signed_as_official')).not_to exist
+  end
+
+  it 'does not treat a later password sign-in through the sign-in form as an SSO session' do
+    sso_sign_in(staff)
+    delete destroy_user_session_path
+    post user_session_path, params: { user: { email: staff.email, password: 'password' } }
+    expect(controller.current_user).to eq(staff)
+    get submit_form_path(countersigner.slug)
+
+    expect(gate_shown?).to be(true)
+    expect(countersigner.submission_events.where(event_type: 'stevensed_signed_as_official')).not_to exist
+  end
+
   it 'lists the official signing in the audit log' do
     create(:encrypted_config, key: EncryptedConfig::ESIGN_CERTS_KEY,
                               value: GenerateCertificate.call.transform_values(&:to_pem))
-    sign_in(staff)
+    sso_sign_in(staff)
     get submit_form_path(countersigner.slug)
 
     [parent, countersigner].each do |submitter|

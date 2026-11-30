@@ -276,12 +276,12 @@ module Stevensed
 
     # Returns the gate state for the signing page, recording the acceptance when a consent is already on file:
     # :none, :dob, :sign_consent, :parent_required or :checkbox.
-    def prepare(submitter, request, user: nil)
+    def prepare(submitter, request, user: nil, sso: nil)
       return :none if submitter.viewer? || submitter.completed_at? || submitter.declined_at? || accepted?(submitter)
 
       # A StevensED official signing the StevensED slot for the company is not a consumer: no consumer consent.
-      if official?(submitter, user)
-        record_official!(submitter, user, request)
+      if official?(submitter, user, sso:)
+        record_official!(submitter, user, request, sso:)
         return :none
       end
 
@@ -314,12 +314,14 @@ module Stevensed
     # A StevensED staff member countersigning for StevensED LLC signs as the company's authorized official, not as a
     # consumer, so the consumer e-records consent (ESIGN Act 101(c), UETA 5(b)) does not apply. All must hold:
     #   - the signer's role in the envelope is the StevensED role (STAFF_ROLE);
-    #   - a staff user of the envelope's account is signed in in this browser (a Devise session, which staff get
-    #     through SSO): not archived, not a family client account;
+    #   - a staff user of the envelope's account is signed in in this browser: not archived, not a family client
+    #     account, and the session was established through SSO with auth.stevensed.org (Stevensed::Sso.session_for;
+    #     Alec's decision, 30 November 2026). A password or other non-SSO session keeps the consent step;
     #   - that user's email is the signer's email (they are signing their own slot).
     # Anyone signing by the email link alone, signed in as someone else, or in any other role keeps the consent step.
-    def official?(submitter, user)
+    def official?(submitter, user, sso: nil)
       return false if user.nil? || submitter.email.blank?
+      return false unless sso.is_a?(Hash) && sso['user_id'] == user.id
       return false unless role_name(submitter).match?(STAFF_ROLE)
       return false unless user.account_id == submitter.account_id && user.archived_at.nil?
       return false if user.role == User::CLIENT_ROLE
@@ -332,14 +334,15 @@ module Stevensed
     end
 
     # Recorded once per signer, when the signing page would otherwise have shown the consent step.
-    def record_official!(submitter, user, request)
+    def record_official!(submitter, user, request, sso: nil)
       return if signed_as_official?(submitter)
 
       name = [user.full_name, submitter.name, user.email].map { |v| v.to_s.squish }.find(&:present?)
       SubmissionEvents.create_with_tracking_data(
         submitter, 'stevensed_signed_as_official', request,
         { 'official_name' => name, 'official_role' => I18n.t(user.role, default: user.role.to_s.humanize),
-          'user_id' => user.id, 'user_email' => user.email, 'basis' => OFFICIAL_BASIS }
+          'user_id' => user.id, 'user_email' => user.email, 'basis' => OFFICIAL_BASIS,
+          'sso_issuer' => sso.to_h['issuer'], 'official_acr' => sso.to_h['acr'] }.compact
       )
     end
 

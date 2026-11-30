@@ -134,7 +134,9 @@ module Stevensed
       when 'stevensed_signed_as_official'
         I18n.t('submission_event_names.stevensed_signed_as_official_html',
                name: ERB::Util.html_escape(data['official_name'].presence || submitter_name),
-               role: ERB::Util.html_escape(data['official_role'].presence || I18n.t('stevensed.records.staff')),
+               role: ERB::Util.html_escape([data['official_role'].presence || I18n.t('stevensed.records.staff'),
+                                            ("acr #{data['official_acr']}" if data['official_acr'].present?)]
+                                           .compact.join(', ')),
                basis: data['basis'].presence || Stevensed::Consents::OFFICIAL_BASIS)
       end
     end

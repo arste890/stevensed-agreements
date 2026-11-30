@@ -10,6 +10,12 @@ module Stevensed
 
     Error = Class.new(StandardError)
 
+    # The browser session records a sign-in through auth.stevensed.org (OpenID Connect provider "stevensed"), so
+    # features that depend on how the user signed in can check it. Any other sign-in clears it (see
+    # config/initializers/stevensed_sso_session.rb).
+    SESSION_KEY = 'stevensed_sso'
+    OIDC_PROVIDER = 'stevensed'
+
     module_function
 
     def oidc_enabled?
@@ -67,6 +73,38 @@ module Stevensed
       return User::CLIENT_ROLE if CLIENT_ROLES.include?(idp_role)
 
       nil
+    end
+
+    # Marks the session as established through auth.stevensed.org, with the ID token's acr claim when present.
+    def mark_session!(session, user, auth)
+      session.delete(SESSION_KEY)
+      return unless auth&.provider.to_s == OIDC_PROVIDER
+
+      session[SESSION_KEY] = { 'user_id' => user.id, 'issuer' => ENV.fetch('OIDC_ISSUER', 'https://auth.stevensed.org'),
+                               'acr' => acr(auth), 'at' => Time.current.iso8601 }.compact
+    end
+
+    # The SSO marker for the signed-in user, or nil when this session was not established through auth.stevensed.org.
+    def session_for(session, user)
+      data = session[SESSION_KEY]
+      return unless user && data.is_a?(Hash) && data['user_id'] == user.id
+
+      data
+    end
+
+    def acr(auth)
+      claims = id_token_claims(auth&.credentials&.id_token)
+      (claims['acr'] || auth&.extra&.raw_info.to_h['acr']).presence&.to_s&.first(100)
+    end
+
+    # The ID token has been verified by the OpenID Connect strategy; this only reads its claims.
+    def id_token_claims(id_token)
+      payload = id_token.to_s.split('.')[1]
+      return {} if payload.blank?
+
+      JSON.parse(Base64.urlsafe_decode64(payload + ('=' * ((4 - (payload.length % 4)) % 4))))
+    rescue ArgumentError, JSON::ParserError
+      {}
     end
 
     # Returns the signed-in user or raises Error with a message safe to show.

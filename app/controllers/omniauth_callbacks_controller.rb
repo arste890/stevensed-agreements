@@ -11,6 +11,9 @@ class OmniauthCallbacksController < ApplicationController
 
     sign_in(:user, user)
 
+    # StevensED: record that this session came through auth.stevensed.org (staff countersigning relies on it).
+    Stevensed::Sso.mark_session!(session, user, request.env['omniauth.auth'])
+
     # StevensED: keep the ID token so sign-out can end the auth.stevensed.org session (RP-initiated logout).
     id_token = request.env['omniauth.auth']&.credentials&.id_token
     session[:stevensed_id_token] = id_token if id_token.present? && id_token.bytesize < 2500
