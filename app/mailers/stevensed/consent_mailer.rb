@@ -10,7 +10,7 @@ module Stevensed
       @expected = expected
 
       alert(submitter, 'stevensed_wrong_version',
-            "Envelope voided: wrong version for the student's age (envelope #{@submission.id})")
+            "Envelope voided, wrong version for the student's age (envelope #{@submission.id})")
     end
 
     def paper_request_email(submitter)
