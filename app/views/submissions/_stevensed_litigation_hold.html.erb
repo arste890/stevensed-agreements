@@ -1,23 +1,28 @@
-<%# StevensED: litigation hold on a record (Records Retention Policy, INF-002 §4; Stevensed::Retention). Admins only. Locals: submission. %>
+<%# StevensED: litigation hold on a record (Records Retention Policy, INF-002 §4; Stevensed::Retention). Staff see a hold; admins place and release it. variant: :panel (the record panel, wide screens) or :strip (above the document, narrow screens). Locals: submission, variant. %>
 <% hold = Stevensed::Retention.hold(submission) %>
-<% if hold %>
-  <div class="alert mb-3 mr-4 text-sm flex flex-wrap justify-between gap-2" role="status">
-    <span class="flex items-center gap-2">
-      <%= svg_icon('lock', class: 'w-5 h-5 flex-none') %>
-      <span><b><%= t('stevensed.retention.on_hold') %></b><%= ": #{hold['note']}" if hold['note'].present? %> (<%= hold['user_name'] %>)</span>
-    </span>
-    <%= button_to t('stevensed.retention.release_hold'), submission_litigation_hold_path(submission), method: :delete, class: 'btn btn-sm btn-outline', form: { data: { turbo_confirm: t('are_you_sure_') } } %>
-  </div>
-<% else %>
-  <details class="mb-3 mr-4 text-sm">
-    <summary class="cursor-pointer w-fit text-base-content/60"><%= t('stevensed.retention.hold_title') %></summary>
-    <%= form_with url: submission_litigation_hold_path(submission), method: :post, class: 'mt-2 max-w-md space-y-2' do %>
-      <p class="text-xs text-base-content/70"><%= t('stevensed.retention.hold_hint') %></p>
-      <label for="hold_note_<%= submission.id %>" class="label-text text-sm"><%= t('stevensed.retention.hold_note') %></label>
-      <div class="flex gap-2">
-        <input id="hold_note_<%= submission.id %>" type="text" name="hold_note" maxlength="200" required class="input input-bordered input-sm flex-1 min-w-0" autocomplete="off">
-        <button type="submit" class="btn btn-sm btn-neutral text-white flex-none"><%= t('stevensed.retention.place_hold') %></button>
-      </div>
+<% admin = current_user&.role == User::ADMIN_ROLE && can?(:manage, submission) %>
+<% if hold || admin %>
+  <% placed = hold && hold['placed_at'].present? ? Stevensed.format_date(Time.zone.parse(hold['placed_at']).in_time_zone(submission.account.timezone)) : nil %>
+  <div class="se-hold se-hold--<%= variant %><%= ' se-hold--on' if hold %>">
+    <div class="se-hold__row">
+      <span class="se-hold__label"><%= svg_icon(hold ? 'lock' : 'lock_open', class: 'w-4 h-4') %><%= t('stevensed.retention.hold_title') %></span>
+      <% if hold %>
+        <span class="se-status se-status--hold"><%= t('stevensed.retention.hold_on_short') %></span>
+      <% else %>
+        <span class="se-hold__none"><%= t('stevensed.retention.hold_none') %></span>
+      <% end %>
+    </div>
+    <% if hold %>
+      <% if hold['note'].present? %>
+        <p class="se-hold__note"><%= hold['note'] %></p>
+      <% end %>
+      <% placed_by = hold['user_name'].presence || t('stevensed.records.staff') %>
+      <p class="se-hold__meta"><%= placed ? t('stevensed.retention.hold_placed_by', user: placed_by, date: placed) : t('stevensed.retention.hold_placed_by_user', user: placed_by) %></p>
+      <% if admin %>
+        <%= button_to t('stevensed.retention.release_hold'), submission_litigation_hold_path(submission), method: :delete, class: 'se-hold__action', form: { data: { turbo_confirm: t('stevensed.retention.release_confirm') } } %>
+      <% end %>
+    <% elsif admin %>
+      <%= link_to t('stevensed.retention.place_hold'), new_submission_litigation_hold_path(submission), class: 'se-hold__action', data: { turbo_frame: 'modal', native_modal: 'medium' } %>
     <% end %>
-  </details>
+  </div>
 <% end %>

@@ -1,0 +1,15 @@
+<%# StevensED: place a litigation hold (Stevensed::Retention). Admins only. %>
+<%= render 'shared/turbo_modal', title: t('stevensed.retention.place_hold_title', id: @submission.id) do %>
+  <%= form_with url: submission_litigation_hold_path(@submission), method: :post, data: { turbo_frame: '_top' }, class: 'space-y-4' do %>
+    <p class="text-sm text-base-content/80"><%= t('stevensed.retention.hold_hint') %></p>
+    <div class="form-control">
+      <label for="hold_note" class="label"><span class="label-text font-medium"><%= t('stevensed.retention.hold_note') %></span></label>
+      <input id="hold_note" type="text" name="hold_note" maxlength="200" required class="base-input w-full" autocomplete="off" autofocus aria-describedby="hold_note_help">
+      <p id="hold_note_help" class="mt-1 text-xs text-base-content/70"><%= t('stevensed.retention.hold_note_help') %></p>
+    </div>
+    <div class="flex justify-end gap-2">
+      <a href="#" class="base-button btn-neutral btn-outline" data-action="click:turbo-modal#close"><%= t('cancel') %></a>
+      <button type="submit" class="base-button"><%= t('stevensed.retention.place_hold') %></button>
+    </div>
+  <% end %>
+<% end %>

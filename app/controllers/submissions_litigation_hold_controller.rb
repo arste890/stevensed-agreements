@@ -7,6 +7,8 @@ class SubmissionsLitigationHoldController < ApplicationController
 
   before_action :require_admin!
 
+  def new; end
+
   def create
     Stevensed::Retention.place_hold!(@submission, user: current_user, note: params[:hold_note])
 

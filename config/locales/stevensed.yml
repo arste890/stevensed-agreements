@@ -57,6 +57,32 @@ en:
       on_hold: On litigation hold
       hold_placed: Litigation hold placed.
       hold_released: Litigation hold released.
+      hold_on_short: On hold
+      hold_none: None
+      hold_placed_by: Placed by %{user} on %{date}
+      hold_placed_by_user: Placed by %{user}
+      hold_note_help: The matter or reference number from the instruction. Do not include names.
+      place_hold_title: Place a litigation hold on envelope %{id}
+      release_confirm: Release the litigation hold? The record can then be deleted at the end of its retention period.
+    record_panel:
+      label: Record
+      status:
+        completed: Completed
+        pending: Awaiting signatures
+        declined: Declined
+        expired: Expired
+        archived: Archived
+      form: Form
+      version: version %{number}
+      envelope: Envelope
+      document_id: Document ID
+      copy_document_id: Copy the full Document ID
+      completed: Completed
+      pages: Pages
+      page_count:
+        one: 1 page
+        other: '%{count} pages'
+      go_to_page: Go to page %{number}
       no_note: none given
     empty_archived_submissions: No archived submissions. Records archived by staff, or superseded by a newer signature, appear here.
     empty_folder: This folder is empty. Upload a document or create a template to add one.

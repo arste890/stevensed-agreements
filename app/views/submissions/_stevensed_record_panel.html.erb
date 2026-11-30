@@ -1,0 +1,65 @@
+<%# StevensED: the left column of the envelope page. The record (status, form and version, envelope, Document ID, completion), its litigation hold, and every page for navigation. Signers and their times are in the right panel and are not repeated here. Locals: submission, schema, template_documents_index. %>
+<% form_key, form_version = Stevensed::Records.form_key_and_version(submission) %>
+<% status = if submission.archived_at? then 'archived'
+            elsif submission.completed_at? then 'completed'
+            elsif submission.submitters.any?(&:declined_at?) then 'declined'
+            elsif submission.expired? then 'expired'
+            else 'pending'
+            end %>
+<% timezone = submission.account.timezone %>
+<% service_url_time = ActiveStorage::Attachment.service_url_time %>
+<% document_id = Digest::MD5.hexdigest(submission.slug).upcase %>
+<section class="se-record" aria-label="<%= t('stevensed.record_panel.label') %>">
+  <div class="se-record__head">
+    <span class="se-status se-status--<%= status %>"><span class="se-status__dot" aria-hidden="true"></span><%= t("stevensed.record_panel.status.#{status}") %></span>
+  </div>
+  <dl class="se-record__facts">
+    <% if form_key %>
+      <div><dt><%= t('stevensed.record_panel.form') %></dt><dd><%= form_key %><span class="se-record__muted"> · <%= t('stevensed.record_panel.version', number: form_version) %></span></dd></div>
+    <% end %>
+    <div><dt><%= t('stevensed.record_panel.envelope') %></dt><dd><%= submission.id %></dd></div>
+    <div>
+      <dt><%= t('stevensed.record_panel.document_id') %></dt>
+      <dd class="se-record__id">
+        <clipboard-copy data-text="<%= document_id %>" class="se-record__copy" title="<%= t('stevensed.record_panel.copy_document_id') %>">
+          <span class="se-mono"><%= document_id.first(8) %>…</span>
+          <%= svg_icon('copy', class: 'w-3.5 h-3.5') %>
+        </clipboard-copy>
+      </dd>
+    </div>
+    <% if submission.completed_at? %>
+      <div><dt><%= t('stevensed.record_panel.completed') %></dt><dd><%= Stevensed.format_date(submission.completed_at.in_time_zone(timezone)) %></dd></div>
+    <% end %>
+  </dl>
+  <% if submission.completed_at? && signed_in? %>
+    <%= render 'submissions/stevensed_litigation_hold', submission:, variant: :panel %>
+  <% end %>
+</section>
+<nav class="se-pages" aria-label="<%= t('stevensed.record_panel.pages') %>">
+  <% schema.each do |item| %>
+    <% document = submission.schema_documents.find { |a| item['attachment_uuid'] == a.uuid } || template_documents_index[item['attachment_uuid']] %>
+    <% next unless document %>
+    <% previews = document.preview_images.index_by { |e| e.filename.base.to_i } %>
+    <% count = document.metadata.dig('pdf', 'number_of_pages') || previews.size %>
+    <% name = item['name'].presence || FilenameUtils.basename(document.blob[:filename]) %>
+    <div class="se-pages__doc">
+      <p class="se-pages__name" dir="auto" title="<%= name %>"><%= name %></p>
+      <p class="se-pages__count"><%= t('stevensed.record_panel.page_count', count:) %></p>
+      <ol class="se-pages__grid">
+        <% count.times do |index| %>
+          <% preview = previews[index] %>
+          <li>
+            <scroll-to data-selector-id="page-<%= document.uuid %>-<%= index %>" class="se-pages__thumb" role="link" tabindex="0" aria-label="<%= t('stevensed.record_panel.go_to_page', number: index + 1) %>">
+              <% if preview %>
+                <img src="<%= preview.url(time: service_url_time) %>" width="<%= preview.metadata['width'] %>" height="<%= preview.metadata['height'] %>" loading="lazy" alt="">
+              <% else %>
+                <img src="<%= preview_document_page_path(document.signed_key, "#{index}#{Templates::ProcessDocument::PREVIEW_FORMAT}") %>" loading="lazy" alt="">
+              <% end %>
+              <span class="se-pages__num"><%= index + 1 %></span>
+            </scroll-to>
+          </li>
+        <% end %>
+      </ol>
+    </div>
+  <% end %>
+</nav>

@@ -21,6 +21,26 @@ describe 'Litigation hold on a record' do
                                                                        'stevensed_hold_released')
   end
 
+  it 'shows an admin the place-hold form' do
+    sign_in(admin)
+
+    get new_submission_litigation_hold_path(submission)
+
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include(I18n.t('stevensed.retention.hold_note'), 'name="hold_note"')
+  end
+
+  it 'shows the hold in the record panel of a completed record' do
+    submission.update!(completed_at: Time.current)
+    submission.submitters.each { |submitter| submitter.update!(completed_at: Time.current) }
+    Stevensed::Retention.place_hold!(submission, user: admin, note: 'Matter 2027-01')
+    sign_in(admin)
+
+    get submission_path(submission)
+
+    expect(response.body).to include('se-hold--on', 'Matter 2027-01', I18n.t('stevensed.retention.release_hold'))
+  end
+
   it 'refuses a user who is not an admin' do
     editor = create(:user, account:, role: 'editor')
     sign_in(editor)
@@ -28,5 +48,9 @@ describe 'Litigation hold on a record' do
     post submission_litigation_hold_path(submission), params: { hold_note: 'x' }
 
     expect(Stevensed::Retention.held?(submission.reload)).to be(false)
+
+    get new_submission_litigation_hold_path(submission)
+
+    expect(response.body).not_to include('name="hold_note"')
   end
 end

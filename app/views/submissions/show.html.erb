@@ -28,8 +28,11 @@
       </span>
     </div>
   <% end %>
-  <% if signed_in? && !local_assigns[:is_preview] && current_user.role == User::ADMIN_ROLE && @submission.completed_at? %>
-    <%= render 'submissions/stevensed_litigation_hold', submission: @submission %>
+  <%# StevensED: on wide screens the hold is in the record panel (left column); narrower screens show it here. %>
+  <% if signed_in? && !local_assigns[:is_preview] && @submission.completed_at? %>
+    <div class="lg:hidden mr-4 mb-3">
+      <%= render 'submissions/stevensed_litigation_hold', submission: @submission, variant: :strip %>
+    </div>
   <% end %>
   <% unless native_tab == 'recipients' %>
     <% page_actions = capture do %>
@@ -49,9 +52,9 @@
           <%# StevensED: a reissued log of an imported record keeps the original, for staff (Stevensed::AuditReissue). %>
           <% if signed_in? && can?(:manage, @submission) && @submission.original_audit_trail.present? %>
             <native-action data-label="<%= t('stevensed.original_audit_log') %>" data-icon="external_link">
-              <a href="<%= ActiveStorage::Blob.proxy_path(@submission.original_audit_trail.blob, expires_at: 4.hours.from_now) %>" class="white-button" target="_blank" title="<%= t('stevensed.original_audit_log_title') %>">
+              <a href="<%= ActiveStorage::Blob.proxy_path(@submission.original_audit_trail.blob, expires_at: 4.hours.from_now) %>" class="white-button" target="_blank" title="<%= t('stevensed.original_audit_log_title') %>" aria-label="<%= t('stevensed.original_audit_log') %>">
                 <%= svg_icon('external_link', class: 'w-6 h-6') %>
-                <span class="hidden md:inline"><%= t('stevensed.original_audit_log') %></span>
+                <span class="hidden xl:inline"><%= t('stevensed.original_audit_log') %></span>
               </a>
             </native-action>
           <% end %>
@@ -177,17 +180,7 @@
       <% schema = schema.select { |item| !item['dynamic'] || template_documents_index[item['attachment_uuid']] || @submission.schema_documents.any? { |e| e.uuid == item['attachment_uuid'] } } if is_generating %>
       <% unless turbo_native_app? %>
         <div class="overflow-y-auto overflow-x-hidden hidden lg:block w-52 flex-none pr-3 mt-0.5 pt-0.5" tabindex="0">
-          <% schema.each do |item| %>
-            <% document = @submission.schema_documents.find { |a| item['attachment_uuid'] == a.uuid } || template_documents_index[item['attachment_uuid']] %>
-            <% if document.preview_images.first %>
-              <scroll-to data-selector-id="page-<%= document.uuid %>-0" class="block cursor-pointer">
-                <img src="<%= (document.preview_images.find { |e| e.filename.base.to_i.zero? } || document.preview_images.first).url(time: service_url_time) %>" width="<%= document.preview_images.first.metadata['width'] %>" height="<%= document.preview_images.first.metadata['height'] %>" class="rounded border" loading="lazy" alt="<%= item['name'].presence || FilenameUtils.basename(document.blob[:filename]) %>">
-                <div class="pb-2 pt-1.5 text-center" dir="auto">
-                  <%= item['name'].presence || FilenameUtils.basename(document.blob[:filename]) %>
-                </div>
-              </scroll-to>
-            <% end %>
-          <% end %>
+          <%= render 'submissions/stevensed_record_panel', submission: @submission, schema:, template_documents_index: %>
         </div>
       <% end %>
       <div id="document_view" class="w-full <%= 'overflow-y-auto overflow-x-hidden' unless turbo_native_app? %> mt-0.5 pt-0.5" tabindex="0">
