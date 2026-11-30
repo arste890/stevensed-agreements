@@ -186,7 +186,7 @@ module Stevensed
         end
         field['description'] = f['description'] if f['description'].present?
         field['options'] = f['options'].map { |o| option(o) } if f['options'].present?
-        field['areas'] = f.fetch('areas').map { |a| area(a, attachment_uuid, sizes) }
+        field['areas'] = f.fetch('areas').map { |a| area(a, attachment_uuid, sizes, field) }
         field
       end
     end
@@ -196,7 +196,7 @@ module Stevensed
     end
 
     # Policy Library field maps number pages from 1 (as the DocuSeal API does); templates count from 0.
-    def area(src, attachment_uuid, sizes)
+    def area(src, attachment_uuid, sizes, field = nil)
       page = src.fetch('page').to_i - 1
       raise "Field on page #{page + 1} of a #{sizes.size}-page PDF" if page.negative? || page >= sizes.size
 
@@ -204,7 +204,20 @@ module Stevensed
 
       { 'attachment_uuid' => attachment_uuid, 'page' => page,
         'x' => src.fetch('x').to_f / width, 'y' => src.fetch('y').to_f / height,
-        'w' => src.fetch('w').to_f / width, 'h' => src.fetch('h').to_f / height }
+        'w' => src.fetch('w').to_f / width, 'h' => src.fetch('h').to_f / height,
+        'option_uuid' => option_uuid_for(src, field) }.compact
+    end
+
+    # A choice area ("option" in the Policy Library field map) belongs to one option: DocuSeal draws the tick in that
+    # area only when it carries the option's uuid. Without it, every area shows the chosen value as text.
+    def option_uuid_for(src, field)
+      value = src['option']
+      return if value.nil?
+
+      option = field.to_h['options'].to_a.find { |o| o['value'] == value }
+      raise "Area option #{value.inspect} is not an option of #{field.to_h['name'].inspect}" unless option
+
+      option['uuid']
     end
   end
 end

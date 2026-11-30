@@ -17,7 +17,11 @@ describe Stevensed::PolicySync do
       { 'name' => 'Full legal name', 'type' => 'text', 'role' => 'Parent', 'required' => true,
         'areas' => [{ 'page' => 1, 'x' => 61.2, 'y' => 79.2, 'w' => 306, 'h' => 19.8 }] },
       { 'name' => 'Parent signature', 'type' => 'signature', 'role' => 'Parent', 'required' => true,
-        'areas' => [{ 'page' => 1, 'x' => 61.2, 'y' => 158.4, 'w' => 200, 'h' => 40 }] }
+        'areas' => [{ 'page' => 1, 'x' => 61.2, 'y' => 158.4, 'w' => 200, 'h' => 40 }] },
+      { 'name' => 'Your choice', 'type' => 'radio', 'role' => 'Parent', 'required' => true,
+        'options' => ['I consent', 'I do not consent'],
+        'areas' => [{ 'page' => 1, 'x' => 64, 'y' => 250, 'w' => 7, 'h' => 7, 'option' => 'I consent' },
+                    { 'page' => 1, 'x' => 64, 'y' => 280, 'w' => 7, 'h' => 7, 'option' => 'I do not consent' }] }
     ] }
   end
 
@@ -68,6 +72,21 @@ describe Stevensed::PolicySync do
     expect(field['areas'].first.slice('x', 'y', 'w', 'h').transform_values { |v| v.round(6) })
       .to eq('x' => 0.1, 'y' => 0.1, 'w' => 0.5, 'h' => 0.025)
     expect(template.preferences.dig(described_class::PREFERENCE_KEY, 'version')).to eq('4.1')
+  end
+
+  it 'links each choice area to its option, so the tick is drawn in the chosen box' do
+    described_class.call(apply: true, today:, http:)
+
+    field = Template.find_by!(external_id: 'FRM-102-M_v4.1').fields.find { |f| f['name'] == 'Your choice' }
+    uuids = field['options'].to_h { |o| [o['value'], o['uuid']] }
+
+    expect(field['areas'].pluck('option_uuid')).to eq([uuids['I consent'], uuids['I do not consent']])
+  end
+
+  it 'refuses a choice area whose option is not one of the field options' do
+    field_map['fields'].last['areas'].last['option'] = 'Maybe'
+
+    expect { described_class.call(apply: true, today:, http:) }.to raise_error(/Area option "Maybe"/)
   end
 
   it 'archives a superseded version once the new one takes effect, and creates nothing twice' do
