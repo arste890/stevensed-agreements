@@ -327,11 +327,11 @@ module Stevensed
 
       raise MismatchError, 'original missing after reissue' unless original
       raise MismatchError, 'original checksum changed' unless original.blob.checksum == checksum
+
       original_sha256 = Digest::SHA256.hexdigest(original.blob.download)
 
       raise MismatchError, 'original hash changed' if original_sha256 != expected_sha256
       raise MismatchError, 'reissued log missing' unless reissued && reissued.blob_id != original.blob_id
-
 
       pdf = HexaPDF::Document.new(io: StringIO.new(reissued.blob.download))
       embedded = pdf.files.find { |spec| spec.path == EMBEDDED_FILENAME }
