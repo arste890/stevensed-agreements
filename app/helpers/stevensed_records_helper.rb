@@ -11,4 +11,12 @@ module StevensedRecordsHelper
   def stevensed_nowrap_text(text)
     text.to_s.split(', ').map { |part| part.tr(' ', "\u00a0") }.join(', ')
   end
+
+  # Text that contains a record reference (SA-2026-00007), with the reference kept on one line.
+  def stevensed_text_with_reference(text, reference)
+    escaped = ERB::Util.html_escape(text.to_s)
+    ref = ERB::Util.html_escape(reference.to_s)
+
+    escaped.sub(ref, tag.span(reference, class: 'whitespace-nowrap')).html_safe # rubocop:disable Rails/OutputSafety
+  end
 end
