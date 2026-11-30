@@ -6,15 +6,13 @@
       <%= t('email_notifications') %>
     </h1>
     <div class="mt-2 mb-1">
+      <p class="se-hint se-autosave-note"><%= t('stevensed.settings.saves_immediately') %></p>
       <% user_config = UserConfig.find_or_initialize_by(user: current_user, key: UserConfig::RECEIVE_COMPLETED_EMAIL) %>
       <% if can?(:manage, user_config) %>
         <%= form_for user_config, url: user_configs_path, method: :post do |f| %>
           <%= f.hidden_field :key %>
           <div class="flex items-center justify-between gap-4 py-2.5">
-            <label for="receive_completed_email">
-              <span class="block"><%= t('receive_notification_emails_on_completed_submission') %></span>
-              <span class="se-hint block"><%= t('stevensed.settings.toggle_saves_immediately') %></span>
-            </label>
+            <label for="receive_completed_email"><%= t('receive_notification_emails_on_completed_submission') %></label>
             <submit-form data-on="change" class="flex">
               <%= f.check_box :value, class: 'toggle', checked: user_config.value != false, id: 'receive_completed_email' %>
             </submit-form>

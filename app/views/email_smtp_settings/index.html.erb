@@ -37,7 +37,7 @@
           <div class="form-control">
             <%= ff.label :domain, "Domain (#{t('optional')})", class: 'label' %>
             <%= ff.text_field :domain, value: value['domain'], class: 'base-input', aria: { describedby: 'smtp_domain_hint' } %>
-            <p id="smtp_domain_hint" class="se-hint"><%= t('stevensed.settings.smtp_domain_hint') %></p>
+            <p id="smtp_domain_hint" class="se-hint"><%= t('stevensed.settings.smtp_domain_hint') %><span class="se-tech"><%= t('stevensed.settings.tech_label') %> <%= t('stevensed.settings.smtp_domain_tech') %></span></p>
           </div>
           <div class="form-control">
             <%= ff.label :authentication, 'Authentication', class: 'label' %>

@@ -4,8 +4,12 @@
   <p class="text-base-content/80"><%= t(@submitters.blank? ? 'stevensed.my_agreements_intro' : 'stevensed.my_agreements_intro_list', email: current_user.email) %></p>
   <% if @submitters.blank? %>
     <div class="se-agreements__empty">
-      <p><strong><%= t('stevensed.no_agreements') %></strong></p>
-      <p><%= t('stevensed.no_agreements_next') %></p>
+      <span class="se-agreements__empty-icon" aria-hidden="true"><%= svg_icon('file_text', class: 'w-6 h-6') %></span>
+      <div>
+        <p><strong><%= t('stevensed.no_agreements') %></strong></p>
+        <p><%= t('stevensed.no_agreements_next') %></p>
+        <p><%= t('stevensed.questions_contact_html', email: Stevensed::CONTACT_EMAIL) %></p>
+      </div>
     </div>
   <% else %>
     <div class="space-y-3">
@@ -22,5 +26,4 @@
       <% end %>
     </div>
   <% end %>
-  <p><%= t('stevensed.questions_contact_html', email: Stevensed::CONTACT_EMAIL) %></p>
 </div>

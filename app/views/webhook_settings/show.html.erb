@@ -33,7 +33,7 @@
       <%= form_for @webhook_url, url: @webhook_url.persisted? ? settings_webhook_path(@webhook_url) : settings_webhooks_path, html: { autocomplete: 'off', class: 'space-y-4' } do |f| %>
         <div class="form-control">
           <%= f.url_field :url, class: 'base-input w-full', placeholder: 'https://example.com/hook', required: true, aria: { describedby: 'webhook_url_hint' } %>
-          <p id="webhook_url_hint" class="se-hint"><%= t('stevensed.settings.webhook_url_hint') %></p>
+          <p id="webhook_url_hint" class="se-hint"><%= t('stevensed.settings.webhook_url_hint') %><span class="se-tech"><%= t('stevensed.settings.tech_label') %> <%= t('stevensed.settings.webhook_url_tech') %></span></p>
         </div>
         <% unless @webhook_url.persisted? %>
           <fieldset class="pt-2">
@@ -56,7 +56,7 @@
         <%= form_for @webhook_url, url: webhook_preference_path(@webhook_url), method: :put, html: { autocomplete: 'off', class: 'mt-8' } do |f| %>
           <fieldset>
             <legend class="se-events__legend"><%= t('stevensed.settings.webhook_events') %></legend>
-            <p class="se-hint se-autosave-note"><%= t('stevensed.settings.webhook_events_saved_hint') %></p>
+            <p class="se-hint se-autosave-note"><%= t('stevensed.settings.saves_immediately') %></p>
             <div class="se-events">
               <% WebhookUrl::EVENTS.each do |event| %>
                 <%= f.fields_for :events do |ff| %>

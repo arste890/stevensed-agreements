@@ -1,10 +1,10 @@
-<% content_for(:native_title, 'MCP') if turbo_native_app? %>
+<% content_for(:native_title, t('stevensed.settings.nav_mcp')) if turbo_native_app? %>
 <div class="flex-wrap space-y-4 md:flex md:flex-nowrap md:space-y-0 md:space-x-10">
   <%= render 'shared/settings_nav' %>
   <div class="md:flex-grow">
     <div class="flex flex-row items-center justify-between gap-2 md:items-end mb-4 min-h-12">
       <h1 class="text-3xl md:text-4xl font-bold truncate min-w-0">
-        <%= t('mcp_server') %>
+        <%= t('stevensed.settings.nav_mcp') %>
       </h1>
       <%= link_to new_settings_mcp_path, class: 'shrink-0 btn btn-primary btn-md gap-2', aria: { label: t('new_token') }, data: { turbo_frame: :modal, native_modal: :medium } do %>
         <%= svg_icon('plus', class: 'w-6 h-6') %>

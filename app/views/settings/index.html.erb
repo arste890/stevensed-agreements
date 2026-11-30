@@ -1,10 +1,12 @@
 <% content_for(:native_title, t('settings')) if turbo_native_app? %>
 <% unless turbo_native_app? %>
-  <div class="mb-2 w-full">
-    <a href="<%= root_path %>" class="flex items-center space-x-0.5 font-medium">
+  <%# StevensED: the same back link and heading as the settings sidebar. %>
+  <div class="se-settings-head se-settings-head--page">
+    <a href="<%= root_path %>" class="se-settings-back">
       <%= svg_icon('arrow_left', class: 'w-4 h-4 stroke-2') %>
-      <span><%= t('back') %></span>
+      <span><%= t('stevensed.settings.back_to_dashboard') %></span>
     </a>
+    <h1 class="se-settings-title"><%= t('settings') %></h1>
   </div>
 <% end %>
 <%= render 'shared/settings_nav', expanded: true %>

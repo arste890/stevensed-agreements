@@ -4,7 +4,7 @@
     <%# StevensED: plain label; the example is helper text, so the empty field never looks saved. %>
     <%= f.label :value, t('stevensed.settings.bcc_label'), class: 'label', for: 'bcc_emails' %>
     <%= tag.input type: 'email', multiple: true, name: 'account_config[value]', id: 'bcc_emails', autocomplete: 'off', class: 'base-input', value: f.object.value, aria: { describedby: 'bcc_emails_hint' } %>
-    <p id="bcc_emails_hint" class="se-hint"><%= t('stevensed.settings.bcc_hint') %></p>
+    <p id="bcc_emails_hint" class="se-hint"><%= t('stevensed.settings.bcc_hint') %><span class="se-tech"><%= t('stevensed.settings.tech_label') %> <%= t('stevensed.settings.bcc_tech') %></span></p>
   </div>
   <div class="form-control pt-2">
     <%= f.button button_title(title: t('save'), disabled_with: t('saving')), class: 'base-button' %>

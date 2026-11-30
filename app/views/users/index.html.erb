@@ -50,7 +50,7 @@
           <div class="flex-1 min-w-0">
             <div class="flex items-center gap-2">
               <span class="font-semibold truncate"><%= user.full_name.presence || user.email %></span>
-              <span class="se-status se-status--role se-role--<%= user.role %> shrink-0"><%= t(user.role) %></span>
+              <span class="se-status se-status--role shrink-0"><%= t(user.role) %></span>
             </div>
             <% if user.try(:pending_reconfirmation?) %>
               <div class="se-users-meta truncate"><%= user.unconfirmed_email %> (<%= t('unconfirmed') %>)</div>
@@ -68,8 +68,9 @@
           </div>
           <% if can_edit || can_remove || can_unarchive %>
             <native-menu class="<%= 'dropdown dropdown-end' unless turbo_native_app? %>">
-              <label tabindex="0" aria-label="<%= t('more') %>" class="btn btn-ghost btn-circle btn-sm">
-                <%= svg_icon('dots_vertical', class: 'w-5 h-5') %>
+              <label tabindex="0" aria-label="<%= t('stevensed.settings.manage') %>: <%= user.full_name.presence || user.email %>" class="se-users-manage">
+                <span aria-hidden="true"><%= t('stevensed.settings.manage') %></span>
+                <%= svg_icon('dots_vertical', class: 'w-4 h-4') %>
               </label>
               <ul tabindex="0" class="<%= turbo_native_app? ? 'hidden' : 'z-10 dropdown-content p-2 mt-2 shadow menu bg-base-100 rounded-box' %>" style="min-width: 160px;">
                 <% if can_edit %>
@@ -148,7 +149,7 @@
                   <% end %>
                 </td>
                 <td>
-                  <span class="se-status se-status--role se-role--<%= user.role %>"><%= t(user.role) %></span>
+                  <span class="se-status se-status--role"><%= t(user.role) %></span>
                 </td>
                 <td>
                   <% if user.current_sign_in_at %>

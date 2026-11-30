@@ -1,31 +1,28 @@
 <% expanded = local_assigns[:expanded] %>
 <% nav_link_data = turbo_native_app? && !expanded ? { turbo_action: 'replace' } : {} %>
 <div class="se-settings-nav <%= expanded ? 'block -mx-3 md:mx-0' : 'w-full md:w-52 flex-none' %> <%= 'md:sticky md:top-0 md:self-start' if turbo_native_app? && !expanded %>">
+  <%# StevensED: one header at every width: a back link in one style (to the settings list on phones, to the dashboard
+      beside the full list on wider screens), then the Settings heading beside the list. %>
   <% unless expanded || turbo_native_app? %>
     <div class="md:hidden w-full">
-      <a href="<%= local_assigns[:back_path] || settings_path %>" class="flex items-center space-x-0.5 font-medium">
+      <a href="<%= local_assigns[:back_path] || settings_path %>" class="se-settings-back">
         <%= svg_icon('arrow_left', class: 'w-4 h-4 stroke-2') %>
-        <span><%= local_assigns[:back_title] || t('settings') %></span>
+        <span><%= local_assigns[:back_title] || t('stevensed.settings.all_settings') %></span>
       </a>
     </div>
   <% end %>
   <div id="account_settings_menu" class="<%= 'hidden md:block' unless expanded %>">
+    <% unless expanded || turbo_native_app? %>
+      <div class="se-settings-head">
+        <a href="<%= root_path %>" class="se-settings-back">
+          <%= svg_icon('arrow_left', class: 'w-4 h-4 stroke-2') %>
+          <span><%= t('stevensed.settings.back_to_dashboard') %></span>
+        </a>
+        <h2 class="se-settings-title"><%= t('settings') %></h2>
+      </div>
+    <% end %>
     <menu-active>
       <ul class="menu px-0" style="<%= '--n: var(--b3); --nc: var(--bc);' if expanded %>">
-        <% unless expanded || turbo_native_app? %>
-          <li class="menu-title py-0 !bg-transparent mb-3 -mt-5">
-            <a href="<%= root_path %>" class="!bg-transparent !text-neutral font-medium flex items-center space-x-0.5">
-              <%= svg_icon('arrow_left', class: 'w-4 h-4 stroke-2') %>
-              <span><%= t('back') %></span>
-            </a>
-          </li>
-        <% end %>
-        <% unless turbo_native_app? %>
-          <li class="menu-title py-0 !bg-transparent">
-            <span class="!bg-transparent"><%= t('settings') %></span>
-          </li>
-          <li></li>
-        <% end %>
         <li>
           <%= link_to t('profile'), settings_profile_index_path, class: 'text-base hover:bg-base-300', data: nav_link_data %>
         </li>
@@ -45,7 +42,7 @@
           <% end %>
           <% if can?(:read, EncryptedConfig.new(key: 'submitter_invitation_sms', account: current_account)) && true_user == current_user && (!turbo_native_app? || can?(:manage, :sms_verification)) %>
             <li>
-              <%= link_to 'SMS', settings_sms_path, class: 'text-base hover:bg-base-300', data: nav_link_data %>
+              <%= link_to t('stevensed.settings.nav_sms'), settings_sms_path, class: 'text-base hover:bg-base-300', data: nav_link_data %>
             </li>
           <% end %>
         <% end %>
@@ -73,26 +70,6 @@
           </li>
         <% end %>
         <%= render 'shared/settings_nav_extra', nav_link_data: %>
-        <% if Docuseal.demo? || !Docuseal.multitenant? %>
-          <% if can?(:read, AccessToken) %>
-            <li>
-              <%= link_to 'API', settings_api_index_path, class: 'text-base hover:bg-base-300', data: nav_link_data %>
-            </li>
-          <% end %>
-        <% end %>
-        <% if !Docuseal.multitenant? && can?(:manage, AccountConfig) %>
-          <li>
-            <%# StevensED: embedding instructions %>
-            <%= link_to t('embedding'), settings_embedding_index_path, class: 'text-base hover:bg-base-300', data: nav_link_data %>
-          </li>
-        <% end %>
-        <% if Docuseal.demo? || !Docuseal.multitenant? || (current_user != true_user && !current_account.testing?) %>
-          <% if can?(:read, WebhookUrl) %>
-            <li>
-              <%= link_to 'Webhooks', settings_webhooks_path, class: 'text-base hover:bg-base-300', data: nav_link_data %>
-            </li>
-          <% end %>
-        <% end %>
         <% if Stevensed::SHOW_UPSTREAM_LINKS && !Docuseal.demo? && !turbo_native_app? && can?(:manage, EncryptedConfig) && (current_user != true_user || !current_account.linked_account_account) %>
           <li>
             <%= content_for(:pro_link) || link_to(Docuseal.multitenant? ? console_redirect_index_path(redir: "#{Docuseal::CONSOLE_URL}/plans") : "#{Docuseal::CLOUD_URL}/sign_up?#{{ redir: "#{Docuseal::CONSOLE_URL}/on_premises" }.to_query}", class: 'text-base hover:bg-base-300', data: { turbo: false }) do %>
@@ -126,15 +103,27 @@
           <% end %>
           <% if (!Docuseal.multitenant? || can?(:manage, :saml_sso)) && can?(:read, EncryptedConfig.new(key: 'saml_configs', account: current_account)) && true_user == current_user && (!turbo_native_app? || can?(:manage, :saml_sso)) %>
             <li>
-              <%= link_to 'SSO', settings_sso_index_path, class: 'text-base hover:bg-base-300', data: nav_link_data %>
-            </li>
-          <% end %>
-          <% if !Docuseal.multitenant? && can?(:read, McpToken) && can?(:manage, :mcp) %>
-            <li>
-              <%= link_to 'MCP', settings_mcp_index_path, class: 'text-base hover:bg-base-300', data: nav_link_data %>
+              <%= link_to t('stevensed.settings.nav_sso'), settings_sso_index_path, class: 'text-base hover:bg-base-300', data: nav_link_data %>
             </li>
           <% end %>
           <%= render 'shared/settings_nav_extra2', nav_link_data: %>
+        <% end %>
+        <% admin_block = !Docuseal.demo? && can?(:manage, EncryptedConfig) && (current_user == true_user || current_account.testing?) %>
+        <% developer_links = [] %>
+        <% developer_links << [t('stevensed.settings.nav_api'), settings_api_index_path] if (Docuseal.demo? || !Docuseal.multitenant?) && can?(:read, AccessToken) %>
+        <% developer_links << ['Webhooks', settings_webhooks_path] if (Docuseal.demo? || !Docuseal.multitenant? || (current_user != true_user && !current_account.testing?)) && can?(:read, WebhookUrl) %>
+        <% developer_links << [t('embedding'), settings_embedding_index_path] if !Docuseal.multitenant? && can?(:manage, AccountConfig) %>
+        <% developer_links << [t('stevensed.settings.nav_mcp'), settings_mcp_index_path] if admin_block && !Docuseal.multitenant? && can?(:read, McpToken) && can?(:manage, :mcp) %>
+        <%# StevensED: the pages for developers (API keys, webhooks, embedding, AI assistant access) under one group heading. %>
+        <% if developer_links.any? %>
+          <li class="menu-title se-settings-group"><span><%= t('stevensed.settings.nav_developers') %></span></li>
+          <% developer_links.each do |label, path| %>
+            <li>
+              <%= link_to label, path, class: 'text-base hover:bg-base-300', data: nav_link_data %>
+            </li>
+          <% end %>
+        <% end %>
+        <% if admin_block %>
           <% if (can?(:manage, EncryptedConfig) && current_user == true_user) || (current_user != true_user && current_account.testing?) %>
             <%= form_for '', url: testing_account_path, method: current_account.testing? ? :delete : :post, html: { class: 'w-full' } do |f| %>
               <li>

@@ -23,7 +23,8 @@
   .se-settings-nav + div .label > .flex.items-center:has(> .se-help) > .se-help { margin-left: 0.25rem; vertical-align: top; }
 
   /* Help (i): a focusable control on every width. On phones the tip spans the row so it never leaves the screen. */
-  .se-help { display: inline-flex; align-items: center; justify-content: center; width: 1.5rem; height: 1.5rem; border-radius: 999px; color: var(--sd-muted, #59697a); cursor: pointer; flex: none; }
+  .se-help { display: inline-flex; align-items: center; justify-content: center; width: 1.5rem; height: 1.5rem; border-radius: 999px; color: var(--sd-muted, #4f5d70); cursor: pointer; flex: none; }
+  .se-help svg { width: 1.125rem; height: 1.125rem; stroke-width: 2; }
   .se-help:hover, .se-help:focus-visible { color: var(--sd-head, #2f3e68); }
   .se-help:focus-visible { outline: 2px solid var(--sd-focus, #2f3e68); outline-offset: 1px; }
   .se-help::before { text-align: left; max-width: 20rem; font-size: 0.8125rem; line-height: 1.45; font-weight: 400; }
@@ -65,7 +66,14 @@
   .se-icon-navy { color: var(--sd-head, #2f3e68); stroke: currentColor; }
 
   /* Logo: preview in a bordered frame; the file control is a secondary button with the chosen file name beside it. */
-  .se-logo-frame { display: inline-flex; align-items: center; justify-content: center; height: 5rem; min-width: 7rem; max-width: 16rem; padding: 0.5rem 0.75rem; background: #fff; border: 1px solid var(--sd-rule, #d8d0c1); border-radius: 0.5rem; }
+  /* The uploaded file is shown as it is, on a light checkerboard (so transparency shows) inside a framed mount: parchment
+     in dark so the tile is not a bright white block. */
+  .se-logo-frame { --se-check-a: var(--sd-text, #ffffff); --se-check-b: color-mix(in srgb, var(--se-check-a) 86%, #8a7f6a);
+    display: inline-flex; align-items: center; justify-content: center; height: 6.25rem; min-width: 9rem; max-width: 17rem; padding: 0.875rem 1.125rem;
+    background-color: var(--se-check-a);
+    background-image: conic-gradient(var(--se-check-b) 25%, transparent 0 50%, var(--se-check-b) 0 75%, transparent 0);
+    background-size: 1rem 1rem; border: 1px solid var(--sd-edge, #bfb6a5); border-radius: 0.5rem;
+    box-shadow: 0 0 0 4px var(--sd-raised, #efebe3); margin: 4px; }
   .se-logo-frame img { max-height: 100%; width: auto; max-width: 100%; object-fit: contain; }
   .se-file-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem; }
   .se-file-pick__input { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
@@ -79,11 +87,11 @@
 
   /* Profile: signature and initials side by side, each with its preview or an empty frame. */
   .se-sigs { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1rem; margin-top: 1rem; }
-  .se-sig { display: flex; flex-direction: column; gap: 0.75rem; }
-  .se-sig__label { font-size: 0.9375rem; font-weight: 600; color: var(--sd-head, #1f2948); }
+  .se-sig { display: flex; flex-direction: column; gap: 0; }
+  .se-sig__actions { margin-top: 0.75rem; }
   .se-sig__frame { display: flex; align-items: center; justify-content: center; height: 6.5rem; padding: 0.5rem; background: #fff; border: 1px solid var(--sd-rule, #d8d0c1); border-radius: 0.5rem; }
   .se-sig__frame img { max-height: 100%; max-width: 100%; object-fit: contain; }
-  .se-sig__frame--empty { height: 4.5rem; background: transparent; border-style: dashed; color: var(--sd-muted, #4f5d70); font-size: 0.875rem; }
+  .se-sig__frame--empty { height: 4.5rem; background: transparent; border-style: dashed; border-color: var(--sd-edge, #8f8676); color: var(--sd-muted, #4f5d70); font-size: 0.875rem; }
   .se-sig__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
   .se-sig__actions form { display: contents; }
 
@@ -107,7 +115,7 @@
   .se-choice__hint { display: block; margin-top: 0.125rem; font-size: 0.875rem; line-height: 1.45; color: var(--sd-muted, #4f5d70); }
 
   /* Webhooks: each event name stays on one line, with a plain description under it. */
-  .se-events__legend { margin-bottom: 0.75rem; font-weight: 600; color: var(--sd-head, #1f2948); }
+
   .se-events { display: grid; grid-template-columns: 1fr; gap: 0.875rem 1.5rem; }
   @media (min-width: 640px) { .se-events { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .se-events label { display: flex; align-items: flex-start; gap: 0.625rem; cursor: pointer; }
@@ -185,21 +193,68 @@
   .se-appearance .se-appearance__icon { flex: none; color: var(--sd-head, #2f3e68); }
 
   /* Logo: the current logo and the new choice are labelled; Upload sits beside Choose image. */
-  .se-logo-label { display: block; margin-bottom: 0.5rem; font-size: 0.9375rem; font-weight: 600; color: var(--sd-head, #1f2948); }
   .se-logo-new { margin-top: 1.25rem; }
   .se-logo-new .se-file-pick__name { flex: 0 1 auto; }
   /* Disabled (Upload before a file is chosen): a flat quiet fill, plainly not the primary action, in both themes. */
-  .se-settings-nav + div .base-button:disabled { background: var(--sd-hover, #e9e3d8) !important; border-color: var(--sd-rule, #d8d0c1) !important; color: var(--sd-muted, #4f5d70) !important; opacity: 1; cursor: not-allowed; }
+  .se-settings-nav + div .base-button:disabled { background: transparent !important; border: 1px solid var(--sd-rule, #bfb6a5) !important; color: var(--sd-disabled-text, #5f6b7d) !important; box-shadow: none !important; opacity: 1; cursor: not-allowed; }
 
   /* Webhooks: the URL label with Security and Delete on one line; no card, like the other settings forms. */
   .se-webhook__head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0.5rem 1rem; }
-  .se-webhook .se-events__legend { margin-bottom: 0.5rem; }
-  .se-webhook__head + form > div:first-of-type { margin-top: 0; }
+  .se-webhook__head + form, .se-webhook__head + form > div:first-of-type { margin-top: 0 !important; }
   .se-webhook + .se-payload-wrap { margin-top: 2rem; }
   .se-webhook .se-autosave-note { margin-bottom: 0.75rem; }
 
-  /* Users: one quiet tint per role. */
-  .se-status--role.se-role--admin { background: var(--sd-info-bg, #e8ecf5); color: var(--sd-info, #2f3e68); }
-  .se-status--role.se-role--editor { background: var(--sd-note-bg, #f4ecd6); color: var(--sd-note, #5a4612); }
-  .se-status--role.se-role--viewer { background: transparent; color: var(--sd-muted, #4f5d70); box-shadow: inset 0 0 0 1px var(--sd-rule, #cfc6b5); }
+  /* Sidebar header, one style at every width: a back link naming where it goes, then the Settings heading. */
+  .se-settings-back { display: inline-flex; align-items: center; gap: 0.375rem; min-height: 2.75rem; font-size: 0.9375rem; font-weight: 500; color: var(--sd-link, #2f3e68); text-decoration: none; }
+  .se-settings-back:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+  .se-settings-back:focus-visible { outline: 2px solid var(--sd-focus, #2f3e68); outline-offset: 2px; border-radius: 0.25rem; }
+  .se-settings-head { margin: -0.75rem 0 0.5rem; padding: 0 1rem 0.75rem; border-bottom: 1px solid var(--sd-rule, #d8d0c1); }
+  .se-settings-head--page { margin: 0 0 0.5rem; padding: 0 0 0.75rem; }
+  .se-settings-head--page .se-settings-title { font-size: 1.875rem; }
+  .se-settings-title { margin: 0.125rem 0 0; font-size: 1.25rem; line-height: 1.3; font-weight: 700; color: var(--sd-head, #1f2948); }
+  /* Group heading in the list (Developers): smaller and muted, so it reads as a heading and not a link. */
+  .se-settings-nav .menu .se-settings-group { margin-top: 0.5rem; padding: 0.875rem 1rem 0.25rem; border-top: 1px solid var(--sd-rule, #d8d0c1); }
+  .se-settings-nav .menu .se-settings-group > span { padding: 0; font-size: 0.8125rem; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--sd-muted, #4f5d70); background: transparent !important; }
+
+  /* Field labels: one weight and size, as the form labels (the logo, signature, initials and webhook event groups). */
+  .se-sig__label, .se-logo-label, .se-events__legend { display: block; padding: 0.5rem 0; margin: 0; font-size: 1rem; line-height: 1.5rem; font-weight: 400; color: var(--sd-text, #1f2947); }
+  .se-events__legend + .se-events, .se-events__legend + .se-autosave-note { margin-top: 0.25rem; }
+  .se-autosave-note + .se-events { margin-top: 0.75rem; }
+
+  /* Technical terms follow the plain explanation as a quieter second line, the same on every page. */
+  .se-tech { display: block; margin-top: 0.125rem; font-size: 0.8125rem; line-height: 1.45; color: var(--sd-muted, #566273); }
+
+  /* Users: the table uses the full content width, with the actions on the right edge. */
+  main > div > div:has(> #account_settings_menu) + div:has(.se-users-table) { max-width: none; }
+  .se-users-manage { display: inline-flex; align-items: center; gap: 0.25rem; height: 2.25rem; padding-inline: 0.75rem 0.5rem; border: 1px solid var(--sd-control, #2f3e68); border-radius: 999px; color: var(--sd-link, #2f3e68); font-size: 0.875rem; font-weight: 600; cursor: pointer; }
+  .se-users-manage:focus-visible { outline: 2px solid var(--sd-focus, #2f3e68); outline-offset: 2px; }
+
+  /* Quiet status (two-step sign-in Off): a visible edge so the pill reads on cream. */
+  .se-status--quiet { box-shadow: inset 0 0 0 1px var(--sd-edge, #9a907d); }
+
+  /* Appearance: the chosen option is filled (tint, heavier edge and a check), in both themes. */
+  .se-settings-nav + div .se-appearance .se-appearance__option:has(:checked) {
+    background: var(--sd-selected, var(--sd-info-bg, #e3e8f3)); border-color: var(--sd-primary, #2f3e68);
+    box-shadow: inset 0 0 0 1px var(--sd-primary, #2f3e68); color: var(--sd-on-selected, var(--sd-head, #1f2948));
+  }
+  .se-settings-nav + div .se-appearance .se-appearance__option:has(:checked)::after {
+    content: ""; width: 1rem; height: 1rem; margin-left: 0.125rem; background: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat;
+            mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+
+  /* E-signature on phones: the section heading on its own line, the full Upload certificate button under it. */
+  @media (max-width: 767px) {
+    .se-settings-nav + div .se-section-head:has(> h2 + .white-button) { flex-wrap: wrap; row-gap: 0.75rem; }
+    .se-settings-nav + div .se-section-head > h2 + .white-button { flex-basis: auto; }
+    .se-settings-nav + div .se-section-head > h2:has(+ .white-button) { flex-basis: 100%; }
+  }
+  /* Drop zone hint: "Tap" on touch screens, "Click ... or drag" with a mouse. */
+  .se-on-touch { display: none; }
+  @media (hover: none) and (pointer: coarse) { .se-on-touch { display: inline; } .se-on-pointer { display: none; } }
+
+  /* My agreements: the empty state carries an icon and the contact line. */
+  .se-agreements__empty { display: flex; align-items: flex-start; gap: 1rem; }
+  .se-agreements__empty-icon { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; border-radius: 999px; background: var(--sd-info-bg, #e8ecf5); color: var(--sd-info, #2f3e68); }
+  .se-agreements__empty a { color: var(--sd-link, #2f3e68); }
 </style>

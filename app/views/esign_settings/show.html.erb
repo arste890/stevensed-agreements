@@ -41,8 +41,7 @@
         <% if can?(:create, @encrypted_config) %>
           <%= link_to new_settings_esign_path, class: 'white-button', aria: { label: t('upload_certificate') }, data: { turbo_frame: 'modal' } do %>
             <%= svg_icon('plus', class: 'w-5 h-5') %>
-            <span class="md:hidden"><%= t('stevensed.settings.upload_short') %></span>
-            <span class="hidden md:inline"><%= t('stevensed.esign.upload_cert') %></span>
+            <span><%= t('stevensed.esign.upload_cert') %></span>
           <% end %>
         <% end %>
       </div>
@@ -111,7 +110,7 @@
           <div class="form-control">
             <%= f.label :value, t('stevensed.esign.timestamp_url'), class: 'label' %>
             <%= f.url_field :value, autocomplete: 'off', class: 'base-input', aria: { describedby: 'timestamp_url_hint' } %>
-            <p id="timestamp_url_hint" class="se-hint"><%= t('stevensed.esign.timestamp_hint') %></p>
+            <p id="timestamp_url_hint" class="se-hint"><%= t('stevensed.esign.timestamp_hint') %><span class="se-tech"><%= t('stevensed.settings.tech_label') %> <%= t('stevensed.esign.timestamp_tech') %></span></p>
           </div>
           <div class="form-control">
             <%= f.button button_title(title: t('save'), disabled_with: t('updating')), class: 'base-button' %>
@@ -147,8 +146,8 @@
                   <%= t('stevensed.esign.verify_action') %>
                 </div>
                 <div class="text-sm text-base-content/80">
-                  <span class="md:hidden"><%= t('click_to_upload') %></span>
-                  <span class="hidden md:inline"><%= t('stevensed.settings.verify_drop_html') %></span>
+                  <span class="se-on-touch"><%= t('stevensed.settings.verify_drop_touch') %></span>
+                  <span class="se-on-pointer"><%= t('stevensed.settings.verify_drop_html') %></span>
                 </div>
               </div>
               <input id="file" name="files[]" class="hidden" data-action="change:file-dropzone#onSelectFiles" data-target="file-dropzone.input" type="file" accept="application/pdf" multiple>

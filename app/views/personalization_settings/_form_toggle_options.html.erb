@@ -2,13 +2,11 @@
 <% if can?(:manage, account_config) %>
   <%# StevensED: part of the Signing form section above (no heading of its own), with the auto-save note. %>
   <div class="px-1 mt-6 se-toggle-group">
+    <p class="se-hint se-autosave-note pt-3"><%= t('stevensed.settings.saves_immediately') %></p>
     <%= form_for account_config, url: account_configs_path, method: :post do |f| %>
       <%= f.hidden_field :key %>
       <div class="flex items-center justify-between gap-4 py-2.5">
-        <label for="form_with_confetti">
-          <span class="block"><%= t('show_confetti_on_successful_completion') %></span>
-          <span class="se-hint block"><%= t('stevensed.settings.toggle_saves_immediately') %></span>
-        </label>
+        <label for="form_with_confetti"><%= t('show_confetti_on_successful_completion') %></label>
         <submit-form data-on="change" class="flex">
           <%= f.check_box :value, { class: 'toggle', checked: account_config.value == true, id: 'form_with_confetti' }, '1', '0' %>
         </submit-form>
