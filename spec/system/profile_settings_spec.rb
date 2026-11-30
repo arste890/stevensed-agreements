@@ -51,7 +51,7 @@ RSpec.describe 'Profile Settings' do
       fill_in 'Confirm new password', with: 'newpassword'
       fill_in 'Current password', with: 'password'
 
-      all(:button, 'Save')[2].click
+      all(:button, 'Save')[1].click
 
       expect(page).to have_content('Password has been changed')
     end
@@ -61,7 +61,7 @@ RSpec.describe 'Profile Settings' do
       fill_in 'Confirm new password', with: 'newpassword1'
       fill_in 'Current password', with: 'password'
 
-      all(:button, 'Save')[2].click
+      all(:button, 'Save')[1].click
 
       expect(page).to have_content("Password confirmation doesn't match Password")
     end
@@ -71,7 +71,7 @@ RSpec.describe 'Profile Settings' do
       fill_in 'Confirm new password', with: 'newpassword'
       fill_in 'Current password', with: 'wrongpassword'
 
-      all(:button, 'Save')[2].click
+      all(:button, 'Save')[1].click
 
       expect(page).to have_content('Current password is invalid')
     end

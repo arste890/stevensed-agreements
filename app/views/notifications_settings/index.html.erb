@@ -11,11 +11,12 @@
         <%= form_for user_config, url: user_configs_path, method: :post do |f| %>
           <%= f.hidden_field :key %>
           <div class="flex items-center justify-between gap-4 py-2.5">
-            <span>
-              <%= t('receive_notification_emails_on_completed_submission') %>
-            </span>
+            <label for="receive_completed_email">
+              <span class="block"><%= t('receive_notification_emails_on_completed_submission') %></span>
+              <span class="se-hint block"><%= t('stevensed.settings.toggle_saves_immediately') %></span>
+            </label>
             <submit-form data-on="change" class="flex">
-              <%= f.check_box :value, class: 'toggle', checked: user_config.value != false %>
+              <%= f.check_box :value, class: 'toggle', checked: user_config.value != false, id: 'receive_completed_email' %>
             </submit-form>
           </div>
         <% end %>

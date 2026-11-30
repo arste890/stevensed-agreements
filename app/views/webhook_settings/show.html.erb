@@ -13,64 +13,65 @@
         <% end %>
       </div>
     </div>
-    <div class="card bg-base-200">
-      <div class="card-body p-6">
-        <div class="flex flex-col gap-2 md:flex-row md:justify-between md:items-end md:relative">
-          <%= label_tag :webhook_url_url, 'Webhook URL', class: 'label' %>
-          <% if @webhook_url.persisted? %>
-            <div class="flex items-center space-x-2 md:absolute md:right-0">
-              <%= link_to webhook_secret_path(@webhook_url), class: 'se-btn-sm gap-1.5', aria: { label: t('webhook_security') }, data: { turbo_frame: 'modal' } do %>
-                <%= svg_icon('lock', class: 'w-4 h-4') %>
-                <span><%= t('security') %></span>
-              <% end %>
-              <div class="tooltip tooltip-left md:tooltip-top tooltip-no-touch" data-tip="<%= t('delete_webhook') %>">
-                <%= button_to settings_webhook_path(@webhook_url), class: 'se-btn-sm se-btn-sm--danger', method: :delete, data: { turbo_confirm: t('are_you_sure_') } do %>
-                  <span><%= t('delete') %></span>
-                <% end %>
-              </div>
-            </div>
-          <% end %>
-        </div>
-        <%= form_for @webhook_url, url: @webhook_url.persisted? ? settings_webhook_path(@webhook_url) : settings_webhooks_path, html: { autocomplete: 'off' } do |f| %>
-          <p id="webhook_url_hint" class="se-hint mb-2 -mt-1"><%= t('stevensed.settings.webhook_url_hint') %></p>
-          <div class="flex flex-row flex-wrap gap-2 md:flex-nowrap">
-            <%= f.url_field :url, class: 'base-input w-full', placeholder: 'https://example.com/hook', required: true, aria: { describedby: 'webhook_url_hint' } %>
-            <%= f.button button_title(title: t('save'), disabled_with: t('saving')), class: 'base-button w-full md:w-32 flex-none' %>
-          </div>
-          <% unless @webhook_url.persisted? %>
-            <fieldset class="mt-6">
-              <legend class="se-events__legend"><%= t('stevensed.settings.webhook_events') %></legend>
-              <div class="se-events">
-                <%= f.collection_check_boxes(:events, WebhookUrl::EVENTS, :to_s, :to_s, include_hidden: false) do |b| %>
-                  <label>
-                    <%= b.check_box class: 'base-checkbox', checked: @webhook_url.events.include?(b.value) %>
-                    <span><span class="se-events__name"><%= b.value %></span><span class="se-events__desc"><%= t(b.value.tr('.', '_'), scope: 'stevensed.settings.webhook_events_descriptions') %></span></span>
-                  </label>
-                <% end %>
-              </div>
-            </fieldset>
-          <% end %>
-        <% end %>
+    <%# StevensED: laid out like the other settings forms (label, field, helper below, Save at the end of its form), no
+        card. A saved webhook's events save as they are ticked, so its URL form ends with Save under the field. %>
+    <div class="se-webhook">
+      <div class="se-webhook__head">
+        <%= label_tag :webhook_url_url, 'Webhook URL', class: 'label' %>
         <% if @webhook_url.persisted? %>
-          <%= form_for @webhook_url, url: webhook_preference_path(@webhook_url), method: :put, html: { autocomplete: 'off', class: 'mt-6' } do |f| %>
-            <fieldset>
-              <legend class="se-events__legend"><%= t('stevensed.settings.webhook_events') %></legend>
-              <div class="se-events">
-                <% WebhookUrl::EVENTS.each do |event| %>
-                  <%= f.fields_for :events do |ff| %>
-                    <label>
-                      <submit-form data-on="change" class="flex">
-                        <%= ff.check_box event, class: 'base-checkbox', checked: @webhook_url.events.include?(event) %>
-                      </submit-form>
-                      <span><span class="se-events__name"><%= event %></span><span class="se-events__desc"><%= t(event.tr('.', '_'), scope: 'stevensed.settings.webhook_events_descriptions') %></span></span>
-                    </label>
-                  <% end %>
-                <% end %>
-              </div>
-            </fieldset>
-          <% end %>
+          <div class="flex items-center gap-2">
+            <%= link_to webhook_secret_path(@webhook_url), class: 'se-btn-sm gap-1.5', aria: { label: t('webhook_security') }, data: { turbo_frame: 'modal' } do %>
+              <%= svg_icon('lock', class: 'w-4 h-4') %>
+              <span><%= t('security') %></span>
+            <% end %>
+            <%= button_to settings_webhook_path(@webhook_url), class: 'se-btn-sm se-btn-sm--danger', method: :delete, title: t('delete_webhook'), data: { turbo_confirm: t('are_you_sure_') } do %>
+              <span><%= t('delete') %></span>
+            <% end %>
+          </div>
         <% end %>
       </div>
+      <%= form_for @webhook_url, url: @webhook_url.persisted? ? settings_webhook_path(@webhook_url) : settings_webhooks_path, html: { autocomplete: 'off', class: 'space-y-4' } do |f| %>
+        <div class="form-control">
+          <%= f.url_field :url, class: 'base-input w-full', placeholder: 'https://example.com/hook', required: true, aria: { describedby: 'webhook_url_hint' } %>
+          <p id="webhook_url_hint" class="se-hint"><%= t('stevensed.settings.webhook_url_hint') %></p>
+        </div>
+        <% unless @webhook_url.persisted? %>
+          <fieldset class="pt-2">
+            <legend class="se-events__legend"><%= t('stevensed.settings.webhook_events') %></legend>
+            <div class="se-events">
+              <%= f.collection_check_boxes(:events, WebhookUrl::EVENTS, :to_s, :to_s, include_hidden: false) do |b| %>
+                <label>
+                  <%= b.check_box class: 'base-checkbox', checked: @webhook_url.events.include?(b.value) %>
+                  <span><span class="se-events__desc"><%= t(b.value.tr('.', '_'), scope: 'stevensed.settings.webhook_events_descriptions') %></span><code class="se-events__name"><%= b.value %></code></span>
+                </label>
+              <% end %>
+            </div>
+          </fieldset>
+        <% end %>
+        <div class="form-control pt-2">
+          <%= f.button button_title(title: t('save'), disabled_with: t('saving')), class: 'base-button' %>
+        </div>
+      <% end %>
+      <% if @webhook_url.persisted? %>
+        <%= form_for @webhook_url, url: webhook_preference_path(@webhook_url), method: :put, html: { autocomplete: 'off', class: 'mt-8' } do |f| %>
+          <fieldset>
+            <legend class="se-events__legend"><%= t('stevensed.settings.webhook_events') %></legend>
+            <p class="se-hint se-autosave-note"><%= t('stevensed.settings.webhook_events_saved_hint') %></p>
+            <div class="se-events">
+              <% WebhookUrl::EVENTS.each do |event| %>
+                <%= f.fields_for :events do |ff| %>
+                  <label>
+                    <submit-form data-on="change" class="flex">
+                      <%= ff.check_box event, class: 'base-checkbox', checked: @webhook_url.events.include?(event) %>
+                    </submit-form>
+                    <span><span class="se-events__desc"><%= t(event.tr('.', '_'), scope: 'stevensed.settings.webhook_events_descriptions') %></span><code class="se-events__name"><%= event %></code></span>
+                  </label>
+                <% end %>
+              <% end %>
+            </div>
+          </fieldset>
+        <% end %>
+      <% end %>
     </div>
     <% if @webhook_events.present? || params[:status].present? %>
       <div class="mt-6">

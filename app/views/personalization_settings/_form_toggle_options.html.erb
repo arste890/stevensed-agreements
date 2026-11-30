@@ -1,15 +1,16 @@
 <% account_config = AccountConfig.where(account: current_account, key: AccountConfig::FORM_WITH_CONFETTI_KEY).first_or_initialize(value: false) %>
 <% if can?(:manage, account_config) %>
-  <h3 class="se-subhead"><%= t('stevensed.settings.signing_form_options') %></h3>
-  <div class="px-1">
+  <%# StevensED: part of the Signing form section above (no heading of its own), with the auto-save note. %>
+  <div class="px-1 mt-6 se-toggle-group">
     <%= form_for account_config, url: account_configs_path, method: :post do |f| %>
       <%= f.hidden_field :key %>
       <div class="flex items-center justify-between gap-4 py-2.5">
-        <span>
-          <%= t('show_confetti_on_successful_completion') %>
-        </span>
+        <label for="form_with_confetti">
+          <span class="block"><%= t('show_confetti_on_successful_completion') %></span>
+          <span class="se-hint block"><%= t('stevensed.settings.toggle_saves_immediately') %></span>
+        </label>
         <submit-form data-on="change" class="flex">
-          <%= f.check_box :value, { class: 'toggle', checked: account_config.value == true }, '1', '0' %>
+          <%= f.check_box :value, { class: 'toggle', checked: account_config.value == true, id: 'form_with_confetti' }, '1', '0' %>
         </submit-form>
       </div>
     <% end %>

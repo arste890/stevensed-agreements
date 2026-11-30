@@ -40,17 +40,29 @@
     <%= form_with url: update_appearance_settings_profile_index_path, method: :patch, data: { turbo: false }, class: 'se-appearance' do %>
       <fieldset>
         <legend class="se-appearance__hint"><%= t('stevensed.appearance_hint') %></legend>
-        <div class="se-appearance__options">
-          <% UserConfig::APPEARANCES.each do |option| %>
-            <label class="se-appearance__option">
-              <%= radio_button_tag :appearance, option, appearance == option %>
-              <span class="se-appearance__swatch se-appearance__swatch--<%= option %>" aria-hidden="true"></span>
-              <span><%= t("stevensed.appearance_#{option}") %></span>
-            </label>
-          <% end %>
-        </div>
+        <%# StevensED: the choice applies at once (submit-form); without scripts the Save button below appears. The icons
+            are drawn the same in both themes: half disc, sun, moon. %>
+        <submit-form data-on="change">
+          <div class="se-appearance__options">
+            <% UserConfig::APPEARANCES.each do |option| %>
+              <label class="se-appearance__option">
+                <%= radio_button_tag :appearance, option, appearance == option %>
+                <svg class="se-appearance__icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                  <% if option == 'system' %>
+                    <circle cx="12" cy="12" r="8.25" /><path d="M12 3.75a8.25 8.25 0 0 1 0 16.5z" fill="currentColor" />
+                  <% elsif option == 'light' %>
+                    <circle cx="12" cy="12" r="4" /><path d="M12 2.75v2M12 19.25v2M2.75 12h2M19.25 12h2M5.46 5.46l1.41 1.41M17.13 17.13l1.41 1.41M5.46 18.54l1.41-1.41M17.13 6.87l1.41-1.41" />
+                  <% else %>
+                    <path d="M19.5 14.6A8 8 0 0 1 9.4 4.5a8 8 0 1 0 10.1 10.1z" />
+                  <% end %>
+                </svg>
+                <span><%= t("stevensed.appearance_#{option}") %></span>
+              </label>
+            <% end %>
+          </div>
+        </submit-form>
       </fieldset>
-      <button type="submit" class="base-button mt-4"><%= t('save') %></button>
+      <noscript><button type="submit" class="base-button mt-4"><%= t('save') %></button></noscript>
     <% end %>
     <h2 class="text-2xl font-bold mt-8 mb-2"><%= t('stevensed.settings.signature_and_initials') %></h2>
     <p class="se-hint"><%= t('stevensed.settings.signature_and_initials_hint') %></p>
@@ -80,25 +92,26 @@
         <%= t('change_password') %>
       </h2>
       <%= form_for current_user, url: update_password_settings_profile_index_path, method: :patch, html: { autocomplete: 'off' } do |f| %>
+        <%# StevensED: current password first, then the new one twice. %>
         <div class="form-control">
-          <%= f.label :password, t('new_password'), class: 'label' %>
-          <%= f.password_field :password, autocomplete: 'new-password', class: 'base-input w-full', required: true %>
+          <%= f.label :current_password, t('current_password'), class: 'label' %>
+          <%= f.password_field :current_password, autocomplete: 'current-password', class: 'base-input' %>
+          <% if Docuseal.multitenant? || Accounts.can_send_emails?(current_account) %>
+            <span class="label-text-alt mt-1">
+              <%= t('dont_remember_your_current_password_click_here_to_reset_it_html') %>
+            </span>
+          <% end %>
         </div>
         <div class="space-y-4 mt-4">
+          <div class="form-control">
+            <%= f.label :password, t('new_password'), class: 'label' %>
+            <%= f.password_field :password, autocomplete: 'new-password', class: 'base-input w-full', required: true %>
+          </div>
           <div class="form-control">
             <%= f.label :password_confirmation, t('confirm_password'), class: 'label' %>
             <%= f.password_field :password_confirmation, autocomplete: 'new-password', class: 'base-input' %>
           </div>
-          <div class="form-control">
-            <%= f.label :current_password, t('current_password'), class: 'label' %>
-            <%= f.password_field :current_password, autocomplete: 'current-password', class: 'base-input' %>
-            <% if Docuseal.multitenant? || Accounts.can_send_emails?(current_account) %>
-              <span class="label-text-alt mt-1">
-                <%= t('dont_remember_your_current_password_click_here_to_reset_it_html') %>
-              </span>
-            <% end %>
-          </div>
-          <div class="form-control">
+          <div class="form-control pt-2">
             <%= f.button button_title(title: t('save'), disabled_with: t('saving')), class: 'base-button' %>
           </div>
         </div>

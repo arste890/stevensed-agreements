@@ -10,7 +10,8 @@
   .se-settings-nav + div .label-text-alt, .se-hint { font-size: 0.875rem; line-height: 1.45; color: var(--sd-muted, #4f5d70); }
   .se-settings-nav + div .label-text-alt a { color: var(--sd-link, #2f3e68); text-decoration: underline; text-underline-offset: 0.2em; }
   .se-hint { margin: 0.375rem 0 0; }
-  .se-settings-nav + div h1 + .se-lede { max-width: 65ch; margin: -0.25rem 0 1.5rem; color: var(--sd-text, #3a4461); }
+  /* One lede size on every settings page (the public .se-lede is larger). */
+  .se-settings-nav + div h1 + .se-lede { max-width: 65ch; margin: -0.25rem 0 1.75rem; font-size: 1rem; line-height: 1.6; color: var(--sd-text, #3a4461); }
 
   /* Toggle rows: the toggle sits on the first line of a label that wraps. */
   .se-settings-nav + div .justify-between:has(> submit-form .toggle) { align-items: flex-start; }
@@ -54,6 +55,7 @@
   .se-users-table thead { background: var(--sd-raised, #efebe3); }
   .se-users-table thead th { font-size: 0.875rem; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--sd-label, #1f2948); }
   .se-users-table td { vertical-align: middle; }
+  .se-users-table td:first-child, .se-users-table td:nth-child(4) { white-space: nowrap; }
   .se-users-table th:first-child, .se-users-table td:first-child { padding-left: 1rem; }
   .se-users-table .se-users-actions { width: 1%; white-space: nowrap; padding-right: 1rem; }
   .se-users-actions__inner { display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem; }
@@ -110,8 +112,9 @@
   @media (min-width: 640px) { .se-events { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .se-events label { display: flex; align-items: flex-start; gap: 0.625rem; cursor: pointer; }
   .se-events label > :first-child { margin-top: 0.125rem; flex: none; }
-  .se-events__name { display: block; white-space: nowrap; font-weight: 500; color: var(--sd-head, #1f2948); }
-  .se-events__desc { display: block; font-size: 0.875rem; line-height: 1.4; color: var(--sd-muted, #4f5d70); }
+  /* The plain description leads; the event identifier follows in monospace as secondary text. */
+  .se-events__desc { display: block; font-weight: 500; line-height: 1.45; color: var(--sd-head, #1f2948); }
+  .se-events__name { display: block; margin-top: 0.125rem; padding: 0; background: none; white-space: nowrap; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.8125rem; line-height: 1.4; color: var(--sd-muted, #4f5d70); }
 
   /* Example payload: collapsed by default; when open, a capped block that scrolls inside with a visible scrollbar. */
   .se-payload-wrap { position: relative; }
@@ -151,4 +154,52 @@
   .se-agreements__empty p { margin: 0; }
   .se-agreements__empty p + p { margin-top: 0.375rem; }
   .se-agreements__empty strong { color: var(--sd-head, #1f2948); font-weight: 600; }
+  /* Toggles, every settings toggle and the sidebar Test mode: off is a light track with a 3:1 edge and a grey knob; on is
+     a filled navy track with a white knob. The knob is a background image, so nothing depends on daisyUI's inset shadows. */
+  :is(.se-settings-nav, .se-settings-nav + div) .toggle {
+    --se-tgl-track: var(--sd-raised, #fff); --se-tgl-edge: var(--sd-control, #6b7588); --se-tgl-knob: var(--sd-muted, #6b7588);
+    flex: none; width: 2.75rem; height: 1.5rem; border: 1.5px solid var(--se-tgl-edge); border-radius: 999px;
+    background-color: var(--se-tgl-track);
+    background-image: radial-gradient(circle closest-side, var(--se-tgl-knob) calc(100% - 1px), transparent 100%);
+    background-size: 1.125rem 1.125rem; background-repeat: no-repeat; background-position: left 0.125rem center;
+    box-shadow: none; opacity: 1; cursor: pointer;
+    transition: background-position 0.18s ease, background-color 0.18s ease, border-color 0.18s ease;
+  }
+  :is(.se-settings-nav, .se-settings-nav + div) .toggle:checked {
+    --se-tgl-track: var(--sd-primary, #2f3e68); --se-tgl-edge: var(--sd-edge, #2f3e68); --se-tgl-knob: #fff;
+    background-position: right 0.125rem center;
+  }
+  :is(.se-settings-nav, .se-settings-nav + div) .toggle:hover:not(:disabled) { --se-tgl-edge: var(--sd-label, #2f3e68); }
+  :is(.se-settings-nav, .se-settings-nav + div) .toggle:focus-visible { outline: 2px solid var(--sd-focus, #2f3e68); outline-offset: 2px; box-shadow: none; }
+  :is(.se-settings-nav, .se-settings-nav + div) .toggle:disabled { opacity: 0.5; cursor: not-allowed; }
+  :is(.se-settings-nav, .se-settings-nav + div) .toggle.toggle-sm { width: 2.25rem; height: 1.25rem; background-size: 0.875rem 0.875rem; }
+  @media (prefers-reduced-motion: reduce) { :is(.se-settings-nav, .se-settings-nav + div) .toggle { transition: none; } }
+
+  /* Preference rows: a hairline under each row ties the label to its switch across the width. */
+  .se-settings-nav + div form > .flex.justify-between:has(> submit-form .toggle) { padding-block: 0.75rem; border-bottom: 1px solid var(--sd-rule, #e3dccf); }
+  .se-autosave-note { margin: 0 0 0.25rem; }
+  .se-toggle-group { border-top: 1px solid var(--sd-rule, #e3dccf); }
+  .se-settings-nav + div label > .se-hint.block { margin-top: 0.125rem; }
+
+  /* Appearance: sun, moon and half-disc icons, drawn the same in light and dark. */
+  .se-appearance .se-appearance__icon { flex: none; color: var(--sd-head, #2f3e68); }
+
+  /* Logo: the current logo and the new choice are labelled; Upload sits beside Choose image. */
+  .se-logo-label { display: block; margin-bottom: 0.5rem; font-size: 0.9375rem; font-weight: 600; color: var(--sd-head, #1f2948); }
+  .se-logo-new { margin-top: 1.25rem; }
+  .se-logo-new .se-file-pick__name { flex: 0 1 auto; }
+  /* Disabled (Upload before a file is chosen): a flat quiet fill, plainly not the primary action, in both themes. */
+  .se-settings-nav + div .base-button:disabled { background: var(--sd-hover, #e9e3d8) !important; border-color: var(--sd-rule, #d8d0c1) !important; color: var(--sd-muted, #4f5d70) !important; opacity: 1; cursor: not-allowed; }
+
+  /* Webhooks: the URL label with Security and Delete on one line; no card, like the other settings forms. */
+  .se-webhook__head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0.5rem 1rem; }
+  .se-webhook .se-events__legend { margin-bottom: 0.5rem; }
+  .se-webhook__head + form > div:first-of-type { margin-top: 0; }
+  .se-webhook + .se-payload-wrap { margin-top: 2rem; }
+  .se-webhook .se-autosave-note { margin-bottom: 0.75rem; }
+
+  /* Users: one quiet tint per role. */
+  .se-status--role.se-role--admin { background: var(--sd-info-bg, #e8ecf5); color: var(--sd-info, #2f3e68); }
+  .se-status--role.se-role--editor { background: var(--sd-note-bg, #f4ecd6); color: var(--sd-note, #5a4612); }
+  .se-status--role.se-role--viewer { background: transparent; color: var(--sd-muted, #4f5d70); box-shadow: inset 0 0 0 1px var(--sd-rule, #cfc6b5); }
 </style>

@@ -5,6 +5,8 @@
     <h1 class="text-3xl md:text-4xl font-bold mb-4">
       <%= t('account') %>
     </h1>
+    <% encrypted_config = @encrypted_config || EncryptedConfig.find_or_initialize_by(account: current_account, key: EncryptedConfig::APP_URL_KEY) %>
+    <% show_app_url = !Docuseal.multitenant? && can?(:manage, encrypted_config) && !current_account.testing? && ENV['APP_URL'].blank? %>
     <%= form_for '', url: settings_account_path, method: :patch, html: { autocomplete: 'off', class: 'space-y-4' } do |f| %>
       <%= fields_for current_account do |ff| %>
         <div class="form-control">
@@ -27,14 +29,9 @@
           </div>
         </div>
       <% end %>
-      <% encrypted_config = @encrypted_config || EncryptedConfig.find_or_initialize_by(account: current_account, key: EncryptedConfig::APP_URL_KEY) %>
-      <% if !Docuseal.multitenant? && can?(:manage, encrypted_config) && !current_account.testing? && ENV['APP_URL'].blank? %>
-        <%= fields_for encrypted_config do |ff| %>
-          <div class="form-control">
-            <%= ff.label :value, t('app_url'), class: 'label' %>
-            <%= ff.text_field :value, autocomplete: 'off', class: 'base-input' %>
-          </div>
-        <% end %>
+      <%# StevensED: the App URL has its own section below; the saved value rides along so this form keeps it. %>
+      <% if show_app_url && encrypted_config.value_was.present? %>
+        <%= hidden_field_tag 'encrypted_config[value]', encrypted_config.value_was, id: nil %>
       <% end %>
       <% if can?(:update, current_account) %>
         <div class="form-control pt-2">
@@ -47,6 +44,7 @@
         <h2 class="text-2xl font-bold mb-2">
           <%= t('preferences') %>
         </h2>
+        <p class="se-hint se-autosave-note"><%= t('stevensed.settings.saves_immediately') %></p>
         <% account_config = AccountConfig.find_or_initialize_by(account: current_account, key: AccountConfig::FORCE_MFA) %>
         <% if can?(:manage, account_config) %>
           <%= form_for account_config, url: account_configs_path, method: :post do |f| %>
@@ -295,6 +293,30 @@
           </div>
         <% end %>
       </div>
+    <% end %>
+    <% if show_app_url %>
+      <section class="mt-8" aria-labelledby="app_url_heading">
+        <h2 id="app_url_heading" class="text-2xl font-bold mb-2"><%= t('stevensed.settings.app_url_heading') %></h2>
+        <%= form_for '', url: settings_account_path, method: :patch, html: { autocomplete: 'off', class: 'space-y-4' } do |f| %>
+          <%= fields_for current_account do |ff| %>
+            <%= ff.hidden_field :name, id: nil %>
+            <%= ff.hidden_field :timezone, id: nil %>
+            <%= ff.hidden_field :locale, id: nil %>
+          <% end %>
+          <%= fields_for encrypted_config do |ff| %>
+            <div class="form-control">
+              <%= ff.label :value, t('app_url'), class: 'label' %>
+              <%= ff.text_field :value, autocomplete: 'off', class: 'base-input', aria: { describedby: 'app_url_hint' } %>
+              <p id="app_url_hint" class="se-hint"><%= t('stevensed.settings.app_url_hint') %></p>
+            </div>
+          <% end %>
+          <% if can?(:update, current_account) %>
+            <div class="form-control pt-2">
+              <%= f.button button_title(title: t('save'), disabled_with: t('saving')), class: 'base-button' %>
+            </div>
+          <% end %>
+        <% end %>
+      </section>
     <% end %>
     <%= render 'compliances' %>
     <%= render 'integrations' %>

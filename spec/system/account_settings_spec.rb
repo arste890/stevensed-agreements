@@ -20,11 +20,12 @@ RSpec.describe 'Account Settings' do
 
   it 'updates the account settings' do
     fill_in 'Company name', with: 'New Company Name'
-    fill_in 'App URL', with: 'https://example.com'
     select '(GMT+01:00) Berlin', from: 'Time zone'
     select 'Español', from: 'Language'
 
-    click_button 'Save'
+    all(:button, 'Save')[0].click
+
+    expect(page).to have_field('Nombre de la empresa', with: 'New Company Name')
 
     account.reload
     encrypted_config.reload
@@ -32,13 +33,26 @@ RSpec.describe 'Account Settings' do
     expect(account.name).to eq('New Company Name')
     expect(account.timezone).to eq('Berlin')
     expect(account.locale).to eq('es-ES')
+    expect(encrypted_config.value).to eq('https://www.test.com')
+  end
+
+  it 'updates the app URL in its own section' do
+    fill_in 'App URL', with: 'https://example.com'
+
+    all(:button, 'Save')[1].click
+
+    expect(page).to have_content('Account information has been updated')
+
+    encrypted_config.reload
+
     expect(encrypted_config.value).to eq('https://example.com')
+    expect(account.reload.name).to eq(account.name)
   end
 
   it 'changes the account language' do
     select 'Deutsch', from: 'Language'
 
-    click_button 'Save'
+    all(:button, 'Save')[0].click
 
     account.reload
     encrypted_config.reload
