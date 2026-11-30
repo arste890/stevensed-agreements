@@ -19,7 +19,7 @@
       <div class="form-control">
         <%= label_tag :office, t('stevensed.office'), class: 'label' %>
         <%= select_tag :office, options_for_select(Stevensed::Requesters.offices(current_account), Stevensed::Requesters.profile_office(current_user)), include_blank: t('stevensed.office_none'), class: 'base-select' %>
-        <label class="label"><span class="label-text-alt"><%= t('stevensed.office_hint') %></span></label>
+        <p class="se-hint"><%= t('stevensed.office_hint') %></p>
       </div>
       <div class="form-control">
         <%= f.label :email, t('email'), class: 'label' %>
@@ -31,7 +31,7 @@
         <% end %>
       </div>
       <div class="form-control pt-2">
-        <%= f.button button_title(title: t('update'), disabled_with: t('updating')), class: 'base-button' %>
+        <%= f.button button_title(title: t('save'), disabled_with: t('saving')), class: 'base-button' %>
       </div>
     <% end %>
     <%= render 'email_configs' %>
@@ -50,38 +50,35 @@
           <% end %>
         </div>
       </fieldset>
-      <button type="submit" class="white-button mt-4"><%= t('stevensed.appearance_save') %></button>
+      <button type="submit" class="base-button mt-4"><%= t('save') %></button>
     <% end %>
-    <p class="text-2xl font-bold mt-8 mb-4">
-      <%= t('signature') %>
-    </p>
-    <% signature = UserConfigs.load_signature(current_user) %>
-    <% if signature %>
-      <div class="flex justify-center mb-4 relative">
-        <%= button_to button_title(title: t('remove'), disabled_with: t('removing')), user_signature_path, method: :delete, class: 'right-0 top-0 absolute link' %>
-        <img src="<%= signature.url(time: ActiveStorage::Attachment.service_url_time) %>" style="height: 130px; width: 100%; object-fit: contain;">
-      </div>
-    <% end %>
-    <a href="<%= edit_user_signature_path %>" data-turbo-frame="modal" data-native-modal="medium" aria-label="<%= t('update_signature') %>" class="white-button">
-      <%= t('update_signature') %>
-    </a>
-    <p class="text-2xl font-bold mt-8 mb-4">
-      <%= t('initials') %>
-    </p>
-    <% initials = UserConfigs.load_initials(current_user) %>
-    <% if initials %>
-      <div class="flex justify-center mb-4 relative">
-        <%= button_to button_title(title: t('remove'), disabled_with: t('removing')), user_initials_path, method: :delete, class: 'right-0 top-0 absolute link' %>
-        <img src="<%= initials.url(time: ActiveStorage::Attachment.service_url_time) %>" style="height: 130px; width: 100%; object-fit: contain;">
-      </div>
-    <% end %>
-    <a href="<%= edit_user_initials_path %>" data-turbo-frame="modal" data-native-modal="medium" aria-label="<%= t('update_initials') %>" class="white-button">
-      <%= t('update_initials') %>
-    </a>
+    <h2 class="text-2xl font-bold mt-8 mb-2"><%= t('stevensed.settings.signature_and_initials') %></h2>
+    <p class="se-hint"><%= t('stevensed.settings.signature_and_initials_hint') %></p>
+    <div class="se-sigs">
+      <% [[:signature, UserConfigs.load_signature(current_user), edit_user_signature_path, user_signature_path],
+          [:initials, UserConfigs.load_initials(current_user), edit_user_initials_path, user_initials_path]].each do |kind, image, edit_path, delete_path| %>
+        <div class="se-sig">
+          <span class="se-sig__label"><%= t(kind.to_s) %></span>
+          <% if image %>
+            <div class="se-sig__frame">
+              <img src="<%= image.url(time: ActiveStorage::Attachment.service_url_time) %>" alt="<%= t("stevensed.settings.current_#{kind}") %>">
+            </div>
+          <% else %>
+            <div class="se-sig__frame se-sig__frame--empty"><%= t("stevensed.settings.no_#{kind}") %></div>
+          <% end %>
+          <div class="se-sig__actions">
+            <a href="<%= edit_path %>" data-turbo-frame="modal" data-native-modal="medium" class="se-btn-sm"><%= t("update_#{kind}") %></a>
+            <% if image %>
+              <%= button_to button_title(title: t('remove'), disabled_with: t('removing')), delete_path, method: :delete, class: 'se-btn-sm se-btn-sm--danger' %>
+            <% end %>
+          </div>
+        </div>
+      <% end %>
+    </div>
     <% if true_user == current_user && !current_account.testing? %>
-      <p class="text-2xl font-bold mt-8 mb-4">
+      <h2 class="text-2xl font-bold mt-8 mb-4">
         <%= t('change_password') %>
-      </p>
+      </h2>
       <%= form_for current_user, url: update_password_settings_profile_index_path, method: :patch, html: { autocomplete: 'off' } do |f| %>
         <div class="form-control">
           <%= f.label :password, t('new_password'), class: 'label' %>
@@ -102,31 +99,22 @@
             <% end %>
           </div>
           <div class="form-control">
-            <%= f.button button_title(title: t('update'), disabled_with: t('updating')), class: 'base-button' %>
+            <%= f.button button_title(title: t('save'), disabled_with: t('saving')), class: 'base-button' %>
           </div>
         </div>
       <% end %>
       <%= button_to nil, user_send_reset_password_path(current_user), id: 'resend_password_button', method: :put, class: 'hidden', data: { turbo_confirm: t('are_you_sure_') } %>
-      <p class="text-2xl font-bold mt-8 mb-4">
-        <%= t('two_factor_authentication') %>
-      </p>
+      <h2 class="text-2xl font-bold mt-8 mb-4">
+        <%= t('stevensed.settings.two_step_heading') %>
+      </h2>
       <div class="space-y-4">
+        <p class="se-hint -mt-2"><%= t('stevensed.settings.two_step_hint') %></p>
         <% if current_user.otp_required_for_login %>
-          <p class="flex items-center space-x-1">
-            <%= svg_icon('circle_check', class: 'inline flex-none w-5 h-5 se-icon-navy') %>
-            <span>
-              <%= t('2fa_has_been_configured') %>
-            </span>
-          </p>
-          <a href="<%= edit_mfa_setup_path %>" data-turbo-frame="modal" aria-label="<%= t('remove_2fa') %>" class="white-button"><%= t('remove_2fa') %></a>
+          <p><span class="se-status se-status--on"><span class="se-status__dot" aria-hidden="true"></span><%= t('stevensed.settings.two_step_on') %></span></p>
+          <a href="<%= edit_mfa_setup_path %>" data-turbo-frame="modal" class="white-button"><%= t('stevensed.settings.two_step_remove') %></a>
         <% else %>
-          <p class="flex items-center space-x-1">
-            <%= svg_icon('info_circle', class: 'inline flex-none w-5 h-5 se-icon-navy') %>
-            <span>
-              <%= t('2fa_is_not_configured') %>
-            </span>
-          </p>
-          <a href="<%= new_mfa_setup_path %>" data-turbo-frame="modal" aria-label="<%= t('setup_2fa') %>" class="white-button gap-2"><%= svg_icon('lock', class: 'w-5 h-5') %><%= t('set_up_2fa') %></a>
+          <p><span class="se-status se-status--quiet"><span class="se-status__dot" aria-hidden="true"></span><%= t('stevensed.settings.two_step_off') %></span></p>
+          <a href="<%= new_mfa_setup_path %>" data-turbo-frame="modal" class="white-button gap-2"><%= svg_icon('lock', class: 'w-5 h-5') %><%= t('stevensed.settings.two_step_set_up') %></a>
         <% end %>
       </div>
     <% end %>

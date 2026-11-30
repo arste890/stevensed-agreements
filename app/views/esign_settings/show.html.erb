@@ -41,7 +41,8 @@
         <% if can?(:create, @encrypted_config) %>
           <%= link_to new_settings_esign_path, class: 'white-button', aria: { label: t('upload_certificate') }, data: { turbo_frame: 'modal' } do %>
             <%= svg_icon('plus', class: 'w-5 h-5') %>
-            <span><%= t('stevensed.esign.upload_cert') %></span>
+            <span class="md:hidden"><%= t('stevensed.settings.upload_short') %></span>
+            <span class="hidden md:inline"><%= t('stevensed.esign.upload_cert') %></span>
           <% end %>
         <% end %>
       </div>
@@ -143,7 +144,7 @@
                 </div>
                 <div class="text-sm text-base-content/80">
                   <span class="md:hidden"><%= t('click_to_upload') %></span>
-                  <span class="hidden md:inline"><%= t('click_to_upload_or_drag_and_drop_files_html') %></span>
+                  <span class="hidden md:inline"><%= t('stevensed.settings.verify_drop_html') %></span>
                 </div>
               </div>
               <input id="file" name="files[]" class="hidden" data-action="change:file-dropzone#onSelectFiles" data-target="file-dropzone.input" type="file" accept="application/pdf" multiple>

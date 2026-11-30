@@ -1,9 +1,8 @@
 <div class="collapse collapse-plus bg-base-200">
-  <input type="checkbox">
+  <input type="checkbox" aria-label="<%= t('completed_form_redirect_button') %>">
   <div class="collapse-title text-xl font-medium">
-    <div>
-      <%= t('completed_form_redirect_button') %>
-    </div>
+    <div><%= t('completed_form_redirect_button') %></div>
+    <p class="text-sm font-normal text-base-content/70 mt-1"><%= t('stevensed.settings.completed_form_button_hint') %></p>
   </div>
   <div class="collapse-content">
     <%= form_for AccountConfigs.find_or_initialize_for_key(current_account, AccountConfig::FORM_COMPLETED_BUTTON_KEY), url: settings_personalization_path, method: :post, html: { autocomplete: 'off', class: 'flex flex-col gap-4' } do |f| %>

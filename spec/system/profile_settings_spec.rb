@@ -27,7 +27,7 @@ RSpec.describe 'Profile Settings' do
       fill_in 'Last name', with: 'Beckham'
       fill_in 'Email', with: 'david.beckham@example.com'
 
-      all(:button, 'Update')[0].click
+      all(:button, 'Save')[0].click
 
       user.reload
 
@@ -39,7 +39,7 @@ RSpec.describe 'Profile Settings' do
     it 'does not update if email is invalid' do
       fill_in 'Email', with: 'devid+test@example'
 
-      all(:button, 'Update')[0].click
+      all(:button, 'Save')[0].click
 
       expect(page).to have_content('Email is invalid')
     end
@@ -51,7 +51,7 @@ RSpec.describe 'Profile Settings' do
       fill_in 'Confirm new password', with: 'newpassword'
       fill_in 'Current password', with: 'password'
 
-      all(:button, 'Update')[1].click
+      all(:button, 'Save')[2].click
 
       expect(page).to have_content('Password has been changed')
     end
@@ -61,7 +61,7 @@ RSpec.describe 'Profile Settings' do
       fill_in 'Confirm new password', with: 'newpassword1'
       fill_in 'Current password', with: 'password'
 
-      all(:button, 'Update')[1].click
+      all(:button, 'Save')[2].click
 
       expect(page).to have_content("Password confirmation doesn't match Password")
     end
@@ -71,7 +71,7 @@ RSpec.describe 'Profile Settings' do
       fill_in 'Confirm new password', with: 'newpassword'
       fill_in 'Current password', with: 'wrongpassword'
 
-      all(:button, 'Update')[1].click
+      all(:button, 'Save')[2].click
 
       expect(page).to have_content('Current password is invalid')
     end
@@ -79,7 +79,7 @@ RSpec.describe 'Profile Settings' do
     it 'resets password and signs in with new password', sidekiq: :inline do
       fill_in 'New password', with: 'newpassword'
       accept_confirm('Are you sure?') do
-        find('label', text: 'Click here').click
+        find('label', text: 'Email me a reset link').click
       end
 
       expect(page).to have_content('An email with password reset instructions has been sent.')

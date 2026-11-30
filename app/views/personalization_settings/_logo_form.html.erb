@@ -8,9 +8,14 @@
       <%= button_to t('remove'), settings_logo_path, method: :delete, class: 'se-btn-sm se-btn-sm--danger', form: { data: { turbo_confirm: t('are_you_sure_') } } %>
     <% end %>
   </div>
-  <%= form_with url: settings_logo_path, method: :post, multipart: true, class: 'flex flex-wrap items-center gap-2' do |f| %>
-    <%= f.file_field :logo, accept: 'image/png,image/jpeg,image/webp', required: true, class: 'se-file min-w-0 flex-1 basis-56', aria: { label: t('company_logo') } %>
+  <%= form_with url: settings_logo_path, method: :post, multipart: true, class: 'flex flex-wrap items-center gap-3' do |f| %>
+    <div class="se-file-pick flex-1 basis-64">
+      <%# The native input stays in the page for keyboard and screen readers; the label is the visible button. %>
+      <%= f.file_field :logo, accept: 'image/png,image/jpeg,image/webp', required: true, id: 'logo_file', class: 'se-file-pick__input', aria: { describedby: 'logo_file_name logo_hint' }, onchange: "var n=document.getElementById('logo_file_name'),f=this.files&&this.files[0];n.textContent=f?f.name:n.dataset.empty;n.classList.toggle('is-chosen',!!f)" %>
+      <label for="logo_file" class="se-file-pick__button white-button"><%= t('stevensed.settings.choose_image') %></label>
+      <span id="logo_file_name" class="se-file-pick__name" data-empty="<%= t('stevensed.settings.no_image_chosen') %>" aria-live="polite"><%= t('stevensed.settings.no_image_chosen') %></span>
+    </div>
     <%= f.button t('upload'), class: 'base-button flex-none' %>
   <% end %>
-  <p class="text-sm text-base-content/70"><%= t('stevensed.logo_hint') %></p>
+  <p id="logo_hint" class="se-hint"><%= t('stevensed.logo_hint') %></p>
 </div>

@@ -1,10 +1,9 @@
 <% unless Docuseal.multitenant? %>
   <div class="collapse collapse-plus bg-base-200 mt-4">
-    <input type="checkbox">
+    <input type="checkbox" aria-label="<%= t('policy_links') %>">
     <div class="collapse-title text-xl font-medium">
-      <div>
-        <%= t('policy_links') %>
-      </div>
+      <div><%= t('policy_links') %></div>
+      <p class="text-sm font-normal text-base-content/70 mt-1"><%= t('stevensed.settings.policy_links_hint') %></p>
     </div>
     <div class="collapse-content">
       <%= form_for AccountConfigs.find_or_initialize_for_key(current_account, AccountConfig::POLICY_LINKS_KEY), url: settings_personalization_path, method: :post, html: { autocomplete: 'off', class: 'flex flex-col gap-4' } do |f| %>

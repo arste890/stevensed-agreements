@@ -11,9 +11,9 @@
         </span>
       </span>
     <% end %>
-    <%= tag.input type: 'email', multiple: true, name: 'account_config[value]', autocomplete: 'off', class: 'base-input', value: f.object.value %>
+    <%= tag.input type: 'email', multiple: true, name: 'account_config[value]', autocomplete: 'off', class: 'base-input', value: f.object.value, placeholder: t('stevensed.settings.bcc_placeholder') %>
   </div>
   <div class="form-control pt-2">
-    <%= f.button button_title(title: t('save'), disabled_with: t('updating')), class: 'base-button' %>
+    <%= f.button button_title(title: t('save'), disabled_with: t('saving')), class: 'base-button' %>
   </div>
 <% end %>

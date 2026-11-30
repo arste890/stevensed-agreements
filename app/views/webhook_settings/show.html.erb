@@ -5,9 +5,6 @@
     <div class="flex flex-col gap-2 md:flex-row md:justify-between md:items-end mb-4">
       <h1 class="text-3xl md:text-4xl font-bold">Webhooks</h1>
       <div class="flex flex-col gap-2 md:flex-row md:justify-between md:items-center">
-        <% if params[:action] == 'index' && (current_user == true_user || current_account.testing?) %>
-          <%= render 'shared/test_mode_toggle' %>
-        <% end %>
         <% if @webhook_url.persisted? && params[:action] == 'index' %>
           <%= link_to new_settings_webhook_path, class: 'md:ml-3 white-button gap-2 w-full md:w-fit', aria: { label: t('new_webhook') }, data: { turbo_frame: 'modal' } do %>
             <%= svg_icon('plus', class: 'w-6 h-6') %>
@@ -19,7 +16,7 @@
     <div class="card bg-base-200">
       <div class="card-body p-6">
         <div class="flex flex-col gap-2 md:flex-row md:justify-between md:items-end md:relative">
-          <%= label_tag :url, 'Webhook URL', class: 'text-sm font-semibold' %>
+          <%= label_tag :webhook_url_url, 'Webhook URL', class: 'label' %>
           <% if @webhook_url.persisted? %>
             <div class="flex items-center space-x-2 md:absolute md:right-0">
               <%= link_to webhook_secret_path(@webhook_url), class: 'se-btn-sm gap-1.5', aria: { label: t('webhook_security') }, data: { turbo_frame: 'modal' } do %>
@@ -35,43 +32,42 @@
           <% end %>
         </div>
         <%= form_for @webhook_url, url: @webhook_url.persisted? ? settings_webhook_path(@webhook_url) : settings_webhooks_path, html: { autocomplete: 'off' } do |f| %>
-          <div class="flex flex-row flex-wrap space-y-2 md:space-y-0 md:flex-nowrap md:space-x-2">
-            <%= f.url_field :url, class: 'input font-mono input-bordered w-full', placeholder: 'https://example.com/hook', required: true %>
-            <%= f.button button_title(title: t('save'), disabled_with: t('saving')), class: 'base-button w-full md:w-32' %>
+          <p id="webhook_url_hint" class="se-hint mb-2 -mt-1"><%= t('stevensed.settings.webhook_url_hint') %></p>
+          <div class="flex flex-row flex-wrap gap-2 md:flex-nowrap">
+            <%= f.url_field :url, class: 'base-input w-full', placeholder: 'https://example.com/hook', required: true, aria: { describedby: 'webhook_url_hint' } %>
+            <%= f.button button_title(title: t('save'), disabled_with: t('saving')), class: 'base-button w-full md:w-32 flex-none' %>
           </div>
           <% unless @webhook_url.persisted? %>
-            <div class="space-y-4 mt-4">
-              <% WebhookUrl::EVENTS.group_by { |e| e.include?('form') }.each do |_, events| %>
-                <div class="se-events">
-                  <%= f.collection_check_boxes(:events, events, :to_s, :to_s, include_hidden: false) do |b| %>
-                    <label>
-                      <%= b.check_box class: 'base-checkbox', checked: @webhook_url.events.include?(b.value) %>
-                      <span><%= safe_join(b.value.split('.'), safe_join(['.', tag.wbr])) %></span>
-                    </label>
-                  <% end %>
-                </div>
-              <% end %>
-            </div>
+            <fieldset class="mt-6">
+              <legend class="se-events__legend"><%= t('stevensed.settings.webhook_events') %></legend>
+              <div class="se-events">
+                <%= f.collection_check_boxes(:events, WebhookUrl::EVENTS, :to_s, :to_s, include_hidden: false) do |b| %>
+                  <label>
+                    <%= b.check_box class: 'base-checkbox', checked: @webhook_url.events.include?(b.value) %>
+                    <span><span class="se-events__name"><%= b.value %></span><span class="se-events__desc"><%= t(b.value.tr('.', '_'), scope: 'stevensed.settings.webhook_events_descriptions') %></span></span>
+                  </label>
+                <% end %>
+              </div>
+            </fieldset>
           <% end %>
         <% end %>
         <% if @webhook_url.persisted? %>
-          <%= form_for @webhook_url, url: webhook_preference_path(@webhook_url), method: :put, html: { autocomplete: 'off', class: 'mt-2' } do |f| %>
-            <div class="space-y-4">
-              <% WebhookUrl::EVENTS.group_by { |e| e.include?('form') }.each do |_, events| %>
-                <div class="se-events">
-                  <% events.each do |event| %>
-                    <%= f.fields_for :events do |ff| %>
-                      <label>
-                        <submit-form data-on="change" class="flex">
-                          <%= ff.check_box event, class: 'base-checkbox', checked: @webhook_url.events.include?(event) %>
-                        </submit-form>
-                        <span><%= safe_join(event.split('.'), safe_join(['.', tag.wbr])) %></span>
-                      </label>
-                    <% end %>
+          <%= form_for @webhook_url, url: webhook_preference_path(@webhook_url), method: :put, html: { autocomplete: 'off', class: 'mt-6' } do |f| %>
+            <fieldset>
+              <legend class="se-events__legend"><%= t('stevensed.settings.webhook_events') %></legend>
+              <div class="se-events">
+                <% WebhookUrl::EVENTS.each do |event| %>
+                  <%= f.fields_for :events do |ff| %>
+                    <label>
+                      <submit-form data-on="change" class="flex">
+                        <%= ff.check_box event, class: 'base-checkbox', checked: @webhook_url.events.include?(event) %>
+                      </submit-form>
+                      <span><span class="se-events__name"><%= event %></span><span class="se-events__desc"><%= t(event.tr('.', '_'), scope: 'stevensed.settings.webhook_events_descriptions') %></span></span>
+                    </label>
                   <% end %>
-                </div>
-              <% end %>
-            </div>
+                <% end %>
+              </div>
+            </fieldset>
           <% end %>
         <% end %>
       </div>
@@ -119,27 +115,28 @@
         <% end %>
       </div>
     <% elsif (submitter = current_account.submitters.where.not(completed_at: nil).order(:id).last) && can?(:read, submitter) %>
-      <div class="space-y-4 mt-4">
-        <div class="collapse collapse-open bg-base-200 px-1">
-          <div class="p-4 text-xl font-medium">
-            <div class="flex flex-col gap-2 md:flex-row md:justify-between md:items-center md:h-8">
-              <span>
-                <%= t('submission_example_payload') %>
-              </span>
-              <% if @webhook_url.url.present? && @webhook_url.events.include?('form.completed') %>
-                <%= button_to button_title(title: 'Test webhook', disabled_with: t('sending'), icon_disabled: svg_icon('loader', class: 'w-4 h-4 animate-spin')), settings_webhook_resend_path(@webhook_url), class: 'se-btn-sm', method: :post %>
-              <% end %>
+      <% testable = @webhook_url.url.present? && @webhook_url.events.include?('form.completed') %>
+      <div class="se-payload-wrap mt-4 <%= 'se-payload-wrap--test' if testable %>">
+        <% if testable %>
+          <div class="se-payload__test">
+            <%= button_to button_title(title: 'Test webhook', disabled_with: t('sending'), icon_disabled: svg_icon('loader', class: 'w-4 h-4 animate-spin')), settings_webhook_resend_path(@webhook_url), class: 'se-btn-sm', method: :post %>
+          </div>
+        <% end %>
+        <details class="se-payload">
+          <summary class="se-payload__summary">
+            <%= svg_icon('chevron_down', class: 'w-5 h-5 se-payload__chevron') %>
+            <span class="se-payload__title"><%= t('stevensed.settings.show_example_payload') %></span>
+          </summary>
+          <div class="se-payload__body">
+            <p class="se-hint mb-3"><%= t('stevensed.settings.example_payload_hint') %></p>
+            <div class="se-payload__code">
+              <div class="se-payload__bar">
+                <%= render 'shared/clipboard_copy', icon: 'copy', text: code = JSON.pretty_generate({ event_type: 'form.completed', timestamp: Time.current.iso8601, data: Submitters::SerializeForWebhook.call(submitter) }).gsub(/^/, '  ').sub(/^\s+/, ''), class: 'se-payload__copy', icon_class: 'w-4 h-4', copy_title: t('copy'), copy_title_md: t('copy'), copied_title: t('copied'), copied_title_md: t('copied') %>
+              </div>
+              <pre tabindex="0" aria-label="<%= t('submission_example_payload') %>"><code><%== HighlightCode.call(code, 'JSON', theme: 'base16.dark') %></code></pre>
             </div>
           </div>
-          <div class="collapse-content" style="display: inherit">
-            <div class="mockup-code overflow-hidden relative">
-              <span class="top-0 right-0 absolute">
-                <%= render 'shared/clipboard_copy', icon: 'copy', text: code = JSON.pretty_generate({ event_type: 'form.completed', timestamp: Time.current.iso8601, data: Submitters::SerializeForWebhook.call(submitter) }).gsub(/^/, '  ').sub(/^\s+/, ''), class: 'btn btn-ghost text-white', icon_class: 'w-6 h-6 text-white', copy_title: t('copy'), copied_title: t('copied') %>
-              </span>
-              <pre><code class="overflow-hidden w-full"><%== HighlightCode.call(code, 'JSON', theme: 'base16.dark') %></code></pre>
-            </div>
-          </div>
-        </div>
+        </details>
       </div>
     <% end %>
   </div>

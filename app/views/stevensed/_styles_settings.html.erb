@@ -1,74 +1,154 @@
-<%# StevensED cook pass (settings screens): styles rendered from stevensed/styles. %>
+<%# StevensED cook pass (settings screens): styles rendered from stevensed/styles. Colours use the dark tokens
+    (--sd-*, defined only in dark by stevensed/styles_dark) with the light value as the fallback. %>
 <style>
+  /* Sidebar: the Back link keeps AA contrast in dark (the light value is daisyUI neutral, as before). */
+  .se-settings-nav .menu-title a { color: var(--sd-label, hsl(var(--n))) !important; }
+
   /* One left edge: labels, section headings, toggle rows and fields all start where the inputs start. */
   .se-settings-nav + div .label { padding-left: 0; padding-right: 0; }
   .se-settings-nav + div .px-1 { padding-left: 0; padding-right: 0; }
-  .se-settings-nav + div .label-text-alt { font-size: 0.875rem; line-height: 1.45; color: #4f5d70; }
-  .se-settings-nav + div .label-text-alt a { color: #2f3e68; text-decoration: underline; text-underline-offset: 0.2em; }
+  .se-settings-nav + div .label-text-alt, .se-hint { font-size: 0.875rem; line-height: 1.45; color: var(--sd-muted, #4f5d70); }
+  .se-settings-nav + div .label-text-alt a { color: var(--sd-link, #2f3e68); text-decoration: underline; text-underline-offset: 0.2em; }
+  .se-hint { margin: 0.375rem 0 0; }
+  .se-settings-nav + div h1 + .se-lede { max-width: 65ch; margin: -0.25rem 0 1.5rem; color: var(--sd-text, #3a4461); }
+
+  /* Toggle rows: the toggle sits on the first line of a label that wraps. */
+  .se-settings-nav + div .justify-between:has(> submit-form .toggle) { align-items: flex-start; }
+  .se-settings-nav + div .justify-between:has(> submit-form .toggle) > :first-child { line-height: 1.5rem; }
+  /* The help (i) keeps a fixed column beside the toggle, on the first line of the label. */
+  .se-settings-nav + div .justify-between:has(> submit-form .toggle) > .flex.items-center:has(> .se-help) { flex: 1 1 auto; align-items: flex-start; justify-content: space-between; gap: 0.75rem; }
+  .se-settings-nav + div .justify-between:has(> submit-form .toggle) > .flex.items-center:has(> .se-help) > * { margin: 0; }
+  .se-settings-nav + div .label > .flex.items-center:has(> .se-help) { display: block; }
+  .se-settings-nav + div .label > .flex.items-center:has(> .se-help) > .se-help { margin-left: 0.25rem; vertical-align: top; }
 
   /* Help (i): a focusable control on every width. On phones the tip spans the row so it never leaves the screen. */
-  .se-help { display: inline-flex; align-items: center; justify-content: center; width: 1.5rem; height: 1.5rem; border-radius: 999px; color: #59697a; cursor: pointer; flex: none; }
-  .se-help:hover, .se-help:focus-visible { color: #2f3e68; }
-  .se-help:focus-visible { outline: 2px solid #2f3e68; outline-offset: 1px; }
-  .se-help::before { text-align: left; max-width: 20rem; font-size: 0.8125rem; line-height: 1.45; }
+  .se-help { display: inline-flex; align-items: center; justify-content: center; width: 1.5rem; height: 1.5rem; border-radius: 999px; color: var(--sd-muted, #59697a); cursor: pointer; flex: none; }
+  .se-help:hover, .se-help:focus-visible { color: var(--sd-head, #2f3e68); }
+  .se-help:focus-visible { outline: 2px solid var(--sd-focus, #2f3e68); outline-offset: 1px; }
+  .se-help::before { text-align: left; max-width: 20rem; font-size: 0.8125rem; line-height: 1.45; font-weight: 400; }
   .se-help:focus::before, .se-help:focus::after { opacity: 1; transition-delay: 0s; }
   @media (max-width: 767px) {
     .se-settings-nav + div .se-help { position: static; }
-    .se-settings-nav + div :is(.form-control, form > div):has(> * .se-help, > .se-help) { position: relative; }
+    .se-settings-nav + div :is(.form-control, form > div):has(.se-help) { position: relative; }
     .se-settings-nav + div .se-help::before { left: 0; right: 0; transform: none; width: auto; max-width: none; }
     .se-settings-nav + div .se-help::after { display: none; }
   }
 
   /* Buttons: primary navy filled pill, secondary navy outlined pill, destructive crimson outlined. */
   .se-settings-nav + div :is(.base-button, .white-button) { border-radius: 999px; }
-  .se-settings-nav + div .white-button { border-width: 1px; background: #fff; }
-  .se-btn-sm { display: inline-flex; align-items: center; justify-content: center; height: 2.25rem; padding-inline: 1rem; border: 1px solid #2f3e68; border-radius: 999px; background: #fff; color: #2f3e68; font-size: 0.875rem; font-weight: 600; line-height: 1; white-space: nowrap; cursor: pointer; transition: background-color 0.15s ease; }
+  .se-settings-nav + div .white-button { border-width: 1px; background: transparent; }
+  .se-btn-sm { display: inline-flex; align-items: center; justify-content: center; height: 2.25rem; padding-inline: 1rem; border: 1px solid #2f3e68; border-radius: 999px; background: transparent; color: #2f3e68; font-size: 0.875rem; font-weight: 600; line-height: 1; white-space: nowrap; cursor: pointer; transition: background-color 0.15s ease; }
   .se-btn-sm:hover { background: #f1eee7; }
-  .se-btn-sm:focus-visible { outline: 2px solid #2f3e68; outline-offset: 2px; }
+  .se-btn-sm:focus-visible { outline: 2px solid var(--sd-focus, #2f3e68); outline-offset: 2px; }
   .se-btn-sm--danger { border-color: #c13f44; color: #9a2d33; }
   .se-btn-sm--danger:hover { background: #fbf0f0; }
   .se-btn-sm--danger:focus-visible { outline-color: #c13f44; }
+  .se-btn-sm--slot { visibility: hidden; }
 
-  /* Status pill used for "Default" and "In use": navy tint with a dot, the house shape. */
-  .se-status--default { background: #e8ecf5; color: #2f3e68; }
+  /* Status pills: "Default" and "In use" in the navy tint; roles and quiet states in the neutral tint, no dot. */
+  .se-status--default { background: var(--sd-info-bg, #e8ecf5); color: var(--sd-info, #2f3e68); }
+  .se-status--role, .se-status--quiet { background: var(--sd-quiet-bg, #efebe3); color: var(--sd-quiet, #3a4461); }
+  .se-status--on { background: var(--sd-ok-bg, #e3efe7); color: var(--sd-ok, #1f5135); }
 
-  /* Users table: header in the settings label style, a fixed actions column. */
-  .se-users-table thead { background: #efebe3; }
-  .se-users-table thead th { font-size: 0.875rem; font-weight: 600; letter-spacing: 0; text-transform: none; color: #1f2948; }
+  /* Users table: header in the settings label style; actions keep both slots so the column stays straight. */
+  .se-users-table thead { background: var(--sd-raised, #efebe3); }
+  .se-users-table thead th { font-size: 0.875rem; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--sd-label, #1f2948); }
   .se-users-table td { vertical-align: middle; }
-  .se-users-table .se-users-actions { width: 11rem; }
-  .se-users-actions__inner { display: flex; align-items: center; gap: 0.5rem; }
+  .se-users-table th:first-child, .se-users-table td:first-child { padding-left: 1rem; }
+  .se-users-table .se-users-actions { width: 1%; white-space: nowrap; padding-right: 1rem; }
+  .se-users-actions__inner { display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem; }
   .se-users-actions__inner form { display: contents; }
-  .se-muted { color: #59697a; }
-  .se-icon-navy { color: #2f3e68; stroke: currentColor; }
+  .se-users-meta { font-size: 0.875rem; line-height: 1.4; color: var(--sd-muted, #4f5d70); }
+  .se-muted { color: var(--sd-muted, #59697a); }
+  .se-icon-navy { color: var(--sd-head, #2f3e68); stroke: currentColor; }
 
-  /* Logo: preview in a bordered frame; the file control matches the fields and buttons. */
-  .se-logo-frame { display: inline-flex; align-items: center; justify-content: center; height: 5rem; min-width: 7rem; max-width: 16rem; padding: 0.5rem 0.75rem; background: #fff; border: 1px solid #d8d0c1; border-radius: 0.5rem; }
+  /* Logo: preview in a bordered frame; the file control is a secondary button with the chosen file name beside it. */
+  .se-logo-frame { display: inline-flex; align-items: center; justify-content: center; height: 5rem; min-width: 7rem; max-width: 16rem; padding: 0.5rem 0.75rem; background: #fff; border: 1px solid var(--sd-rule, #d8d0c1); border-radius: 0.5rem; }
   .se-logo-frame img { max-height: 100%; width: auto; max-width: 100%; object-fit: contain; }
-  .se-file { height: 2.75rem; min-height: 2.75rem; border: 1px solid #7b8597; border-radius: 0.5rem; background: #fff; font-size: 0.9375rem; color: #3a4461; }
-  .se-file::file-selector-button { height: 100%; margin-right: 0.875rem; padding-inline: 1rem; border: 0; border-right: 1px solid #d8d0c1; background: #f7f5f1; color: #2f3e68; font-weight: 600; font-size: 0.9375rem; text-transform: none; cursor: pointer; }
-  .se-file:hover::file-selector-button { background: #efebe3; }
-  .se-file:focus-visible { outline: 2px solid #2f3e68; outline-offset: 2px; }
+  .se-file-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem; }
+  .se-file-pick__input { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  .se-settings-nav + div .se-file-pick__button { cursor: pointer; }
+  .se-file-pick__input:focus-visible + .se-file-pick__button { outline: 2px solid var(--sd-focus, #2f3e68); outline-offset: 2px; }
+  .se-file-pick__name { min-width: 0; flex: 1 1 10rem; font-size: 0.9375rem; color: var(--sd-muted, #4f5d70); overflow-wrap: anywhere; }
+  .se-file-pick__name.is-chosen { color: var(--sd-text, #1f2948); font-weight: 500; }
 
-  /* Webhooks: event names break only after a dot; the example payload wraps inside its panel. */
-  .se-events { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 0.75rem 1.25rem; }
-  .se-events label { display: flex; align-items: flex-start; gap: 0.5rem; cursor: pointer; }
-  .se-events label > :first-child { margin-top: 0.15rem; flex: none; }
-  .se-events span { min-width: 0; overflow-wrap: normal; word-break: normal; }
+  /* Personalization: the signing-form options group under its own heading. */
+  .se-subhead { margin: 2rem 0 0.25rem; font-size: 1.125rem; line-height: 1.4; font-weight: 600; color: var(--sd-head, #1f2948); }
+
+  /* Profile: signature and initials side by side, each with its preview or an empty frame. */
+  .se-sigs { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1rem; margin-top: 1rem; }
+  .se-sig { display: flex; flex-direction: column; gap: 0.75rem; }
+  .se-sig__label { font-size: 0.9375rem; font-weight: 600; color: var(--sd-head, #1f2948); }
+  .se-sig__frame { display: flex; align-items: center; justify-content: center; height: 6.5rem; padding: 0.5rem; background: #fff; border: 1px solid var(--sd-rule, #d8d0c1); border-radius: 0.5rem; }
+  .se-sig__frame img { max-height: 100%; max-width: 100%; object-fit: contain; }
+  .se-sig__frame--empty { height: 4.5rem; background: transparent; border-style: dashed; color: var(--sd-muted, #4f5d70); font-size: 0.875rem; }
+  .se-sig__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+  .se-sig__actions form { display: contents; }
+
+  /* Section heading with its action on one line, on phones too (E-signature, Signing certificates). */
+  .se-settings-nav + div .se-section-head:has(> h2 + .white-button) { flex-wrap: nowrap; }
+  .se-settings-nav + div .se-section-head > h2 + .white-button { flex: none; }
+  @media (max-width: 767px) {
+    .se-settings-nav + div .se-section-head > h2 + .white-button { height: 2.25rem; min-height: 2.25rem; padding-inline: 0.875rem; font-size: 0.875rem; }
+  }
+
+  /* Outgoing email server: connection security as a list of choices with a plain hint under each. */
+  .se-choices { display: grid; gap: 0.5rem; margin-top: 0.25rem; }
+  @media (min-width: 768px) { .se-choices { grid-template-columns: 1fr 1fr; } }
+  .se-choice { display: flex; align-items: flex-start; gap: 0.75rem; padding: 0.75rem 0.875rem; border: 1px solid var(--sd-rule, #d8d0c1); border-radius: 0.5rem; background: var(--sd-raised, #fff); cursor: pointer; }
+  .se-choice:has(:checked) { border-color: var(--sd-label, #2f3e68); box-shadow: inset 0 0 0 1px var(--sd-label, #2f3e68); }
+  .se-choice:has(:focus-visible) { outline: 2px solid var(--sd-focus, #2f3e68); outline-offset: 2px; }
+  .se-choice__radio { appearance: none; -webkit-appearance: none; flex: none; width: 1.25rem; height: 1.25rem; margin: 0.125rem 0 0; border: 1.5px solid var(--sd-control, #7b8597); border-radius: 999px; background: transparent; cursor: pointer; }
+  .se-choice__radio:checked { border-color: var(--sd-head, #2f3e68); background: radial-gradient(circle, var(--sd-head, #2f3e68) 0 0.3rem, transparent 0.33rem); }
+  .se-choice__radio:focus-visible { outline: none; }
+  .se-choice__name { display: block; font-weight: 600; color: var(--sd-head, #1f2948); }
+  .se-choice__hint { display: block; margin-top: 0.125rem; font-size: 0.875rem; line-height: 1.45; color: var(--sd-muted, #4f5d70); }
+
+  /* Webhooks: each event name stays on one line, with a plain description under it. */
+  .se-events__legend { margin-bottom: 0.75rem; font-weight: 600; color: var(--sd-head, #1f2948); }
+  .se-events { display: grid; grid-template-columns: 1fr; gap: 0.875rem 1.5rem; }
+  @media (min-width: 640px) { .se-events { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .se-events label { display: flex; align-items: flex-start; gap: 0.625rem; cursor: pointer; }
+  .se-events label > :first-child { margin-top: 0.125rem; flex: none; }
+  .se-events__name { display: block; white-space: nowrap; font-weight: 500; color: var(--sd-head, #1f2948); }
+  .se-events__desc { display: block; font-size: 0.875rem; line-height: 1.4; color: var(--sd-muted, #4f5d70); }
+
+  /* Example payload: collapsed by default; when open, a capped block that scrolls inside with a visible scrollbar. */
+  .se-payload-wrap { position: relative; }
+  .se-payload { border: 1px solid var(--sd-rule, #ddd5c6); border-radius: 0.75rem; background: var(--sd-raised, #fff); }
+  .se-payload__summary { display: flex; align-items: center; gap: 0.5rem; min-height: 3.5rem; padding: 0.75rem 1.25rem; cursor: pointer; list-style: none; font-weight: 600; color: var(--sd-head, #1f2948); border-radius: 0.75rem; }
+  .se-payload-wrap--test .se-payload__summary { padding-right: 9.5rem; }
+  .se-payload__summary::-webkit-details-marker { display: none; }
+  .se-payload__summary:focus-visible { outline: 2px solid var(--sd-focus, #2f3e68); outline-offset: 2px; }
+  .se-payload__chevron { flex: none; transition: transform 0.2s ease; transform: rotate(-90deg); }
+  .se-payload[open] .se-payload__chevron { transform: none; }
+  .se-payload__test { position: absolute; top: 0.625rem; right: 1rem; z-index: 1; }
+  .se-payload__body { padding: 0 1.25rem 1.25rem; }
+  .se-payload__code { position: relative; border-radius: 0.5rem; background: #2f3e68; color: #f7f5f1; overflow: hidden; }
+  .se-payload__bar { display: flex; justify-content: flex-end; padding: 0.5rem 0.5rem 0; }
+  .se-payload__copy { display: inline-flex; align-items: center; height: 2rem; padding-inline: 0.75rem; border: 1px solid #6e7dae; border-radius: 999px; color: #fff; font-size: 0.8125rem; font-weight: 600; cursor: pointer; }
+  .se-payload__copy:hover { background: #3d4d7d; }
+  .se-payload__copy svg { color: #fff; }
+  .se-payload__code pre { margin: 0; max-height: 26rem; overflow: auto; padding: 0.5rem 1.25rem 1.25rem; font-size: 0.8125rem; line-height: 1.6; white-space: pre; scrollbar-width: thin; scrollbar-color: #9aa6c4 transparent; }
+  .se-payload__code pre:focus-visible { outline: 2px solid #f2c4c6; outline-offset: -2px; }
+  .se-payload__code pre code { background: none; }
+  @media (max-width: 767px) {
+    .se-payload__summary { padding-inline: 1rem; }
+    .se-payload-wrap--test .se-payload__summary { padding-right: 8.5rem; }
+    .se-payload__test { right: 0.75rem; }
+    .se-payload__body { padding: 0 1rem 1rem; }
+    .se-payload__code pre { max-height: 22rem; padding-inline: 1rem; }
+  }
   .se-settings-nav + div .mockup-code { padding-top: 3rem; padding-bottom: 1.25rem; border-radius: 0.75rem; }
   .se-settings-nav + div .mockup-code::before { display: none; }
   .se-settings-nav + div .mockup-code pre { padding-inline: 1.25rem; white-space: pre-wrap; overflow-wrap: anywhere; }
-  @media (max-width: 767px) {
-    /* Phones: keep each line whole and let the block scroll sideways, with a visible scrollbar. */
-    .se-settings-nav + div .mockup-code pre { white-space: pre; overflow-wrap: normal; overflow-x: auto; max-width: 100%; padding-bottom: 0.75rem; scrollbar-width: thin; scrollbar-color: #9aa6c4 transparent; }
-    .se-settings-nav + div .mockup-code pre code { overflow: visible; }
-  }
   .se-settings-nav + div .mockup-code pre::before { content: none; margin: 0; }
 
-  /* My agreements: on the page grid, records as rows, status pills. */
-  .se-agreements { max-width: 48rem; }
-  .se-agreements__empty { padding: 1.25rem 1.5rem; background: #fff; border: 1px solid #ddd5c6; border-radius: 0.75rem; color: #3a4461; }
+  /* My agreements: on the page grid at the width the other staff pages use, records as rows, status pills. */
+  .se-agreements { max-width: none; }
+  .se-agreements > p { max-width: 70ch; }
+  .se-agreements__empty { padding: 1.5rem 1.75rem; background: var(--sd-raised, #fff); border: 1px solid var(--sd-rule, #ddd5c6); border-radius: 0.75rem; color: var(--sd-text, #3a4461); }
   .se-agreements__empty p { margin: 0; }
   .se-agreements__empty p + p { margin-top: 0.375rem; }
-  .se-agreements__empty strong { color: #1f2948; font-weight: 600; }
+  .se-agreements__empty strong { color: var(--sd-head, #1f2948); font-weight: 600; }
 </style>

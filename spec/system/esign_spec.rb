@@ -13,6 +13,6 @@ RSpec.describe 'E-signature settings' do
     expect(page).to have_content('E-signature')
     expect(page).to have_content('Upload a signed PDF to check its signatures and certificates.')
     expect(page).to have_content('Verify a signed PDF')
-    expect(page).to have_content('Click to upload or drag and drop files')
+    expect(page).to have_content('Click to upload or drag a PDF here')
   end
 end

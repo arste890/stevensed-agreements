@@ -19,7 +19,7 @@ RSpec.describe 'Email Settings' do
       fill_in 'Domain', with: 'example.com'
       fill_in 'Send from address', with: 'user@example.com'
       select 'Plain', from: 'Authentication'
-      choose 'TLS'
+      choose 'tls_radio'
 
       expect do
         click_button 'Save'
@@ -57,7 +57,7 @@ RSpec.describe 'Email Settings' do
     end
 
     it 'shows pre-filled SMTP settings' do
-      expect(page).to have_content('Email SMTP')
+      expect(page).to have_content('Outgoing email server')
       expect(page).to have_field('Host', with: encrypted_config.value['host'])
       expect(page).to have_field('Port', with: encrypted_config.value['port'])
       expect(page).to have_field('Username', with: encrypted_config.value['username'])
@@ -74,7 +74,7 @@ RSpec.describe 'Email Settings' do
       fill_in 'Domain', with: 'gmail.com'
       fill_in 'Send from address', with: 'user@gmail.com'
       select 'Plain', from: 'Authentication'
-      choose 'SSL'
+      choose 'ssl_radio'
 
       expect do
         click_button 'Save'

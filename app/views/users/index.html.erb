@@ -50,13 +50,21 @@
           <div class="flex-1 min-w-0">
             <div class="flex items-center gap-2">
               <span class="font-semibold truncate"><%= user.full_name.presence || user.email %></span>
-              <span class="badge badge-info badge-outline badge-sm whitespace-nowrap shrink-0"><%= t(user.role) %></span>
+              <span class="se-status se-status--role shrink-0"><%= t(user.role) %></span>
             </div>
             <% if user.try(:pending_reconfirmation?) %>
-              <div class="text-sm text-base-content/70 truncate"><%= user.unconfirmed_email %> (<%= t('unconfirmed') %>)</div>
+              <div class="se-users-meta truncate"><%= user.unconfirmed_email %> (<%= t('unconfirmed') %>)</div>
             <% elsif user.full_name.present? %>
-              <div class="text-sm text-base-content/70 truncate"><%= user.email %></div>
+              <div class="se-users-meta truncate"><%= user.email %></div>
             <% end %>
+            <div class="se-users-meta">
+              <%= t('last_session') %>:
+              <% if user.current_sign_in_at %>
+                <%= l(user.current_sign_in_at.in_time_zone(current_account.timezone), format: :short, locale: current_account.locale) %>
+              <% else %>
+                <%= t('stevensed.never_signed_in').downcase %>
+              <% end %>
+            </div>
           </div>
           <% if can_edit || can_remove || can_unarchive %>
             <native-menu class="<%= 'dropdown dropdown-end' unless turbo_native_app? %>">
@@ -140,15 +148,13 @@
                   <% end %>
                 </td>
                 <td>
-                  <span class="badge badge-info badge-outline whitespace-nowrap">
-                    <%= t(user.role) %>
-                  </span>
+                  <span class="se-status se-status--role"><%= t(user.role) %></span>
                 </td>
                 <td>
                   <% if user.current_sign_in_at %>
                     <%= l(user.current_sign_in_at.in_time_zone(current_account.timezone), format: :short, locale: current_account.locale) %>
                   <% else %>
-                    <span class="se-muted"><%= t('stevensed.never_signed_in') %></span>
+                    <%= t('stevensed.never_signed_in') %>
                   <% end %>
                 </td>
                 <td class="se-users-actions">
@@ -162,6 +168,8 @@
                     <%= button_to user_path(user), method: :delete, class: 'se-btn-sm se-btn-sm--danger', title: t('remove'), data: { turbo_confirm: t('are_you_sure_') } do %>
                       <%= t('remove') %>
                     <% end %>
+                  <% elsif params[:status] != 'archived' %>
+                    <span class="se-btn-sm se-btn-sm--danger se-btn-sm--slot" aria-hidden="true"><%= t('remove') %></span>
                   <% end %>
                   <% if params[:status] == 'archived' && can?(:create, user) && user != current_user && user.archived_at? %>
                     <%= button_to user_path(user), method: :put, params: { user: { archived_at: nil } }, class: 'se-btn-sm', title: t('unarchive'), data: { turbo_confirm: t('are_you_sure_') } do %>
