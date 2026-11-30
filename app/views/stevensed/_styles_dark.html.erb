@@ -99,7 +99,7 @@ DK :is(.base-input, .base-textarea, .base-select, .input, .select, .textarea)~P 
 DK :is(.base-input, .base-textarea, .input, .textarea)::placeholder { color: #9aa5b8; }
 DK :is(.base-checkbox, .base-radio, .checkbox, .radio)~P { background-color: var(--sd-bg); border-color: var(--sd-control); }
 DK :is(.base-checkbox, .checkbox)~P:checked { background-color: var(--sd-primary); border-color: #9fb4e8; }
-DK :is(.base-radio, .radio)~P:checked { background-color: var(--sd-bg); --chkbg: #c9d4f2; border-color: #c9d4f2; }
+DK :is(.base-radio, .radio)~P:checked { background-color: #c9d4f2; border-color: #c9d4f2; box-shadow: 0 0 0 3px var(--sd-bg) inset, 0 0 0 3px var(--sd-bg) inset; } /* the dot is the fill inside a ring of page colour */
 DK .label, DK .label-text { color: var(--sd-label); }
 DK .text-base-content\/50, DK .text-base-content\/60 { color: var(--sd-muted); }
 DK .menu-title, DK .menu-title > *, DK .table :where(thead, tfoot) { color: var(--sd-label); }
