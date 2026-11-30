@@ -30,6 +30,8 @@ module Stevensed
     STUDENT_AGE_FIELD = /\b(?:student|child)(?:'s)?\s+age\b|\bage of (?:the )?(?:student|child)\b/i
     DOB_FIELD = /date of birth|birth ?date|\bDOB\b/i
     PACKET_FAMILY = /first-time-enrollment/i
+    # Why a StevensED official signing for the company gives no consumer consent (see official?).
+    OFFICIAL_BASIS = 'ESIGN §101(c); UETA §5(b)'
     AGE_BANDS = { 'under_13' => 'under 13', 'under_18' => '13 to 17', 'adult' => '18 or older' }.freeze
 
     Context = Struct.new(:audience, :variant, :packet, :minor_signer, :contains_consent, keyword_init: true)
@@ -190,6 +192,8 @@ module Stevensed
 
     def record_from_submitter(submitter)
       return unless submitter.completed_at?
+      # A StevensED official signed for the company: no consumer consent is registered for them.
+      return if signed_as_official?(submitter)
 
       existing = StevensedEsignConsent.find_by(submitter_id: submitter.id)
       return existing if existing
@@ -272,8 +276,14 @@ module Stevensed
 
     # Returns the gate state for the signing page, recording the acceptance when a consent is already on file:
     # :none, :dob, :sign_consent, :parent_required or :checkbox.
-    def prepare(submitter, request)
+    def prepare(submitter, request, user: nil)
       return :none if submitter.viewer? || submitter.completed_at? || submitter.declined_at? || accepted?(submitter)
+
+      # A StevensED official signing the StevensED slot for the company is not a consumer: no consumer consent.
+      if official?(submitter, user)
+        record_official!(submitter, user, request)
+        return :none
+      end
 
       # The consent form itself is the consent: no gate on it.
       if consent_form_for(submitter.submission.template)&.last == 'signed'
@@ -297,6 +307,40 @@ module Stevensed
       end
 
       current_template(submitter.account, kinds_for(ctx, band).first) ? :sign_consent : :checkbox
+    end
+
+    # -- StevensED officials -------------------------------------------------------------------------------------
+
+    # A StevensED staff member countersigning for StevensED LLC signs as the company's authorized official, not as a
+    # consumer, so the consumer e-records consent (ESIGN Act 101(c), UETA 5(b)) does not apply. All must hold:
+    #   - the signer's role in the envelope is the StevensED role (STAFF_ROLE);
+    #   - a staff user of the envelope's account is signed in in this browser (a Devise session, which staff get
+    #     through SSO): not archived, not a family client account;
+    #   - that user's email is the signer's email (they are signing their own slot).
+    # Anyone signing by the email link alone, signed in as someone else, or in any other role keeps the consent step.
+    def official?(submitter, user)
+      return false if user.nil? || submitter.email.blank?
+      return false unless role_name(submitter).match?(STAFF_ROLE)
+      return false unless user.account_id == submitter.account_id && user.archived_at.nil?
+      return false if user.role == User::CLIENT_ROLE
+
+      user.email.to_s.strip.casecmp?(submitter.email.to_s.strip)
+    end
+
+    def signed_as_official?(submitter)
+      submitter.submission_events.exists?(event_type: :stevensed_signed_as_official)
+    end
+
+    # Recorded once per signer, when the signing page would otherwise have shown the consent step.
+    def record_official!(submitter, user, request)
+      return if signed_as_official?(submitter)
+
+      name = [user.full_name, submitter.name, user.email].map { |v| v.to_s.squish }.find(&:present?)
+      SubmissionEvents.create_with_tracking_data(
+        submitter, 'stevensed_signed_as_official', request,
+        { 'official_name' => name, 'official_role' => I18n.t(user.role, default: user.role.to_s.humanize),
+          'user_id' => user.id, 'user_email' => user.email, 'basis' => OFFICIAL_BASIS }
+      )
     end
 
     def accept!(submitter, request, consent: nil, band: nil, via_parent: false, source: nil)
@@ -374,6 +418,12 @@ module Stevensed
         data['student_age']
 
       "#{line}\n"
+    end
+
+    # The consent line in the signer's block of the audit log for a StevensED official (no consumer consent).
+    def official_audit_line(event)
+      'Electronic records consent: not applicable, signed for StevensED LLC as authorized official ' \
+        "(#{event.data.to_h['basis'].presence || OFFICIAL_BASIS})\n"
     end
 
     def signed_at(value, stamp, timezone)

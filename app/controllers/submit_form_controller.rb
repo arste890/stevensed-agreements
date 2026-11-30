@@ -36,7 +36,9 @@ class SubmitFormController < ApplicationController
                                !Submitters.current_submitter_order?(@submitter)
 
     # StevensED: electronic records consent on file (Stevensed::Consents); may apply the signer's legal name.
-    @stevensed_consent_gate = Stevensed::Consents.prepare(@submitter, request)
+    @stevensed_consent_gate = Stevensed::Consents.prepare(@submitter, request, user: current_user)
+    @stevensed_official = @stevensed_consent_gate == :none && Stevensed::Consents.official?(@submitter, current_user) &&
+                          Stevensed::Consents.signed_as_official?(@submitter)
 
     Submissions.preload_with_pages(submission)
 

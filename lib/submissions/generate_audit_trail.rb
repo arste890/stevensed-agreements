@@ -339,6 +339,8 @@ module Submissions
 
         esign_consent_event = submission_events.find(&:accept_esign_consent?)
 
+        official_event = submission_events.find(&:stevensed_signed_as_official?)
+
         is_id_verified = submission_events.any?(&:complete_verification?)
 
         complete_kba_event = submission_events.find(&:complete_kba?) || SubmissionEvent.new
@@ -365,6 +367,9 @@ module Submissions
             lines = Stevensed::Consents.audit_line(esign_consent_event, timezone:, stamp:).lines.map(&:strip)
                                        .compact_blank
             lines.map { |line| line.split(': ', 2) }.map { |label, value| [label, value.to_s.upcase_first] }
+          elsif official_event
+            [Stevensed::Consents.official_audit_line(official_event).strip.split(': ', 2)
+                                .then { |label, value| [label, value.to_s.upcase_first] }]
           end
 
         detail_rows = [

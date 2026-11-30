@@ -105,6 +105,7 @@ en:
       stevensed_hold_placed_by_html: '<b>Litigation hold placed</b> by %{user}. Note: %{note}'
       stevensed_hold_released_by_html: '<b>Litigation hold released</b> by %{user}'
       stevensed_unsigned_copy_downloaded_html: '<b>Copy downloaded before signing</b> by %{submitter_name}: %{files}'
+      stevensed_signed_as_official_html: '<b>Signed for StevensED LLC as authorized official</b> (%{name}, %{role}); consumer e-records consent not applicable (%{basis})'
   stevensed:
     download_choices: Download choices
     retention:

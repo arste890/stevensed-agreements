@@ -37,7 +37,8 @@
           <% content_for(:stevensed_page_title) do %>
             <%# On phones the title is one line; tapping it shows the full name of the form. %>
             <h1 class="se-page-title"><details class="se-page-title__toggle"><summary title="<%= signing_title %>"><%= signing_title %></summary><span class="se-page-title__full" aria-hidden="true"><%= signing_title %></span></details></h1>
-            <span class="se-page-subtitle"><%= Stevensed::Requesters.label(Stevensed::Requesters.for_submission(@submitter.submission)) %></span>
+            <%# A StevensED official countersigning for the company (Stevensed::Consents.official?) is told so. %>
+            <span class="se-page-subtitle<%= ' se-page-subtitle--official' if @stevensed_official %>"><%= @stevensed_official ? 'You are signing for StevensED LLC.' : Stevensed::Requesters.label(Stevensed::Requesters.for_submission(@submitter.submission)) %></span>
           <% end %>
           <% content_for(:stevensed_page_actions, guided_actions) %>
         <% end %>

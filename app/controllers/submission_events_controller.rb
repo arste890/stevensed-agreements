@@ -22,6 +22,7 @@ class SubmissionEventsController < ApplicationController
     'complete_verification' => 'check',
     'invite_party' => 'user_plus',
     'accept_esign_consent' => 'circle_check',
+    'stevensed_signed_as_official' => 'circle_check',
     'stevensed_superseded' => 'archive',
     'stevensed_archived' => 'archive',
     'stevensed_unarchived' => 'rotate'

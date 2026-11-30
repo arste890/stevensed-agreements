@@ -73,7 +73,8 @@ class SubmissionEvent < ApplicationRecord
     stevensed_unarchived: 'stevensed_unarchived',
     stevensed_hold_placed: 'stevensed_hold_placed', # StevensED: litigation hold (INF-002 §4)
     stevensed_hold_released: 'stevensed_hold_released',
-    stevensed_unsigned_copy_downloaded: 'stevensed_unsigned_copy_downloaded' # StevensED: copy kept before signing
+    stevensed_unsigned_copy_downloaded: 'stevensed_unsigned_copy_downloaded', # StevensED: copy kept before signing
+    stevensed_signed_as_official: 'stevensed_signed_as_official' # StevensED: staff signing for StevensED LLC
   }, scope: false
 
   private
