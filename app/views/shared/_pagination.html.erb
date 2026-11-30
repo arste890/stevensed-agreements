@@ -26,7 +26,7 @@
         <% else %>
           <span class="join-item btn btn-disabled !bg-base-200 min-h-full h-10">«</span>
         <% end %>
-        <span class="join-item btn font-medium uppercase min-h-full h-10">
+        <span class="join-item btn font-medium normal-case min-h-full h-10">
           <%= t('page_number', number: pagy.page) %>
         </span>
         <% if local_assigns[:next_page_path].present? %>

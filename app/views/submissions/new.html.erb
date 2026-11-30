@@ -10,15 +10,28 @@
 <% with_phone = !turbo_native_app? || can?(:manage, :sms_verification) %>
 <% default_tab = 'email' if default_tab == 'phone' && !with_phone %>
 <% variables_form = render 'variables_form', schema: @template.variables_schema if @template.variables_schema.present? && @template.variables_schema.any? { |_, v| !v['disabled'] } %>
-<%= render 'shared/turbo_modal_large', title: params[:selfsign] ? t('add_recipients') : t('add_new_recipients') do %>
+<% send_title = params[:selfsign] ? t('add_recipients') : t('add_new_recipients') %>
+<%# StevensED: opened as a page (phones, or a direct link), the panel sits on the content edge at a reading width, with its own heading. %>
+<% standalone = !turbo_native_app? && !turbo_frame_request? %>
+<%= render 'shared/turbo_modal_large', title: (send_title unless standalone) do %>
+  <div class="se-send<%= ' se-send--page' if standalone %>">
+  <% if standalone %>
+    <div class="se-send__head">
+      <h1 class="se-send__title"><%= send_title %></h1>
+      <history-back>
+        <a href="#" class="se-send__close" aria-label="<%= t('close') %>"><%= svg_icon('x', class: 'w-5 h-5') %></a>
+      </history-back>
+    </div>
+  <% end %>
+  <p class="se-send__template"><%= t('stevensed.send_template') %>: <strong dir="auto"><%= @template.name %></strong></p>
   <% options = [only_detailed ? nil : [t('via_email'), 'email'], only_detailed || !with_phone ? nil : [t('via_phone'), 'phone'], [t('detailed'), 'detailed'], with_list ? [t('upload_list'), 'list'] : nil].compact %>
   <% if options.size > 1 %>
-    <toggle-visible data-element-ids="<%= options.map(&:last).to_json %>" class="relative text-center px-2 block <%= turbo_native_app? ? ('mt-1.5' if turbo_native_android?) : 'mt-4' %> <%= 'max-sm:hidden' if options.one? { |_, value| value != 'list' } %>">
+    <toggle-visible data-element-ids="<%= options.map(&:last).to_json %>" class="se-send__tabs relative text-center px-2 block <%= turbo_native_app? ? ('mt-1.5' if turbo_native_android?) : 'mt-4' %>">
       <div class="flex justify-center">
         <% options.each_with_index do |(label, value), index| %>
           <%= content_tag(value == 'list' ? 'span' : 'toggle-cookies', data: { value:, key: 'add_recipients_tab' }) do %>
             <%= radio_button_tag 'option', value, value == (only_detailed ? 'detailed' : default_tab), class: 'peer hidden', data: { action: 'change:toggle-visible#trigger' } %>
-            <label for="option_<%= value %>" class="block bg-base-200 md:min-w-[112px] text-sm font-semibold whitespace-nowrap py-1.5 px-4 peer-checked:bg-base-300 <%= 'hidden sm:inline-block' if value == 'list' %> <%= 'rounded-l-3xl' if index.zero? %> <%= 'rounded-r-3xl sm:rounded-r-none' if value == 'detailed' && index != options.size - 1 %> <%= 'rounded-r-3xl' if index == options.size - 1 %>">
+            <label for="option_<%= value %>" class="block bg-base-200 md:min-w-[112px] text-sm font-semibold whitespace-nowrap py-1.5 px-3 sm:px-4 cursor-pointer peer-checked:bg-base-300 <%= 'rounded-l-3xl' if index.zero? %> <%= 'rounded-r-3xl' if index == options.size - 1 %>">
               <%= label %>
             </label>
           <% end %>
@@ -46,6 +59,7 @@
       </div>
     <% end %>
     <%= render 'submissions/error' %>
+  </div>
   </div>
   <%= content_for(:modal_extra) %>
 <% end %>

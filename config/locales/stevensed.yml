@@ -30,7 +30,7 @@ en:
     new_webhook: New webhook
     policy_links: Policy links
     reveal_api_key: Reveal API key
-    sign_request_email_reminders: Sign request email reminders
+    sign_request_email_reminders: Signature request reminders
     two_factor_authentication: Two-factor authentication
     update_initials: Update initials
     update_signature: Update signature
@@ -38,6 +38,54 @@ en:
     view_active: View active
     view_archived: View archived
     webhook_security: Webhook security
+    # StevensED settings copy (cook pass): plain, grammatical labels.
+    allow_to_resubmit_completed_forms: Let signers resubmit completed forms
+    allow_to_decline_documents: Let signers decline documents
+    allow_to_delegate_documents: Let signers pass a document to someone else
+    allow_recipients_to_delegate_documents: Signers can forward a document by email to the person who should sign it, for example when a parent signs for a student.
+    receive_notification_emails_on_completed_submission: Email me when documents are completed
+    completed_documents_notification_bcc_address: BCC address for completed documents
+    send_email_copy_with_completed_documents_to_a_specified_bcc_address: Each completed document is also emailed to this address as a blind copy. Separate several addresses with commas.
+    show_confetti_on_successful_completion: Show a confetti animation when a signer finishes a form
+    send_from_email: Send from address
+    dont_remember_your_current_password_click_here_to_reset_it_html: 'Forgot your current password? <label class="link" for="resend_password_button">Click here</label> to receive a reset link by email.'
+    remove_pdf_form_fillable_fields_from_the_signed_pdf_flatten_form: Remove fillable fields from signed PDFs so they cannot be edited
+    # Signer-facing pages (sign-in, header, footer, signer completed page)
+    sign_in: Sign in
+    signing_in: Signing in
+    # Staff screens: templates, template page, submissions, envelope page, send panel (sentence case)
+    add_recipients: Add recipients
+    add_recipients_html: <span>Add <span class="hidden md:inline">recipients</span></span>
+    add_new_recipients: Add new recipients
+    copy_link: Copy link
+    copy_share_link: Copy share link
+    document_templates_html: Templates
+    upload_a_new_document: Upload a new document
+    welcome_to_docuseal: Welcome to StevensED Agreements
+    start_tour: Start tour
+    back_to_active: Back to active
+    sign_yourself: Sign yourself
+    sign_it_yourself: Sign it yourself
+    send_to_recipients: Send to recipients
+    sign_now: Sign now
+    via_email: Email
+    via_phone: Phone
+    upload_list: Upload list
+    send_email: Send email
+    re_send_email: Resend email
+    re_send_emails: Resend emails
+    sign_in_person: Sign in person
+    audit_log: Audit log
+    pagination:
+      submissions:
+        range_with_total: '%{from}–%{to} of %{count} submissions'
+        range_without_total: '%{from}–%{to} submissions'
+      templates:
+        range_with_total: '%{from}–%{to} of %{count} templates'
+        range_without_total: '%{from}–%{to} templates'
+      template_folders:
+        range_with_total: '%{from}–%{to} of %{count} folders'
+        range_without_total: '%{from}–%{to} folders'
     # StevensED: record lifecycle events (Stevensed::Records)
     submission_event_names:
       stevensed_superseded_by_html: '<b>Superseded</b> by envelope %{envelope} (version %{version}), signed by %{submitter_name}'
@@ -51,7 +99,7 @@ en:
     retention:
       hold_title: Litigation hold
       hold_hint: A hold stops this record being deleted at the end of its retention period (Records Retention Policy, INF-002 §4). Place it only on the instruction of the Office of Legal Operations and Institutional Compliance.
-      hold_note: Matter reference (no names)
+      hold_note: Matter reference
       place_hold: Place hold
       release_hold: Release hold
       on_hold: On litigation hold
@@ -64,11 +112,23 @@ en:
       hold_note_help: The matter or reference number from the instruction. Do not include names.
       place_hold_title: Place a litigation hold on envelope %{id}
       release_confirm: Release the litigation hold? The record can then be deleted at the end of its retention period.
+    # The state of each signer in list rows while the envelope is open (templates/_submission).
+    signer_state:
+      completed: Signed
+      opened: Opened
+      sent: Sent
+      awaiting: Not sent yet
+      declined: Declined
+    signer_download: Download the copy %{name} signed
+    send_template: Template
+    signer_copy_link: Copy the signing link for %{name}
+    audit_log_title: The certificate of completion and audit log (PDF)
+    event_log_title: Every event so far on this envelope
     record_panel:
       label: Record
       status:
         completed: Completed
-        pending: Awaiting signatures
+        pending: Awaiting signature
         declined: Declined
         expired: Expired
         archived: Archived
@@ -124,14 +184,22 @@ en:
     reminder_subject_prefix: 'StevensED reminder:'
     sso_failed: Single sign-on did not complete. Try again or contact legal@stevensed.org.
     sign_in_with_stevensed: Sign in with StevensED
-    sign_in_to_download: Sign in with your StevensED account to download your copy
+    sign_in_to_download: Sign in to download
+    email_me_a_copy: Email me a copy
+    sign_in_to_download_hint: To download your copy later, sign in with your StevensED account.
+    signer_document_signed: Document signed
+    signer_form_completed: Form completed
+    signer_completed_lede: Thank you. Your copy is kept in StevensED's records.
+    signer_footer_contact: Contact
     sign_in_with_saml: Sign in with single sign-on
     or: or
     my_agreements: My agreements
     original_audit_log: Original log
     original_audit_log_title: The original audit log, unaltered
     my_agreements_intro: Agreements sent to %{email}. Open one to view or download the signed copy.
-    no_agreements: There are no agreements for your email address yet.
+    no_agreements: No agreements have been sent to your email address yet.
+    no_agreements_next: When an agreement is sent to you, it will be listed here and emailed to you with a link to sign.
+    never_signed_in: Not yet
     signed_on: Signed %{date}
     awaiting_your_signature: Awaiting your signature
     questions_contact_html: Questions about an agreement? Contact <a class="underline" href="mailto:%{email}">%{email}</a>.
@@ -156,7 +224,9 @@ en:
     dashboard: Dashboard
     office: Default office
     office_none: None (StevensED)
-    office_hint: Preselected under "Send as" when you send a signature request. Offices are managed in Settings, Offices.
+    office_hint: Preselected under “Send as” when you send a signature request. Offices are managed in Settings, Offices.
+    settings:
+      file_links_help: Files that signers attach are shown in the signed PDF and audit log as links that open the file.
     offices: Offices
     offices_intro: Offices that staff can choose under "Send as" when sending a signature request. The choice is shown as the requester in the email and in its From line.
     offices_label: One office per line
@@ -320,7 +390,7 @@ en:
       signing_certificates: Signing certificates
       other_certificates: Other certificates
       other_certificates_lede: These certificates are not used to sign new documents.
-      upload_cert: Upload cert
+      upload_cert: Upload certificate
       make_default: Make default
       valid_to: Valid to %{date}
       autogenerated_name: Autogenerated installation certificate
@@ -328,11 +398,12 @@ en:
       not_in_use_note: Not in use. New documents are signed with the StevensED signing certificate.
       vault_default_locked: The StevensED signing certificate is in use while Vault signing is enabled.
       timestamp_heading: Timestamp authority
-      timestamp_lede: Each signature carries a trusted time from this RFC 3161 timestamp authority.
+      timestamp_lede: A timestamp authority is an independent service that certifies when each document was signed, so the signing time can be proven later. Enter the address of an RFC 3161 timestamp service.
       timestamp_url: Timestamp authority URL
       verify_heading: Verify a signed PDF
       verify_lede: Upload a signed PDF to check its signatures and certificates.
-      verify_action: Verify a signed PDF
+      verify_action: Choose a PDF to check
+      filename_document: Document name
     embed:
       unavailable: The template builder is not available
       invalid_token: The access token is invalid or has expired. Reload the page to request a new one.
@@ -361,7 +432,7 @@ en:
     html_templates:
       title: Create a template from HTML
       create_from_html: Create a template from HTML
-      or_create_from_html: or create a template from HTML
+      or_create_from_html: or write a template instead of uploading a document
       intro: Paste the document HTML. The HTML is converted to PDF and its field tags become fields that recipients complete.
       html_placeholder: '<p>Parent name: <text-field name="Parent name" role="Parent"></text-field></p>'
       header_and_footer: Header and footer (optional)

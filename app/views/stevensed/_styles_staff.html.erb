@@ -1,3 +1,106 @@
 <%# StevensED cook pass (staff screens): styles rendered from stevensed/styles. %>
 <style>
+  /* One status pill everywhere on staff screens: tinted, a dot, sentence case, one height and shape. */
+  .se-status { height: 1.625rem; padding-inline: 0.7rem 0.75rem; font-size: 0.8125rem; font-weight: 600; letter-spacing: 0; text-transform: none; border: 0; }
+  .se-status--hold { background: #f6e4e4; color: #9a2d33; height: 1.625rem; padding-inline: 0.7rem 0.75rem; font-size: 0.8125rem; }
+  .se-status--archived { background: #efebe3; color: #4f5d70; }
+  h1 .se-status { vertical-align: middle; margin-left: 0.5rem; }
+
+  /* List rows (templates/_submission): status column, signers, actions. */
+  .se-sub { display: flex; flex-direction: column; gap: 0.875rem; padding: 1rem 1.25rem 1.125rem; }
+  .se-sub__status { display: flex; }
+  .se-sub__people { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.375rem; min-width: 0; }
+  .se-sub__who { display: flex; align-items: center; gap: 0.25rem; min-width: 0; max-width: 100%; }
+  .se-sub__person { display: flex; flex-wrap: wrap; align-items: center; column-gap: 0.625rem; row-gap: 0.125rem; min-width: 0; }
+  .se-sub__name { font-size: 1.0625rem; font-weight: 500; color: #1f2948; line-height: 1.4; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .se-sub__name:hover { text-decoration: underline; text-underline-offset: 2px; }
+  .se-sub__state { font-size: 0.8125rem; color: #4f5d70; white-space: nowrap; }
+  .se-sub__state--completed { color: #1f5135; }
+  .se-sub__state--declined { color: #9a2d33; }
+  .se-sub__mini { display: inline-flex; align-items: center; gap: 0.25rem; height: 1.75rem; padding-inline: 0.5rem; border: 1px solid #2f3e68; border-radius: 999px; background: #fff; color: #2f3e68; font-size: 0.8125rem; font-weight: 600; white-space: nowrap; cursor: pointer; transition: background-color 0.15s ease; }
+  .se-sub__mini svg { color: currentColor; }
+  .se-sub__mini:hover { background: #f1f3f8; }
+  .se-sub__mini:focus-visible, .se-sub clipboard-copy:focus-visible .se-sub__mini { outline: 2px solid #2f3e68; outline-offset: 2px; }
+  .se-sub__people:has(.se-sub__state) .se-sub__person { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; justify-items: start; column-gap: 0.625rem; }
+  .se-sub__actions { display: flex; align-items: center; gap: 0.5rem; }
+  .se-sub__actions > .se-sub__primary, .se-sub__actions > .se-sub__view { flex: 1 1 0; min-width: 0; }
+  .se-sub__primary .btn, .se-sub__view { height: 2.25rem; min-height: 2.25rem; font-size: 0.875rem; white-space: nowrap; padding-inline: 0.75rem; }
+  .se-sub__primary clipboard-copy, .se-sub__primary clipboard-copy > label { display: flex; width: 100%; }
+  .se-sub__primary clipboard-copy > label > span { justify-content: center; }
+  .se-sub__primary .join > * { height: 2.25rem; min-height: 2.25rem; }
+  .se-sub__actions .se-archive-menu .btn, .se-sub__actions form .btn { height: 2.25rem; min-height: 2.25rem; width: 2.75rem; padding: 0; }
+  @media (min-width: 768px) {
+    .se-sub { display: grid; grid-template-columns: 10.5rem minmax(0, 1fr) auto; align-items: center; column-gap: 1.25rem; padding: 1.125rem 1.5rem; }
+    .se-sub__actions > .se-sub__primary { flex: 0 0 10rem; }
+    .se-sub__actions > .se-sub__view { flex: 0 0 6rem; }
+    /* Signer rows line up: name, state, then the signer's own action, in columns. */
+    .se-sub__people:has(.se-sub__state) .se-sub__person { display: grid; grid-template-columns: minmax(0, 14rem) 5.75rem auto; justify-items: start; column-gap: 0.75rem; }
+  }
+  /* The template column on list pages: readable on a phone, stacked above the row. */
+  @media (max-width: 1023px) {
+    .se-sub__template { flex-direction: column; gap: 0.375rem; }
+    .se-sub__template > div { max-width: 100%; margin-left: 0 !important; }
+    .se-sub__template .text-sm { font-size: 0.9375rem; }
+    .se-sub__template .text-xs { font-size: 0.8125rem; }
+    .se-sub__template .text-xs { flex-direction: row; flex-wrap: wrap; column-gap: 1rem; }
+    .se-sub__template .text-xs > * + * { margin-top: 0 !important; }
+  }
+
+  /* Filter tabs (All, Awaiting signature, Completed) and the Filter button: one height, sized to their labels. */
+  .se-tab { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; height: 2.5rem; padding-inline: 0.75rem; border-width: 1px; border-radius: 0.75rem; font-size: 1rem; color: #1f2948; white-space: nowrap; }
+  .se-tab .badge { font-size: 0.8125rem; }
+
+  /* Pagination: sentence case, no shouting. */
+  .se-pager .btn, .se-pager .join-item { text-transform: none; letter-spacing: 0; font-weight: 600; }
+
+  /* Templates index: the first-run tour as a slim banner above the grid. */
+  .se-tour { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1.5rem; margin-bottom: 1rem; padding: 0.875rem 1.25rem; border: 1px solid #d8d0c1; border-radius: 1rem; background: #fff; }
+  .se-tour__title { margin: 0; font-size: 1rem; font-weight: 600; color: #1f2948; }
+  .se-tour__text { margin: 0.125rem 0 0; font-size: 0.875rem; color: #3a4461; }
+  .se-tour__actions { display: flex; gap: 0.5rem; flex: none; }
+  .se-tour__actions .btn { height: 2.25rem; min-height: 2.25rem; padding-inline: 1.25rem; font-size: 0.875rem; }
+
+  /* Envelope page header: a clear gap between a long title and the first action. */
+  .se-app-header .se-wrap--wide .se-page-zone { column-gap: 1.5rem; }
+  /* The signers toggle sits in the header row on phones, beside the other page actions. */
+  .se-signers-toggle .white-button { gap: 0.375rem; }
+
+  /* Record panel: the litigation hold reads like the other facts, its value under its label. */
+  .se-hold--panel .se-hold__row { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 0.25rem; }
+  .se-hold--panel .se-hold__label { font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #59697a; gap: 0.3rem; }
+  .se-hold--panel .se-hold__label svg { width: 0.875rem; height: 0.875rem; }
+  .se-hold--panel .se-hold__none { color: #1f2948; font-weight: 500; }
+  /* Place and release are the same size and shape; release keeps the destructive colour. */
+  .se-hold__action { height: 2rem; min-width: 7.5rem; justify-content: center; border-radius: 999px; padding-inline: 0.875rem; }
+
+  /* Send-recipients panel. In the modal: the template name above the tabs. Opened as a page: the content edge, a reading width, its own heading, and Send sized to its label on wide screens. */
+  .se-send__template { margin: 0.75rem 1.25rem 0; font-size: 0.875rem; color: #4f5d70; overflow-wrap: anywhere; }
+  .se-send__template strong { color: #1f2948; font-weight: 600; }
+  .se-send--page { width: 100%; max-width: 72rem; margin-inline: auto; padding: 1.5rem 1rem 2.5rem; }
+  .se-send--page > * { max-width: 44rem; }
+  .se-send--page .se-send__template { margin: 0.25rem 0 0; }
+  .se-send--page .se-send__tabs { padding-inline: 0; margin-top: 1.25rem; }
+  .se-send--page .se-send__tabs > div { justify-content: flex-start; }
+  .se-send--page > .px-5 { padding-inline: 0; }
+  .se-send__head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+  .se-send__title { margin: 0; font-size: 1.5rem; font-weight: 700; line-height: 1.25; color: #1f2948; }
+  .se-send__close { display: inline-flex; align-items: center; justify-content: center; width: 2.25rem; height: 2.25rem; border-radius: 999px; color: #1f2948; }
+  .se-send__close:hover { background: #e9e3d8; }
+  .se-send__close:focus-visible { outline: 2px solid #2f3e68; outline-offset: 2px; }
+  @media (min-width: 768px) {
+    .se-send--page { padding-inline: 0.5rem; }
+    .se-send--page .se-send__title { font-size: 1.875rem; }
+    .se-send--page .form-control > .base-button, .se-send--page #list_form_buttons > .base-button { width: auto; align-self: flex-start; min-width: 12rem; padding-inline: 2.5rem; }
+  }
+  @media (max-width: 400px) { .se-send__tabs label { padding-inline: 0.625rem; } }
+  /* An open modal holds the page still. Opened as a page of its own (a direct link), its backdrop covers the whole page, footer included. */
+  html:has(turbo-modal.modal-open) { overflow: hidden; }
+  body:has(.se-modal-page) { position: relative; }
+  turbo-modal.modal-open:has(.se-modal-page) { position: absolute; inset: 0; min-height: 100%; }
+  html:has(.se-modal-page) { overflow: auto; }
+  /* Template builder header on phones: a long name ends in an ellipsis (the full name shows while it is edited). */
+  @media (max-width: 767px) {
+    .se-builder-header .template-name { min-width: 0; max-width: 100%; }
+    .se-builder-header .template-name > span:not(:focus) { display: block; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  }
 </style>

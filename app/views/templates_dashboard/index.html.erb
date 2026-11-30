@@ -55,6 +55,31 @@
       <%= render 'shared/templates_order_select', with_recently_used: @pagy.count.present? && @pagy.count < 1_000, selected_order: %>
     <% end %>
   <% end %>
+  <%# StevensED: the first-run tour as a slim banner above the templates, not a card in their grid. %>
+  <% if @templates.present? && ((show_dropzone && current_user.created_at > 2.weeks.ago && current_user == true_user) || params[:tour] == 'true') %>
+    <% user_config = current_user.user_configs.find_or_initialize_by(key: UserConfig::SHOW_APP_TOUR) %>
+    <% if user_config.new_record? || user_config.value || params[:tour] == 'true' %>
+      <div class="hidden md:block">
+        <app-tour id="app_tour" data-show-tour="<%= params[:tour] == 'true' || user_config.value %>" data-type="dashboard" data-next-page-path="<%= @templates.first && can?(:edit, @templates.first) ? edit_template_path(@templates.first, params.permit(:tour)) : settings_account_path %>" data-i18n="<%= t('app_tour').to_json %>"></app-tour>
+        <% if user_config.new_record? && !params.key?(:tour) %>
+          <div id="app_tour_manager" class="se-tour">
+            <div class="min-w-0">
+              <p class="se-tour__title"><%= t('welcome_to_docuseal') %></p>
+              <p class="se-tour__text"><%= t('start_a_quick_tour_to_learn_how_to_create_and_send_your_first_document') %></p>
+            </div>
+            <div class="se-tour__actions">
+              <remove-on-event data-on="submit" data-selector-id="app_tour_manager" class="block">
+                <%= button_to button_title(title: t('skip'), icon_disabled: svg_icon('loader', class: 'w-4 h-4 animate-spin')), user_configs_path, params: { user_config: { key: UserConfig::SHOW_APP_TOUR, value: false } }, class: 'btn btn-sm btn-outline', method: :post %>
+              </remove-on-event>
+              <app-tour-start class="block">
+                <%= button_to t('start_tour'), user_configs_path, params: { user_config: { key: UserConfig::SHOW_APP_TOUR, value: true } }, class: 'btn btn-sm btn-neutral text-white', method: :post %>
+              </app-tour-start>
+            </div>
+          </div>
+        <% end %>
+      </div>
+    <% end %>
+  <% end %>
   <% if @template_folders.present? || @show_default_folder || @show_shared_folder %>
     <div class="grid gap-4 md:grid-cols-3 <%= 'mb-6' if @templates.present? %>">
       <% if @show_default_folder %>
@@ -71,32 +96,6 @@
     <div class="grid gap-4 md:grid-cols-3">
       <%= render partial: 'templates/template', collection: @templates %>
       <%= render 'shared/infinite_scroll', pagy: @pagy if turbo_native_app? %>
-      <% if (show_dropzone && current_user.created_at > 2.weeks.ago && current_user == true_user) || params[:tour] == 'true' %>
-        <% user_config = current_user.user_configs.find_or_initialize_by(key: UserConfig::SHOW_APP_TOUR) %>
-        <% if user_config.new_record? || user_config.value || params[:tour] == 'true' %>
-          <div class="hidden md:block">
-            <app-tour id="app_tour" data-show-tour="<%= params[:tour] == 'true' || user_config.value %>" data-type="dashboard" data-next-page-path="<%= @templates.first && can?(:edit, @templates.first) ? edit_template_path(@templates.first, params.permit(:tour)) : settings_account_path %>" data-i18n="<%= t('app_tour').to_json %>"></app-tour>
-            <% if user_config.new_record? && !params.key?(:tour) %>
-              <div id="app_tour_manager" class="min-h-36 rounded-2xl pt-4 pb-4 px-6 w-full border border-dashed border-base-300">
-                <div class="text-lg leading-snug text-center font-semibold text-base-content text-balance">
-                  <%= t('welcome_to_docuseal') %>
-                </div>
-                <div class="my-2 text-center text-xs text-base-content/70">
-                  <%= t('start_a_quick_tour_to_learn_how_to_create_and_send_your_first_document') %>
-                </div>
-                <div class="flex gap-2 mt-3 w-full">
-                  <remove-on-event data-on="submit" data-selector-id="app_tour_manager" class="block w-full">
-                    <%= button_to button_title(title: t('skip'), icon_disabled: svg_icon('loader', class: 'w-4 h-4 animate-spin')), user_configs_path, params: { user_config: { key: UserConfig::SHOW_APP_TOUR, value: false } }, class: 'btn btn-sm btn-outline w-full', form_class: 'flex-1', method: :post %>
-                  </remove-on-event>
-                  <app-tour-start class="block w-full">
-                    <%= button_to t('start_tour'), user_configs_path, params: { user_config: { key: UserConfig::SHOW_APP_TOUR, value: true } }, class: 'btn btn-sm btn-neutral text-white w-full', form_class: 'flex-1', method: :post %>
-                  </app-tour-start>
-                </div>
-              </div>
-            <% end %>
-          </div>
-        <% end %>
-      <% end %>
     </div>
   <% end %>
 </dashboard-dropzone>

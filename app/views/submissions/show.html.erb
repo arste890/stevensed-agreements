@@ -37,6 +37,22 @@
   <% unless native_tab == 'recipients' %>
     <% page_actions = capture do %>
       <div class="flex items-center gap-3">
+        <%# StevensED: on phones the signers panel opens from the header row, so nothing floats over the document. %>
+        <% unless native_tab %>
+          <toggle-visible data-element-ids="<%= %w[document_view parties_view].to_json %>" class="md:hidden flex se-signers-toggle">
+            <label class="white-button">
+              <input type="checkbox" class="peer hidden" data-action="click:toggle-visible#trigger">
+              <span class="peer-checked:hidden flex items-center gap-1.5">
+                <%= svg_icon('users', class: 'w-5 h-5') %>
+                <span><%= t('signers') %></span>
+              </span>
+              <span class="hidden peer-checked:flex items-center gap-1.5">
+                <%= svg_icon('file_text', class: 'w-5 h-5') %>
+                <span><%= t('document') %></span>
+              </span>
+            </label>
+          </toggle-visible>
+        <% end %>
         <% if signed_in? && can?(:destroy, @submission) && @submission.archived_at? && !@submission.completed_at? %>
           <native-action data-label="<%= t('unarchive') %>" data-icon="rotate" data-section="archive">
             <%= button_to button_title(title: t('unarchive'), disabled_with: t('unarchive')[0..-2], icon: svg_icon('rotate', class: 'w-6 h-6')), submission_unarchive_index_path(@submission), class: 'btn btn-primary btn-ghost text-base hidden md:flex' %>
@@ -44,7 +60,7 @@
         <% end %>
         <% if @submission.audit_trail.present? %>
           <native-action data-label="<%= t('audit_log') %>" data-icon="external_link">
-            <a href="<%= ActiveStorage::Blob.proxy_path(@submission.audit_trail.blob, expires_at: 4.hours.from_now) %>" class="white-button" target="_blank">
+            <a href="<%= ActiveStorage::Blob.proxy_path(@submission.audit_trail.blob, expires_at: 4.hours.from_now) %>" class="white-button" target="_blank" title="<%= t('stevensed.audit_log_title') %>" aria-label="<%= t('audit_log') %>">
               <%= svg_icon('external_link', class: 'w-6 h-6') %>
               <span class="hidden md:inline"><%= t('audit_log') %></span>
             </a>
@@ -61,7 +77,7 @@
         <% elsif signed_in? && !is_generating %>
           <native-action data-label="<%= t('event_log') %>" data-icon="logs">
             <open-modal-mobile class="flex">
-              <%= link_to submission_events_path(@submission), class: 'white-button', data: { turbo_frame: :modal } do %>
+              <%= link_to submission_events_path(@submission), class: 'white-button', title: t('stevensed.event_log_title'), aria: { label: t('event_log') }, data: { turbo_frame: :modal } do %>
                 <%= svg_icon('logs', class: 'w-6 h-6') %>
                 <span class="hidden md:block"><%= t('event_log') %></span>
               <% end %>
@@ -159,7 +175,7 @@
     <% else %>
       <%# StevensED: title and actions live in the institutional header. %>
       <% content_for(:stevensed_page_title) do %>
-        <a href="<%= signed_in? && @submission.account_id == current_account&.id && @submission.template ? template_path(@submission.template) : '/' %>"><h1><%= @submission.name || @submission.template&.name %></h1></a>
+        <a href="<%= signed_in? && @submission.account_id == current_account&.id && @submission.template ? template_path(@submission.template) : '/' %>" title="<%= @submission.name || @submission.template&.name %>"><h1><%= @submission.name || @submission.template&.name %></h1></a>
       <% end %>
       <% content_for(:stevensed_page_actions, page_actions) %>
       <% if is_generating %>
@@ -421,20 +437,6 @@
   <% if native_tab == 'document' %>
     <native-action data-placement="tab" data-native="tab" data-label="<%= t('document') %>" data-haptic="true" data-selected="true"></native-action>
     <native-action data-placement="tab" data-native="tab" data-label="<%= t('recipients') %>" data-haptic="true" data-url="<%= tab_submission_path(@submission, tab: 'recipients') %>"></native-action>
-  <% elsif !native_tab %>
-    <toggle-visible data-element-ids="<%= %w[document_view parties_view].to_json %>">
-      <label class="md:hidden btn btn-sm btn-neutral text-white text-base z-10 fixed bottom-2 right-2 h-16 shadow-lg">
-        <input type="checkbox" class="peer hidden" data-action="click:toggle-visible#trigger">
-        <span class="peer-checked:hidden flex items-center space-x-2">
-          <%= svg_icon('users', class: 'w-8 h-8') %>
-          <span><%= t('signers') %></span>
-        </span>
-        <span class="hidden peer-checked:flex items-center">
-          <%= svg_icon('chevron_left', class: 'w-8 h-8') %>
-          <span><%= t('back') %></span>
-        </span>
-      </label>
-    </toggle-visible>
   <% end %>
 </div>
 <% unless request.headers['HTTP_X_TURBO_REQUEST_ID'] %>

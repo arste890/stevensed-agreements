@@ -7,7 +7,7 @@
     <div class="se-hold__row">
       <span class="se-hold__label"><%= svg_icon(hold ? 'lock' : 'lock_open', class: 'w-4 h-4') %><%= t('stevensed.retention.hold_title') %></span>
       <% if hold %>
-        <span class="se-status se-status--hold"><%= t('stevensed.retention.hold_on_short') %></span>
+        <span class="se-status se-status--hold"><span class="se-status__dot" aria-hidden="true"></span><%= t('stevensed.retention.hold_on_short') %></span>
       <% else %>
         <span class="se-hold__none"><%= t('stevensed.retention.hold_none') %></span>
       <% end %>

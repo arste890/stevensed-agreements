@@ -10,7 +10,7 @@ en:
         submitter_view_invitation_email: View-only invitation
         submitter_invitation_reminder_email: Reminder
         submitter_completed_email: Completion notice to the sender
-        submitter_documents_copy_email: Documents copy to the signer
+        submitter_documents_copy_email: Signed copy to each signer
       descriptions:
         submitter_invitation_email: Sent to each recipient with a link to review and sign or complete the document.
         submitter_view_invitation_email: Sent to recipients who only need to review the document.
