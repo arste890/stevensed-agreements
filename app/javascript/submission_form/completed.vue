@@ -59,7 +59,7 @@
           class="base-button flex items-center space-x-1 flex-1 completed-form-download-button"
           :class="{ '!rounded-r-none !pr-2': !isWebView }"
           :disabled="isDownloading"
-          :aria-label="`${t('download')}: ${t('download_kind_documents')}`"
+          :aria-label="`${t('download')}: ${t(awaitingOthers ? 'download_kind_documents_partial' : 'download_kind_documents')}`"
           @click.prevent="download('documents')"
         >
           <IconInnerShadowTop
@@ -103,7 +103,7 @@
                 class="w-5 h-5"
                 aria-hidden="true"
               />
-              <span class="whitespace-nowrap">{{ t(`download_kind_${kind}`) }}</span>
+              <span class="whitespace-nowrap">{{ t(awaitingOthers && kind === 'documents' ? 'download_kind_documents_partial' : `download_kind_${kind}`) }}</span>
             </button>
           </li>
         </ul>

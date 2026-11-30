@@ -1,6 +1,7 @@
 const en = {
   download_choices: 'Download choices',
   download_kind_documents: 'Signed document',
+  download_kind_documents_partial: 'Copy signed so far',
   download_kind_audit: 'Signing record (audit log)',
   download_kind_combined: 'Both, in one PDF',
   signed_on_date: 'Signed on {date}',
