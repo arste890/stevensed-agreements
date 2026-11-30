@@ -175,4 +175,12 @@
   @media (min-width: 640px) {
     .se-legal-list > div { grid-template-columns: 12rem minmax(0, 1fr); gap: 1rem; align-items: baseline; }
   }
+  /* A signer who prints the completed page gets a clean confirmation: the document name, the heading and the signed
+     date, without buttons, menus or links (the record itself is the emailed copy and the download). */
+  @media print {
+    .se-done--page .se-done__actions, .se-done--page .se-signer-resubmit, .se-done--page form,
+    .se-signer-footer, .se-site-header nav { display: none !important; }
+    body:has(.se-done--page), body:has(.se-done--page) .se { background: #fff !important; }
+    .se-done--page { margin-top: 1.5rem; }
+  }
 </style>

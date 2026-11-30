@@ -31,7 +31,7 @@ module Stevensed
       '.se-rule, .se-cell, .se-details' => 'border-color:#3A4670 !important;',
       '.se-panel' => 'border-color:#5B6A99 !important;',
       '.se-label-cell' => 'color:#C9D0DE !important;',
-      '.se-content a, .se-link' => 'color:#F2C4C6 !important;',
+      '.se-content a, .se-link' => 'color:#B7C7F0 !important;', # light blue, as links in the app's dark theme
       '.se-header-title' => 'color:#FFFFFF !important;',
       '.se-header-muted' => 'color:#D5DBE7 !important;',
       '.se-footer' => 'color:#C9D0DE !important;',
