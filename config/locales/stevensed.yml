@@ -642,7 +642,7 @@ en:
       completed_eyebrow: Completed
       completed_title: 'Re: Agreement completed, %{name}'
       completed_preheader: '"%{name}" has been completed by all parties.'
-      completed_attachments: You can also open the record from its envelope page.
+      completed_attachments: The record also stays available in StevensED Agreements.
       attached_document_and_audit: The completed document and its audit log are attached as separate PDFs.
       attached_document: The completed document is attached.
       attached_audit: The audit log is attached.
