@@ -1,18 +1,18 @@
 <% content_for(:html_title, "#{t('stevensed.legal_notices')} | #{Docuseal.product_name}") %>
 <%= render 'stevensed/styles' %>
 <div class="se">
-  <%= render 'stevensed/header' %>
+  <%= render 'stevensed/header', show_sign_in: false %>
   <div id="main" class="se-wrap">
     <article class="se-prose">
       <h1 class="se-serif"><%= t('stevensed.legal_notices') %></h1>
       <h2><%= Docuseal.product_name %></h2>
       <p><%= Docuseal.product_name %> is operated by StevensED LLC, <%= Stevensed::OFFICE %>. Questions about agreements or this service: <a href="mailto:<%= Stevensed::CONTACT_EMAIL %>"><%= Stevensed::CONTACT_EMAIL %></a>.</p>
       <h2>Software</h2>
-      <p>This service is built on DocuSeal, open source document signing software, copyright 2023-2026 DocuSeal LLC, and is modified by StevensED LLC. Powered by <a href="https://www.docuseal.com">DocuSeal</a>.</p>
-      <p>The original and modified software are licensed under the GNU Affero General Public License, version 3, with additional terms under its Section 7(b). The program is distributed without any warranty, to the extent permitted by law; see sections 15 and 16 of the licence.</p>
+      <p>This service is powered by <a href="https://www.docuseal.com">DocuSeal</a>, open source document signing software, copyright 2023-2026 DocuSeal LLC, and is modified by StevensED LLC.</p>
+      <p>The original and modified software are licensed under the GNU Affero General Public License, version 3, with additional terms under its Section 7(b). The program is distributed without any warranty, to the extent permitted by law; see sections 15 and 16 of the license.</p>
       <dl class="se-legal-list">
         <div>
-          <dt>Licence</dt>
+          <dt>License</dt>
           <dd><a href="https://www.gnu.org/licenses/agpl-3.0.html">GNU Affero General Public License, version 3</a></dd>
         </div>
         <div>

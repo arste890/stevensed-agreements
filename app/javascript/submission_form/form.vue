@@ -96,6 +96,7 @@
       v-else
       id="complete_form_button"
       class="btn btn-sm btn-neutral text-white px-4 w-full flex justify-center"
+      :class="{ 'se-finish--pending': emptyValueRequiredStep }"
       form="complete_form"
       type="submit"
       name="completed"
@@ -439,7 +440,7 @@
                 value="true"
               >
               <div
-                class="space-y-3.5 mx-auto"
+                class="space-y-1 w-full se-checkbox-list"
               >
                 <template v-if="isAnonymousChecboxes || !showFieldNames">
                   <span class="text-xl">
@@ -460,7 +461,7 @@
                   >
                     <label
                       :for="field.uuid"
-                      class="flex items-center space-x-3 checkbox-label"
+                      class="flex items-center gap-3 checkbox-label se-checkbox-row"
                     >
                       <input
                         type="hidden"
@@ -688,8 +689,12 @@
       <nav
         v-if="!isCompleted && stepFields.length > 2 && stepFields.length < 80"
         :aria-label="t('form_progress')"
-        class="flex justify-center mt-3 sm:mt-4 mb-0 sm:mb-1 select-none"
+        class="flex justify-center items-center gap-3 mt-3 sm:mt-4 mb-0 sm:mb-1 select-none se-steps-nav"
       >
+        <span
+          class="se-step-count"
+          aria-hidden="true"
+        >{{ t('step_n_of_m').replace('{n}', stepProgress.n).replace('{m}', stepProgress.m) }}</span>
         <div class="flex items-center flex-wrap steps-progress">
           <template
             v-for="(step, index) in stepFields"
@@ -700,8 +705,8 @@
               type="button"
               :aria-label="`${t('step')} ${index + 1}`"
               :aria-current="index === currentStep ? 'step' : undefined"
-              class="inline border border-base-300 h-3 w-3 rounded-full mx-1 mt-1 p-0"
-              :class="{ 'bg-base-300 steps-progress-current': index === currentStep, 'bg-base-content': (index < currentStep && stepFields[index].every((f) => !f.required || ![null, undefined, ''].includes(values[f.uuid]))) || isCompleted, 'bg-white': index > currentStep }"
+              class="inline rounded-full p-0 se-dot"
+              :class="{ 'steps-progress-current se-dot--current': index === currentStep, 'se-dot--done': index !== currentStep && (stepFields[index].every((f) => !f.required || ![null, undefined, ''].includes(values[f.uuid])) && (index < currentStep || isCompleted)), 'se-dot--todo': index !== currentStep && !(index < currentStep && stepFields[index].every((f) => !f.required || ![null, undefined, ''].includes(values[f.uuid]))) }"
               @click="isCompleted ? '' : [saveStep(), goToStep(index, true)]"
             />
           </template>
@@ -1148,6 +1153,12 @@ export default {
     filledRequiredFieldsCount () {
       return this.stepFields.flat().filter((f) => f.required && !isEmpty(this.values[f.uuid])).length
     },
+    stepProgress () {
+      const visible = this.stepFields.map((step, index) => index).filter((index) => !this.onlyRequiredFields || this.stepFields[index].some((f) => f.required))
+      const position = visible.indexOf(this.currentStep)
+
+      return { n: position === -1 ? Math.min(this.currentStep + 1, visible.length) : position + 1, m: visible.length }
+    },
     guideStep () {
       if (!this.guidedSigning || this.isCompleted || this.isInvite || !this.stepFields.length) return null
 
@@ -1425,6 +1436,10 @@ export default {
     currentStep () {
       this.stepError = ''
     },
+    isCompleted (value) {
+      // StevensED: after signing, the header drops its signing actions (the completed card carries Download).
+      document.documentElement.classList.toggle('se-signing-done', !!value)
+    },
     currentStepFields (value) {
       if (isEmpty(value) && this.currentStep > 0) {
         this.currentStep -= 1
@@ -1450,6 +1465,10 @@ export default {
   },
   beforeUnmount () {
     screen?.orientation?.removeEventListener('change', this.onOrientationChange)
+    this.dockObserver?.disconnect()
+  },
+  updated () {
+    this.observeDock()
   },
   mounted () {
     // StevensED: start fetching the typed signature font as soon as the form opens, not when the step is reached.
@@ -1537,8 +1556,17 @@ export default {
         scrollbox.classList.add('h-full', 'overflow-y-auto')
         scrollbox.parentNode.classList.add('h-screen', 'h-[100dvh]', 'overflow-y-auto')
         scrollbox.parentNode.style.maxHeight = '-webkit-fill-available'
+
+        // StevensED: the sticky institutional header sits above the scroll area, which takes the rest of the screen.
+        const stickyHeader = root.querySelector?.('.se-site-header--sticky')
+
+        if (stickyHeader) {
+          scrollbox.parentNode.style.height = `calc(100dvh - ${stickyHeader.offsetHeight}px)`
+        }
       })
     }
+
+    this.$nextTick(() => this.observeDock())
 
     this.$nextTick(() => {
       this.recalculateButtonDisabledKey = Math.random()
@@ -1554,6 +1582,28 @@ export default {
     })
   },
   methods: {
+    observeDock () {
+      // StevensED: the page keeps room for the docked field card (its live height in --se-dock-h), so the light
+      // footer ends the page just above the card instead of floating mid-screen.
+      if (typeof ResizeObserver === 'undefined') return
+
+      const root = this.$root.$el?.parentNode?.getRootNode?.() || document
+      const el = root.getElementById?.('form_container') || root.getElementById?.('expand_form_button')
+
+      if (el === this.dockedEl) return
+
+      this.dockObserver ||= new ResizeObserver(() => {
+        const height = this.dockedEl?.offsetHeight || 0
+
+        document.documentElement.style.setProperty('--se-dock-h', `${height}px`)
+      })
+
+      if (this.dockedEl) this.dockObserver.unobserve(this.dockedEl)
+
+      this.dockedEl = el
+
+      if (el) this.dockObserver.observe(el)
+    },
     normalizeFormula: FormulaFieldAreas.methods.normalizeFormula,
     calculateFormula: FormulaFieldAreas.methods.calculateFormula,
     dateFormulaValue: FormulaFieldAreas.methods.dateFormulaValue,

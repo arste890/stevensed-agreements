@@ -1119,7 +1119,7 @@ RSpec.describe 'Signing Form' do
     it 'records the consent before the form can be signed' do
       visit submit_form_path(slug: submitter.slug)
 
-      expect(page).to have_content('Please review and sign these documents')
+      expect(page).to have_content('Please review and sign this document')
       expect(page).to have_button('Continue', disabled: true)
 
       accept_esign_consent

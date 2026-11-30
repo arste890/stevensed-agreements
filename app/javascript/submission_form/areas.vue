@@ -149,8 +149,18 @@ export default {
       const areaRef = this.areaRefs.find((a) => a.area === area)
 
       if (areaRef) {
+        // StevensED: below the sticky institutional header, the field (with its label tag above it) lands clear of
+        // the header: its height plus room for the tag and spacing.
+        const stickyHeader = !this.isMobileContainer && (!this.scrollEl || this.scrollEl === document.documentElement) &&
+          document.querySelector('.se-site-header--sticky, #signing_form_header')
+
         if (this.isMobileContainer) {
           this.scrollInContainer(areaRef.$el)
+        } else if (stickyHeader) {
+          const areaTop = areaRef.$el.getBoundingClientRect().top
+          const offset = stickyHeader.getBoundingClientRect().height + 56
+
+          window.scrollTo({ top: Math.max(window.scrollY + areaTop - offset, 0), behavior: 'smooth' })
         } else {
           const targetRect = areaRef.$refs.scrollToElem.getBoundingClientRect()
           const scrollEl = this.scrollEl || window
@@ -176,6 +186,26 @@ export default {
 
       const scrollbox = root.getElementById('scrollbox')
       const formContainer = root.getElementById('form_container')
+
+      // StevensED: with the sticky institutional header above the scroll area, place the field between the header
+      // (with room for its label tag) and the docked field card, measured on screen.
+      const stickyHeader = root.querySelector?.('.se-site-header--sticky, #signing_form_header')
+
+      if (stickyHeader && formContainer && formContainer.offsetHeight) {
+        const targetRect = target.getBoundingClientRect()
+        const top = stickyHeader.getBoundingClientRect().bottom + 56
+        const bottom = formContainer.getBoundingClientRect().top - 16
+        let delta = targetRect.bottom - bottom
+
+        if (targetRect.top - delta < top) delta = targetRect.top - top
+
+        const scroller = scrollbox.scrollHeight > scrollbox.clientHeight ? scrollbox : scrollbox.parentNode
+
+        scroller.scrollBy({ top: delta, behavior: 'smooth' })
+
+        return
+      }
+
       const container = root.body || root.querySelector('div')
 
       const isAndroid = /android/i.test(navigator.userAgent)

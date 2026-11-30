@@ -48,7 +48,7 @@ en:
     send_email_copy_with_completed_documents_to_a_specified_bcc_address: Each completed document is also emailed to this address as a blind copy. Separate several addresses with commas.
     show_confetti_on_successful_completion: Show a confetti animation when a signer finishes a form
     send_from_email: Send from address
-    dont_remember_your_current_password_click_here_to_reset_it_html: 'Forgot your current password? <label class="link" for="resend_password_button">Click here</label> to receive a reset link by email.'
+    dont_remember_your_current_password_click_here_to_reset_it_html: 'Forgot your current password? <label class="link" for="resend_password_button">Email me a reset link</label>'
     remove_pdf_form_fillable_fields_from_the_signed_pdf_flatten_form: Remove fillable fields from signed PDFs so they cannot be edited
     # Signer-facing pages (sign-in, header, footer, signer completed page)
     sign_in: Sign in
@@ -63,7 +63,8 @@ en:
     upload_a_new_document: Upload a new document
     welcome_to_docuseal: Welcome to StevensED Agreements
     start_tour: Start tour
-    back_to_active: Back to active
+    back_to_active: Back to submissions
+    archived_submissions: Archived submissions
     sign_yourself: Sign yourself
     sign_it_yourself: Sign it yourself
     send_to_recipients: Send to recipients
@@ -110,7 +111,8 @@ en:
       hold_placed_by: Placed by %{user} on %{date}
       hold_placed_by_user: Placed by %{user}
       hold_note_help: The matter or reference number from the instruction. Do not include names.
-      place_hold_title: Place a litigation hold on envelope %{id}
+      place_hold_title: Place a litigation hold
+      hold_subject: '%{form}, envelope %{id}'
       release_confirm: Release the litigation hold? The record can then be deleted at the end of its retention period.
     # The state of each signer in list rows while the envelope is open (templates/_submission).
     signer_state:
@@ -122,7 +124,11 @@ en:
     signer_download: Download the copy %{name} signed
     send_template: Template
     signer_copy_link: Copy the signing link for %{name}
-    audit_log_title: The certificate of completion and audit log (PDF)
+    audit_log_title: The certificate of completion and audit log (PDF, opens in a new tab)
+    awaiting_role: Awaiting %{role}
+    builder_phone_notice: Templates are edited on a larger screen. On a phone you can review the fields, and send or sign from the template page.
+    back_to_template: Back to template
+    back_to_envelope: Back to envelope
     event_log_title: Every event so far on this envelope
     record_panel:
       label: Record
@@ -164,6 +170,9 @@ en:
       earlier_version: Signed on an earlier form version
       superseded_notice_html: Superseded by %{link}, which the same signer completed on version %{version}. This record stays retrievable here.
       archived_notice: 'Archived by %{user}. Reason: %{reason}'
+      archived_marker: Archived
+      restore: Restore to active
+      delete_permanently: Delete permanently
     imported_records: Imported records
     imported_records_intro: Signed agreements imported on November 26, 2026 from the cloud e-signature service StevensED used before StevensED Agreements. Each document was checked against the SHA-256 value in its audit log. Records keep the retention period that applied when they were signed.
     no_imported_records: No imported records.
@@ -190,6 +199,7 @@ en:
     signer_document_signed: Document signed
     signer_form_completed: Form completed
     signer_completed_lede: Thank you. Your copy is kept in StevensED's records.
+    submit_a_new_response: Submit a new response
     signer_footer_contact: Contact
     sign_in_with_saml: Sign in with single sign-on
     or: or
@@ -199,7 +209,7 @@ en:
     my_agreements_intro: Agreements sent to %{email}. Open one to view or download the signed copy.
     no_agreements: No agreements have been sent to your email address yet.
     no_agreements_next: When an agreement is sent to you, it will be listed here and emailed to you with a link to sign.
-    never_signed_in: Not yet
+    never_signed_in: Not signed in yet
     signed_on: Signed %{date}
     awaiting_your_signature: Awaiting your signature
     questions_contact_html: Questions about an agreement? Contact <a class="underline" href="mailto:%{email}">%{email}</a>.
@@ -223,8 +233,8 @@ en:
     redirecting_to_sso: Taking you to StevensED sign-in. If nothing happens, choose the button below.
     dashboard: Dashboard
     office: Default office
-    office_none: None (StevensED)
-    office_hint: Preselected under “Send as” when you send a signature request. Offices are managed in Settings, Offices.
+    office_none: No office, send as StevensED
+    office_hint: Chosen for you under “Send as” when you send a signature request. You can add or rename offices on the Offices page.
     appearance: Appearance
     appearance_hint: System follows the light or dark setting of this device. Signing pages always follow the device.
     appearance_system: System
@@ -232,7 +242,62 @@ en:
     appearance_dark: Dark
     appearance_save: Save appearance
     appearance_saved: Appearance has been saved.
+    # Settings screens, round 2 (fix stream B).
     settings:
+      outgoing_email_server: Outgoing email server
+      outgoing_email_server_intro: The mail server StevensED Agreements uses to send signature requests, reminders and completed copies. Your email provider or IT administrator can give you these details.
+      smtp_host_hint: The server name, for example smtp.office365.com.
+      smtp_port_hint: Usually 587 for STARTTLS, or 465 for SSL.
+      smtp_username_hint: Often the full email address of the sending account.
+      smtp_password_hint: Leave blank to keep the saved password.
+      smtp_domain_hint: Only if your provider asks for a HELO domain.
+      smtp_authentication_hint: How the server checks the username and password. Plain is correct for most providers.
+      smtp_from_hint: The address recipients see in the From line.
+      security_starttls: STARTTLS
+      security_starttls_hint: Connects normally, then switches to encryption. The usual choice for port 587.
+      security_tls: TLS
+      security_tls_hint: Encrypted from the first byte, with the certificate checked.
+      security_ssl: SSL
+      security_ssl_hint: Encrypted from the first byte. The usual choice for port 465.
+      security_noverify: TLS without certificate check
+      security_noverify_hint: Encrypted, but the server certificate is not checked. Use only for an internal server.
+      webhook_url_hint: StevensED Agreements sends a POST request with a JSON body to this address when a selected event happens.
+      webhook_events: Events to send
+      show_example_payload: Show example payload
+      example_payload_hint: The body sent for form.completed, built from the most recent completed form.
+      webhook_events_descriptions:
+        form_viewed: A signer opens the form
+        form_started: A signer starts filling it in
+        form_completed: A signer finishes and signs
+        form_declined: A signer declines to sign
+        submission_created: A signature request is sent
+        submission_completed: Every signer has finished
+        submission_expired: A request passes its expiry date
+        submission_archived: A request is archived
+        template_created: A template is created
+        template_updated: A template is changed
+        template_archived: A template is archived
+      upload_short: Upload
+      verify_drop_html: '<span class="font-medium">Click to upload</span> or drag a PDF here'
+      signature_and_initials: Signature and initials
+      signature_and_initials_hint: Used when you sign a document yourself, so you do not have to draw them each time.
+      no_signature: No signature saved
+      no_initials: No initials saved
+      two_step_heading: Two-step sign-in
+      two_step_off: 'Off'
+      two_step_on: 'On'
+      two_step_set_up: Set up two-step sign-in
+      two_step_remove: Turn off two-step sign-in
+      current_signature: Your saved signature
+      current_initials: Your saved initials
+      two_step_hint: Asks for a code from an authenticator app each time you sign in.
+      choose_image: Choose image
+      no_image_chosen: No image chosen
+      signing_form_options: Signing form options
+      completed_form_message_hint: The title and text a signer sees after finishing a form.
+      completed_form_button_hint: An optional button on the finished page that takes the signer to another website.
+      policy_links_hint: Links to policies shown to signers on the signing form.
+      bcc_placeholder: records@stevensed.org
       file_links_help: Files that signers attach are shown in the signed PDF and audit log as links that open the file.
     offices: Offices
     offices_intro: Offices that staff can choose under "Send as" when sending a signature request. The choice is shown as the requester in the email and in its From line.
@@ -517,7 +582,7 @@ en:
       completed_eyebrow: Completed
       completed_title: 'Re: Agreement completed, %{name}'
       completed_preheader: '"%{name}" has been completed by all parties.'
-      completed_attachments: The completed documents remain available on the submission page.
+      completed_attachments: You can also open the record from its envelope page.
       attached_document_and_audit: The completed document and its audit log are attached as separate PDFs.
       attached_document: The completed document is attached.
       attached_audit: The audit log is attached.

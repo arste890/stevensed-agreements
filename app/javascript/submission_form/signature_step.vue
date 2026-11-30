@@ -4,7 +4,7 @@
     class="relative"
   >
     <div
-      class="flex justify-between items-end w-full mb-3.5 md:mb-4"
+      class="flex flex-wrap justify-between items-end gap-y-2 w-full mb-3.5 md:mb-4 se-sig-head"
       :class="{ 'mb-2': !field.description }"
     >
       <label
@@ -19,7 +19,7 @@
           {{ field.name || t('signature') }}
         </template>
       </label>
-      <div class="space-x-2 flex flex-none">
+      <div class="gap-2 flex items-center se-sig-tools">
         <span
           v-if="isTextSignature && format !== 'typed_or_upload' && format !== 'typed' && format !== 'upload'"
           class="md:tooltip"
@@ -37,14 +37,14 @@
               :width="16"
               aria-hidden="true"
             />
-            <span class="hidden sm:inline">
+            <span>
               {{ t('draw') }}
             </span>
           </button>
         </span>
         <span
           v-else-if="withTypedSignature && format !== 'drawn_or_upload' && format !== 'typed_or_upload' && format !== 'typed' && format !== 'drawn' && format !== 'upload'"
-          class="md:tooltip ml-2"
+          class="md:tooltip"
           :class="{ 'hidden sm:inline': modelValue || computedPreviousValue || computedPrefillData }"
           :data-tip="t('type_text')"
         >
@@ -60,7 +60,7 @@
               :width="16"
               aria-hidden="true"
             />
-            <span class="hidden sm:inline">
+            <span>
               {{ t('type') }}
             </span>
           </button>
@@ -89,7 +89,7 @@
               accept="image/*"
               @change="drawImage"
             >
-            <span class="hidden sm:inline">
+            <span>
               {{ t('upload') }}
             </span>
           </button>
@@ -114,22 +114,23 @@
           <button
             type="button"
             :aria-label="t('sign_on_the_touchscreen')"
-            class="btn btn-sm btn-neutral font-medium hidden md:flex"
+            class="btn btn-sm btn-neutral font-medium hidden md:flex gap-1.5"
             :class="{ 'btn-outline': !isShowQr, 'text-white': isShowQr }"
             @click="isShowQr ? hideQr() : [isTextSignature = false, showQr()]"
           >
             <IconQrcode
-              :width="19"
-              :height="19"
+              :width="16"
+              :height="16"
               aria-hidden="true"
             />
+            <span>{{ t('use_phone') }}</span>
           </button>
         </span>
         <button
           type="button"
           :title="t('minimize')"
           :aria-label="t('minimize')"
-          class="py-1.5 inline md:hidden"
+          class="py-1.5 inline md:hidden se-sig-minimize"
           @click="$emit('minimize')"
         >
           <IconArrowsDiagonalMinimize2
@@ -173,12 +174,13 @@
       class="relative select-none"
     >
       <div
-        v-if="!modelValue && !computedPreviousValue && !computedPrefillData && !isShowQr && !isTextSignature && isSignatureStarted"
+        v-if="!modelValue && !computedPreviousValue && !computedPrefillData && !isShowQr && !isTextSignature"
         class="absolute top-1.5 right-1.5"
       >
         <button
           type="button"
-          class="btn btn-ghost font-medium btn-xs md:btn-sm"
+          class="btn btn-ghost font-medium btn-sm se-pad-clear"
+          :disabled="!isSignatureStarted"
           @click="[clear(), hideQr()]"
         >
           <IconReload
@@ -187,6 +189,13 @@
           />
           {{ t('clear') }}
         </button>
+      </div>
+      <div
+        v-if="!modelValue && !computedPreviousValue && !computedPrefillData && !isShowQr && !isTextSignature && !isSignatureStarted"
+        class="se-pad-hint"
+        aria-hidden="true"
+      >
+        {{ t('sign_here_with_your_finger_or_mouse') }}
       </div>
       <div
         v-if="isTextSignature"
@@ -325,11 +334,12 @@
     <div
       v-else-if="withDisclosure"
       dir="auto"
-      class="text-base-content/60 text-xs text-center w-full mt-1 select-none"
+      class="text-xs text-center w-full mt-2 select-none se-disclosure"
     >
       {{ t('by_clicking_you_agree_to_the').replace('{button}', buttonText.charAt(0).toUpperCase() + buttonText.slice(1)) }} <a
         href="https://policies.stevensed.org/#/doc/e-signature-consent"
         target="_blank"
+        rel="noopener"
       >
         <span class="inline md:hidden">
           {{ t('esignature_disclosure') }}
@@ -337,7 +347,7 @@
         <span class="hidden md:inline">
           {{ t('electronic_signature_disclosure') }}
         </span>
-      </a>
+      </a>.
     </div>
     <div
       v-else

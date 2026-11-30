@@ -4,18 +4,19 @@
 <% kind = Stevensed::Consents.kinds_for(ctx, submitter.metadata.to_h['stevensed_student_age']).first %>
 <% consent_template = state == :sign_consent ? Stevensed::Consents.current_template(submitter.account, kind) : nil %>
 <% disclosure_url = 'https://policies.stevensed.org/#/doc/e-signature-consent' %>
+<% single_document = (submitter.submission.template_schema.presence || submitter.submission.template&.schema).to_a.size <= 1 %>
 <esign-consent data-url="<%= submit_form_esign_consent_index_path(submitter.slug) %>" class="se-gate" role="dialog" aria-modal="true" aria-labelledby="se_consent_title">
   <div class="se-gate__card">
     <p class="se-gate__eyebrow se-gate__eyebrow--from"><%= Stevensed::Requesters.from_label(requester) %></p>
-    <h2 id="se_consent_title" class="se-gate__title">Please review and sign these documents</h2>
+    <h2 id="se_consent_title" class="se-gate__title"><%= single_document ? 'Please review and sign this document' : 'Please review and sign these documents' %></h2>
     <p class="se-gate__doc"><%= submitter.submission.name || submitter.submission.template&.name %></p>
     <% case state %>
     <% when :dob %>
       <form data-step="dob" class="se-gate__form">
-        <p class="se-gate__text">These documents are about a student. To make sure you have the right version, enter the student's date of birth. It is used for this check and, if the document asks for the student's date of birth, to fill it in; it is not kept anywhere else. Next, StevensED will ask for your consent to electronic records if it is not already on file (<a href="<%= disclosure_url %>" target="_blank" rel="noopener" data-new-tab>read it here<span class="sr-only"> (opens in a new tab)</span></a>).</p>
+        <p class="se-gate__text"><%= single_document ? 'This document is' : 'These documents are' %> about a student. To make sure you have the right version, enter the student’s date of birth. It is used for this check and, if the document asks for the student’s date of birth, to fill it in; it is not kept anywhere else. Next, StevensED will ask for your consent to electronic records if it is not already on file (<a href="<%= disclosure_url %>" target="_blank" rel="noopener" data-new-tab>read it here<span class="sr-only"> (opens in a new tab)</span></a>).</p>
         <label class="se-gate__field">
-          <span>Student's date of birth</span>
-          <input type="date" name="dob" aria-label="Student's date of birth" required max="<%= Time.zone.today.iso8601 %>" min="1900-01-01" autocomplete="off">
+          <span>Student’s date of birth</span>
+          <input type="date" name="dob" aria-label="Student’s date of birth" required max="<%= Time.zone.today.iso8601 %>" min="1900-01-01" autocomplete="off">
         </label>
         <p class="se-gate__error" data-role="error" hidden></p>
         <div class="se-gate__actions">
@@ -41,8 +42,8 @@
       <form data-step="checkbox" class="se-gate__form">
         <p class="se-gate__text">
           Before you continue, please read the
-          <a href="<%= disclosure_url %>" target="_blank" rel="noopener" data-new-tab>Electronic Records and Signature Consent (FRM-102)<span class="sr-only"> (opens in a new tab)</span></a>.
-          It explains your right to receive these documents on paper at no charge, how to withdraw your consent, and the hardware and software you need to open and keep electronic records.
+          <a href="<%= disclosure_url %>" target="_blank" rel="noopener" data-new-tab>Electronic Records and Signature Consent<span class="sr-only"> (opens in a new tab)</span></a>.
+          It explains your right to receive <%= single_document ? 'this document' : 'these documents' %> on paper at no charge, how to withdraw your consent, and the hardware and software you need to open and keep electronic records.
         </p>
         <label class="se-gate__check">
           <input type="checkbox" name="agree" value="1" data-role="agree">
@@ -61,10 +62,10 @@
       <% end %>
       <% if decline_modal_id %>
         <modal-button data-target="<%= decline_modal_id %>">
-          <button type="button" class="se-gate__link"><%= t('decline_to_sign', default: 'Decline to sign') %></button>
+          <button type="button" class="se-gate__link se-gate__link--decline"><%= t('decline_to_sign', default: 'Decline to sign') %></button>
         </modal-button>
       <% end %>
     </div>
-    <p class="se-gate__note">Paper copies are free of charge: choose "I prefer paper copies" above, or email <a href="mailto:<%= Stevensed::PAPER_COPY_EMAIL %>"><%= Stevensed::PAPER_COPY_EMAIL %></a>. Questions about signing: Office of Legal Operations &amp; Institutional Compliance, <a href="mailto:<%= Stevensed::CONTACT_EMAIL %>"><%= Stevensed::CONTACT_EMAIL %></a>.</p>
+    <p class="se-gate__note">Paper copies are free of charge: choose “I prefer paper copies” above. Questions about signing or paper copies: Office of Legal Operations and Institutional Compliance, <a href="mailto:<%= Stevensed::CONTACT_EMAIL %>"><%= Stevensed::CONTACT_EMAIL %></a>.</p>
   </div>
 </esign-consent>

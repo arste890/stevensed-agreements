@@ -6,8 +6,8 @@
       <li><a href="<%= legal_notices_path %>"><%= t('stevensed.legal_notices') %></a></li>
       <li><a href="<%= stevensed_accessibility_path %>">Accessibility</a></li>
       <li><a href="https://policies.stevensed.org" rel="noopener">Policy Library</a></li>
-      <li><a href="mailto:<%= Stevensed::CONTACT_EMAIL %>"><%= Stevensed::CONTACT_EMAIL %></a></li>
     </ul>
+    <p class="se-signer-footer__contact">Questions: <a href="mailto:<%= Stevensed::CONTACT_EMAIL %>"><%= Stevensed::CONTACT_EMAIL %></a></p>
   </footer>
 <% else %>
 <% policies = 'https://policies.stevensed.org/#/doc' %>
