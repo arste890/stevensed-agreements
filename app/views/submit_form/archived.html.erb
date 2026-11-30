@@ -1,9 +1,7 @@
-<div class="max-w-md mx-auto px-2 mt-12 mb-4">
+<div class="max-w-md mx-auto px-6 mt-10 mb-4 se-signer-page">
   <div class="space-y-6 mx-auto">
     <div class="space-y-6">
-      <div class="flex items-center justify-center">
-        <%= render 'start_form/banner' %>
-      </div>
+      <div class="flex items-center justify-center empty:hidden"><%= render 'start_form/banner' %></div>
       <div class="flex items-center bg-base-200 rounded-xl p-4 mb-4">
         <div class="flex items-center">
           <div class="mr-3">
@@ -13,7 +11,7 @@
             <p class="text-lg font-bold mb-1 [overflow-wrap:anywhere]"><%= @submitter.submission.name || @submitter.submission.template&.name %></p>
             <% if (voided = @submitter.metadata.to_h['stevensed_voided']) %>
               <%# StevensED: voided because the student's age does not match this version of the documents. %>
-              <p class="text-sm">This envelope is for <%= voided['expected'] %>, so it has been withdrawn. The Office of Legal Operations and Institutional Compliance has been notified and will send you the correct documents. You do not need to do anything else.</p>
+              <p class="text-sm">This envelope is for <%= voided['expected'] %>, and the date of birth entered does not match, so it has been withdrawn. The Office of Legal Operations and Institutional Compliance has been notified and will send you the correct documents. You do not need to do anything else.</p>
             <% else %>
               <p class="text-sm"><%= t('form_has_been_deleted_by_html', name: @submitter.account.name) %></p>
             <% end %>
@@ -23,4 +21,4 @@
     </div>
   </div>
 </div>
-<%= render 'shared/attribution', link_path: '/start', account: @submitter.account %>
+<%= render 'stevensed/footer', variant: :light %>

@@ -6,14 +6,15 @@
     role="status"
     tabindex="-1"
   >
-    <div class="font-medium text-2xl flex items-center space-x-1.5 mx-auto">
+    <div class="flex items-center gap-2 mx-auto completed-form-heading">
       <IconCircleCheck
-        class="inline text-green-600"
+        class="inline shrink-0 completed-form-icon"
         aria-hidden="true"
-        :width="30"
-        :height="30"
+        :width="26"
+        :height="26"
+        :stroke-width="1.75"
       />
-      <span class="completed-form-message-title">
+      <span class="font-semibold text-xl completed-form-message-title">
         {{ completedMessage.title || (hasSignatureFields ? (hasMultipleDocuments ? t('documents_have_been_signed') : t('document_has_been_signed')) : t('form_has_been_completed')) }}
       </span>
     </div>
@@ -25,6 +26,12 @@
         :string="completedMessage.body"
       />
     </div>
+    <p
+      v-else-if="withDownloadButton && (!isWebView || isNativeApp)"
+      class="mt-1 text-center completed-form-message-body"
+    >
+      {{ t('your_copy_is_ready') }}
+    </p>
     <div class="space-y-3 mt-5">
       <a
         v-if="completedButton.url"
@@ -33,7 +40,7 @@
         class="white-button flex items-center w-full completed-form-completed-button"
       >
         <span>
-          {{ completedButton.title || 'Back to Website' }}
+          {{ completedButton.title || 'Back to website' }}
         </span>
       </a>
       <button
@@ -139,16 +146,6 @@
           {{ t('create_a_free_account') }}
         </span>
       </a>
-    </div>
-    <div
-      v-if="attribution"
-      class="text-center mt-4"
-    >
-      <a
-        href="/legal"
-        target="_blank"
-        class="text-xs opacity-70 hover:underline"
-      >Legal notices</a>
     </div>
   </div>
 </template>

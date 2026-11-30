@@ -26,7 +26,8 @@
           <% end %>
         </div>
       <% end %>
-      <%= tag.details class: 'se-local', open: password_open do %>
+      <%# With single sign-on the password form is a disclosure; without it there is no summary, so a plain block (a bare details element shows the browser's own "Details" label). %>
+      <%= content_tag (sso ? :details : :div), class: 'se-local', open: (password_open if sso) do %>
         <% if sso && params[:local].blank? %>
           <summary><%= t('stevensed.use_password_instead') %></summary>
         <% end %>

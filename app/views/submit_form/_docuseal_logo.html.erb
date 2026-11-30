@@ -1,3 +1,6 @@
-<a href="<%= Stevensed::WEBSITE_URL %>" class="mx-auto flex items-center">
-  <img src="<%= Stevensed.logo_url(@submitter&.account) %>" alt="StevensED" class="h-12 md:h-16 w-auto object-contain">
-</a>
+<%# StevensED: the institutional header carries the brand lockup; this logo shows only where that header is omitted (frames, native app). %>
+<% if request.headers['Sec-Fetch-Dest'] == 'iframe' || request.headers['Turbo-Frame'].present? || turbo_native_app? %>
+  <a href="<%= Stevensed::WEBSITE_URL %>" class="mx-auto flex items-center">
+    <img src="<%= Stevensed.logo_url(@submitter&.account) %>" alt="StevensED" class="h-12 md:h-16 w-auto object-contain">
+  </a>
+<% end %>

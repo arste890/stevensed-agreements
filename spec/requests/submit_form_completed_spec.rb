@@ -72,7 +72,7 @@ describe 'Signing link completion page' do
       get submit_form_completed_path(submitter.slug)
 
       expect(download_menu?).to be(false)
-      expect(response.body).to include('Sign in with your StevensED account to download your copy')
+      expect(response.body).to include('Sign in to download')
     end
   end
 end

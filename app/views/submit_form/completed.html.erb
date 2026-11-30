@@ -1,10 +1,12 @@
 <% content_for(:stevensed_embed_state, 'completed') %>
 <% completed_at = @submitter.completed_at || @submitter.submission.completed_at %>
-<div class="max-w-md mx-auto px-2 mt-12 mb-4">
+<div class="max-w-md mx-auto px-6 mt-10 mb-4 se-signer-page">
   <div class="space-y-6 mx-auto">
     <div class="space-y-6">
-      <div class="flex items-center justify-center">
-        <%= render 'start_form/banner' %>
+      <div class="flex items-center justify-center empty:hidden"><%= render 'start_form/banner' %></div>
+      <div dir="auto">
+        <h1 class="se-signer-title"><%= t(@submitter.with_signature_fields? ? 'stevensed.signer_document_signed' : 'stevensed.signer_form_completed') %></h1>
+        <p class="se-signer-lede"><%= t('stevensed.signer_completed_lede') %></p>
       </div>
       <div class="flex items-center bg-base-200 rounded-xl p-4 mb-4">
         <div class="flex items-center">
@@ -23,10 +25,10 @@
     <div>
       <% if (Docuseal.multitenant? || Accounts.can_send_emails?(@submitter.account)) && @submitter.email.present? %>
         <toggle-submit>
-          <%= button_to button_title(title: t('send_copy_to_email'), disabled_with: t('sending'), icon: svg_icon('mail_forward', class: 'w-6 h-6')), send_submission_email_index_path, params: { submitter_slug: @submitter.slug }, class: 'white-button w-full' %>
+          <%= button_to button_title(title: t('stevensed.email_me_a_copy'), disabled_with: t('sending'), icon: svg_icon('mail_forward', class: 'w-6 h-6')), send_submission_email_index_path, params: { submitter_slug: @submitter.slug }, class: 'white-button w-full' %>
         </toggle-submit>
         <% if Templates.filter_undefined_submitters(@submitter.submission.template_submitters).size != 1 %>
-          <div class="divider uppercase"><%= t('or') %></div>
+          <div class="divider text-sm"><%= t('or') %></div>
         <% else %>
           <div class="py-2"></div>
         <% end %>
@@ -36,18 +38,21 @@
         <%# StevensED: Download gives the completed document; the menu offers all three (shared/stevensed_download_menu). %>
         <%= render 'shared/stevensed_download_menu', submission: @submitter.submission, full_width: true, src: ->(kind) { submit_form_documents_path(@submitter.slug, kind:) } %>
       <% elsif current_user.nil? %>
-        <p class="text-sm text-center">
-          <%= link_to t('stevensed.sign_in_to_download'), new_user_session_path, class: 'link font-medium' %>
-        </p>
+        <div class="space-y-2">
+          <%= link_to new_user_session_path, class: 'white-button w-full' do %>
+            <%= svg_icon('login', class: 'w-6 h-6') %><span><%= t('stevensed.sign_in_to_download') %></span>
+          <% end %>
+          <p class="text-sm text-center se-signer-hint"><%= t('stevensed.sign_in_to_download_hint') %></p>
+        </div>
       <% end %>
     </div>
     <% undefined_submitters = Templates.filter_undefined_submitters(@submitter.submission.template_submitters) %>
     <% if undefined_submitters.size == 1 && undefined_submitters.first['uuid'] == @submitter.uuid && Submitters::StartForm.can_resubmit?(@submitter) && @submitter.template && !@submitter.template.archived_at? %>
-      <div class="divider uppercase"><%= t('or') %></div>
+      <div class="divider text-sm"><%= t('or') %></div>
       <toggle-submit class="block">
         <%= button_to button_title(title: t('resubmit'), disabled_with: t('resubmit'), icon: svg_icon('reload', class: 'w-6 h-6')), resubmit_form_path, params: { resubmit: @submitter.slug }, method: :put, class: 'white-button w-full' %>
       </toggle-submit>
     <% end %>
   </div>
 </div>
-<%= render 'shared/attribution', link_path: '/start', account: @submitter.account %>
+<%= render 'stevensed/footer', variant: :light %>

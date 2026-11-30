@@ -127,7 +127,7 @@ RSpec.describe 'Signing Form' do
 
       # Completion runs inline in specs (documents, audit log and the signer's emailed copy), so allow for it.
       expect(page).to have_button('Download', wait: 10)
-      expect(page).to have_content('Document has been signed!')
+      expect(page).to have_content('Document signed')
 
       submitter = template.submissions.last.submitters.last
 
@@ -204,7 +204,7 @@ RSpec.describe 'Signing Form' do
       find('#submit_form_button').click
 
       expect(page).to have_button('Download', wait: 10)
-      expect(page).to have_content('Document has been signed!')
+      expect(page).to have_content('Document signed')
 
       submitter = template.submissions.last.submitters.last
 
@@ -282,7 +282,7 @@ RSpec.describe 'Signing Form' do
       find('#submit_form_button').click
 
       expect(page).to have_button('Download', wait: 10)
-      expect(page).to have_content('Document has been signed!')
+      expect(page).to have_content('Document signed')
 
       submitter = template.submissions.last.submitters.last
 
@@ -361,7 +361,7 @@ RSpec.describe 'Signing Form' do
       find('#submit_form_button').click
 
       expect(page).to have_button('Download', wait: 10)
-      expect(page).to have_content('Document has been signed!')
+      expect(page).to have_content('Document signed')
 
       submitter.reload
 
@@ -400,7 +400,7 @@ RSpec.describe 'Signing Form' do
       input = find_field('First Name')
 
       expect(input[:required]).to be_truthy
-      expect(input[:placeholder]).to eq 'Type here...'
+      expect(input[:placeholder]).to eq 'Type here'
 
       fill_in 'First Name', with: 'Mary'
       find('#submit_form_button').click
@@ -420,12 +420,12 @@ RSpec.describe 'Signing Form' do
 
       expect(input.tag_name).to eq('input')
 
-      find(:css, 'div[data-tip="Toggle Multiline Text"]').click
+      find(:css, 'div[data-tip="Toggle multiline text"]').click
 
       input = find_field('First Name')
 
       expect(input.tag_name).to eq('textarea')
-      expect(page).not_to have_selector(:css, 'div[data-tip="Toggle Multiline Text"]')
+      expect(page).not_to have_selector(:css, 'div[data-tip="Toggle multiline text"]')
 
       fill_in 'First Name', with: 'Very long text'
       find('#submit_form_button').click
@@ -471,7 +471,7 @@ RSpec.describe 'Signing Form' do
 
       expect(input[:value]).to eq ''
 
-      click_button 'Set Today'
+      click_button 'Set today'
 
       input = find_field('Birthday')
 
@@ -546,9 +546,9 @@ RSpec.describe 'Signing Form' do
 
       find('#expand_form_button').click
       draw_canvas
-      click_button 'Sign and Complete'
+      click_button 'Sign and complete'
 
-      expect(page).to have_content('Document has been signed!')
+      expect(page).to have_content('Document signed')
 
       submitter.reload
 
@@ -562,7 +562,7 @@ RSpec.describe 'Signing Form' do
       find('#expand_form_button').click
       page.find('#form_container canvas').click([], { x: 150, y: 100 })
 
-      click_button 'Sign and Complete'
+      click_button 'Sign and complete'
 
       expect(page).to have_css('[role="alert"]', text: 'Signature is too small or simple. Please redraw.')
     end
@@ -573,9 +573,9 @@ RSpec.describe 'Signing Form' do
       find('#expand_form_button').click
       click_button 'Type'
       fill_in 'signature_text_input', with: 'John Doe'
-      click_button 'Sign and Complete'
+      click_button 'Sign and complete'
 
-      expect(page).to have_content('Document has been signed!')
+      expect(page).to have_content('Document signed')
 
       submitter.reload
 
@@ -601,9 +601,9 @@ RSpec.describe 'Signing Form' do
       find('#expand_form_button').click
       draw_canvas
       select 'Approved'
-      click_button 'Sign and Complete'
+      click_button 'Sign and complete'
 
-      expect(page).to have_content('Document has been signed!')
+      expect(page).to have_content('Document signed')
 
       submitter.reload
 
@@ -625,7 +625,7 @@ RSpec.describe 'Signing Form' do
       input = find_field('House number')
 
       expect(input[:required]).to be_truthy
-      expect(input[:placeholder]).to eq 'Type here...'
+      expect(input[:placeholder]).to eq 'Type here'
 
       fill_in 'House number', with: '4'
       find('#submit_form_button').click
@@ -698,7 +698,7 @@ RSpec.describe 'Signing Form' do
       fill_in 'initials_text_input', with: 'John Doe'
       find('#submit_form_button').click
 
-      expect(page).to have_content('Document has been signed!')
+      expect(page).to have_content('Document signed')
 
       submitter.reload
 
@@ -714,7 +714,7 @@ RSpec.describe 'Signing Form' do
       draw_canvas
       find('#submit_form_button').click
 
-      expect(page).to have_content('Document has been signed!')
+      expect(page).to have_content('Document signed')
 
       submitter.reload
 
@@ -733,7 +733,7 @@ RSpec.describe 'Signing Form' do
 
       find('#submit_form_button').click
 
-      expect(page).to have_content('Document has been signed!')
+      expect(page).to have_content('Document signed')
 
       submitter.reload
 
@@ -803,7 +803,7 @@ RSpec.describe 'Signing Form' do
       input = find_field('Cell code')
 
       expect(input[:required]).to be_truthy
-      expect(input[:placeholder]).to eq 'Type here...'
+      expect(input[:placeholder]).to eq 'Type here'
 
       fill_in 'Cell code', with: '456'
       find('#submit_form_button').click
@@ -1102,9 +1102,9 @@ RSpec.describe 'Signing Form' do
       click_on 'Next'
       draw_canvas
 
-      click_on 'Sign and Complete'
+      click_on 'Sign and complete'
 
-      expect(page).to have_content('Document has been signed!')
+      expect(page).to have_content('Document signed')
       expect(ProcessSubmitterCompletionJob.jobs.size).to eq(1)
     end
   end

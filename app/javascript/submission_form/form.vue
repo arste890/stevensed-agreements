@@ -77,18 +77,17 @@
     :values="values"
   />
   <Teleport
-    v-if="completeButtonToRef"
+    v-if="completeButtonToRef && !isCompleted"
     :to="completeButtonToRef"
   >
     <span
-      v-if="(emptyValueRequiredStep && ((stepFields.length - 1) !== currentStep || currentStepFields !== emptyValueRequiredStep)) || isCompleted"
-      class="tooltip-left"
-      :class="{ tooltip: !isCompleted }"
+      v-if="emptyValueRequiredStep && ((stepFields.length - 1) !== currentStep || currentStepFields !== emptyValueRequiredStep)"
+      class="tooltip tooltip-left"
       :data-tip="t('fill_all_required_fields_to_complete')"
     >
       <button
         class="btn btn-sm btn-neutral text-white px-4 w-full flex justify-center btn-disabled pointer-events-auto"
-        @click="[isFormVisible = true, !isCompleted && goToStep(stepFields.indexOf(emptyValueRequiredStep), true, false)]"
+        @click="[isFormVisible = true, goToStep(stepFields.indexOf(emptyValueRequiredStep), true, false)]"
       >
         {{ t('finish') }}
       </button>
@@ -687,9 +686,8 @@
         :native-platform="nativePlatform"
       />
       <nav
-        v-if="stepFields.length > 2 && stepFields.length < 80"
+        v-if="!isCompleted && stepFields.length > 2 && stepFields.length < 80"
         :aria-label="t('form_progress')"
-        :aria-hidden="isCompleted"
         class="flex justify-center mt-3 sm:mt-4 mb-0 sm:mb-1 select-none"
       >
         <div class="flex items-center flex-wrap steps-progress">

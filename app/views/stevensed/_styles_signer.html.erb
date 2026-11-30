@@ -1,3 +1,58 @@
 <%# StevensED cook pass (signer screens): styles rendered from stevensed/styles. %>
 <style>
+  /* Signing header. Finish is the page's primary action in the house primary style (navy filled pill), also while
+     required fields remain (it then takes the signer to the next one). Other actions stays the navy outlined pill. */
+  .se-finish .btn, .se-finish button,
+  .se-finish .btn-disabled { background: #2f3e68 !important; border-color: #2f3e68 !important; color: #fff !important; border-radius: 999px; }
+  .se-finish .btn:hover, .se-finish button:hover { background: #26335a !important; border-color: #26335a !important; }
+  .se-finish button:focus-visible, .se-other-actions:focus-visible { outline: 3px solid #c13f44; outline-offset: 2px; }
+  .se-other-actions { border-width: 1.5px; }
+
+  /* Guide tag: sentence case, same single-shape flag. */
+  .se-guide-tag { text-transform: none; letter-spacing: 0; font-size: 0.9375rem; }
+
+  /* Phones: the form name may take two lines so the signer can see which form it is. */
+  @media (max-width: 767px) {
+    .se-site-header__inner .se-page-zone__title .se-page-title { white-space: normal; text-overflow: clip; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; line-height: 1.3; }
+  }
+
+  /* Completed state inside the signing form. */
+  .completed-form-heading { color: #1f2948; }
+  .completed-form-icon { color: #2f3e68; }
+  .completed-form-message-body { color: #3a4461; }
+
+  /* Signer pages in the form layout (signer completed, withdrawn, not found and the other status pages). */
+  .se-signer-page { color: #3a4461; }
+  .se-signer-title { font-family: 'Cormorant Garamond', ui-serif, Georgia, serif; font-weight: 600; color: #1f2948; font-size: 2.25rem; line-height: 1.1; letter-spacing: -0.012em; text-wrap: balance; margin: 0; }
+  .se-signer-lede { margin: 0.5rem 0 0; font-size: 1rem; line-height: 1.6; }
+  .se-signer-hint { color: #59697a; text-wrap: pretty; }
+  .se-signer-page .white-button { border-width: 1.5px; border-color: #2f3e68; color: #2f3e68; border-radius: 999px; gap: 0.5rem; }
+  .se-signer-page .white-button:hover { background: #f1eee7; border-color: #26335a; color: #26335a; }
+  .se-signer-page :is(a, button):focus-visible { outline: 3px solid #c13f44; outline-offset: 3px; }
+
+  /* Light footer for the signing flow. */
+  .se-signer-footer { padding: 1.5rem 1.5rem 2rem; font-family: 'Inter', ui-sans-serif, system-ui, sans-serif; font-size: 0.8125rem; line-height: 1.5; color: #59697a; }
+  .se-signer-footer ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.35rem 1.25rem; margin: 0 auto; padding: 1rem 0 0; max-width: 28rem; list-style: none; border-top: 1px solid #d8d0c1; }
+  .se-signer-footer a { color: #59697a; text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 0.2em; }
+  .se-signer-footer a:hover { color: #2f3e68; text-decoration-color: currentColor; }
+  .se-signer-footer a:focus-visible { outline: 3px solid #c13f44; outline-offset: 2px; border-radius: 2px; }
+
+  /* Header Sign in: the same navy pill as the sign-in page's primary button. */
+  .se-btn.se-btn--header { background: #2f3e68; color: #f7f5f1 !important; border-radius: 999px; height: 2.5rem; padding-inline: 1.25rem; }
+  .se-btn.se-btn--header:hover { background: #26335a; }
+
+  /* Sign-in form: labels on the input edge, navy brand focus ring. */
+  .se-local-form .label { padding-inline: 0; }
+  .se-local-form .base-input:focus, .se-local-form .base-input:focus-visible { outline: 3px solid #2f3e68; outline-offset: 2px; box-shadow: none; border-color: #2f3e68; }
+
+  /* Legal notices: labelled links instead of raw URLs; paragraphs set apart. */
+  .se-prose p + p { margin-top: 1rem; }
+  .se-legal-list { display: grid; gap: 0.75rem; margin: 1.25rem 0 0; padding: 1rem 0 0; border-top: 1px solid var(--rule, #d8d0c1); max-width: 68ch; }
+  .se-legal-list > div { display: grid; gap: 0.1rem; }
+  .se-legal-list dt { font-size: 0.875rem; font-weight: 600; color: var(--ink, #1f2948); }
+  .se-legal-list dd { margin: 0; overflow-wrap: anywhere; }
+  .se-legal-list a { color: var(--navy, #2f3e68); text-decoration: underline; text-underline-offset: 0.2em; }
+  @media (min-width: 640px) {
+    .se-legal-list > div { grid-template-columns: 12rem minmax(0, 1fr); gap: 1rem; align-items: baseline; }
+  }
 </style>

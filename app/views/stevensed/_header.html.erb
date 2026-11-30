@@ -17,9 +17,9 @@
     </nav>
     <% if show_sign_in %>
       <% if Stevensed::Sso.oidc_enabled? %>
-        <%= button_to t('sign_in'), '/auth/stevensed', method: :post, data: { turbo: false }, class: 'se-btn se-btn--accent se-btn--sm', form_class: 'se-header-action' %>
+        <%= button_to t('sign_in'), '/auth/stevensed', method: :post, data: { turbo: false }, class: 'se-btn se-btn--sm se-btn--header', form_class: 'se-header-action' %>
       <% else %>
-        <a class="se-btn se-btn--accent se-btn--sm se-header-action" href="<%= new_user_session_path %>"><%= t('sign_in') %></a>
+        <a class="se-btn se-btn--sm se-btn--header se-header-action" href="<%= new_user_session_path %>"><%= t('sign_in') %></a>
       <% end %>
     <% end %>
   </div>

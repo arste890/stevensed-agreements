@@ -1,4 +1,15 @@
 <%# StevensED: footer matching stevensed.org (navy, brand, columns, legal links); content specific to Agreements. %>
+<%# variant: :light, the slim footer for the signing flow (signing form, completed, withdrawn and not-found pages). Public site pages (home, sign-in, legal notices, accessibility) use the full footer. %>
+<% if local_assigns[:variant] == :light %>
+  <footer class="se-signer-footer">
+    <ul>
+      <li><a href="<%= legal_notices_path %>"><%= t('stevensed.legal_notices') %></a></li>
+      <li><a href="<%= stevensed_accessibility_path %>">Accessibility</a></li>
+      <li><a href="https://policies.stevensed.org" rel="noopener">Policy Library</a></li>
+      <li><a href="mailto:<%= Stevensed::CONTACT_EMAIL %>"><%= Stevensed::CONTACT_EMAIL %></a></li>
+    </ul>
+  </footer>
+<% else %>
 <% policies = 'https://policies.stevensed.org/#/doc' %>
 <footer class="se-site-footer">
   <div class="se-wrap">
@@ -52,3 +63,4 @@
     </div>
   </div>
 </footer>
+<% end %>
