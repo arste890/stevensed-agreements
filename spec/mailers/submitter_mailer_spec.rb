@@ -128,4 +128,23 @@ describe SubmitterMailer do
       expect(mail.html_part.body.decoded).to include(submission.slug)
     end
   end
+
+  describe 'signer copy greeting' do
+    before { allow_any_instance_of(described_class).to receive(:add_completed_email_attachments!) }
+
+    it 'greets the signer by name when the copy goes to that signer alone' do
+      html = described_class.documents_copy_email(submitter,
+                                                  to: submitter.friendly_name).deliver_now.html_part.body.decoded
+
+      expect(html).to include("Dear #{submitter.name},")
+    end
+
+    it 'greets neutrally when one copy goes to every signer' do
+      to = ['Ken Watanabe <ken@example.com>', submitter.friendly_name].join(', ')
+      html = described_class.documents_copy_email(submitter, to:).deliver_now.html_part.body.decoded
+
+      expect(html).to include('Hello,')
+      expect(html).not_to include("Dear #{submitter.name},")
+    end
+  end
 end

@@ -126,6 +126,8 @@ class SubmitterMailer < ApplicationMailer
     @current_account = submitter.submission.account
     @submitter = submitter
     @sig = submitter.signed_id(expires_in: SIGN_TTL, purpose: :download_completed) if sig
+    # StevensED: one message to every signer of the envelope greets them neutrally, not by one signer's name.
+    @greeting_name = to.to_s.include?(',') ? nil : submitter.name
 
     @email_config = AccountConfigs.find_for_account(@current_account, AccountConfig::SUBMITTER_DOCUMENTS_COPY_EMAIL_KEY)
 
