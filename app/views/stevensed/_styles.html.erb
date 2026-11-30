@@ -18,11 +18,12 @@
     /* Signed-in app header on the page grid. Standard pages: the same container as <main> (max-w-6xl, px-4, md:px-2), so the logo and the account menu line up with the content edges. */
     .se-app-header .se-wrap { max-width: 72rem; padding-inline: 1rem; }
     @media (min-width: 768px) { .se-app-header .se-wrap { padding-inline: 0.5rem; } }
-    /* Document pages (envelope view, template builder): the header follows the three columns below it. The logo fills the thumbnail column (16 to 224 px), the title starts at the page edge (226 px), and the account menu ends on the right panel's edge. */
+    /* Document pages (envelope view, template builder): the header follows the three columns below it. The logo fills the thumbnail column (16 to 224 px), the title starts at the page edge (226 px), and the account menu ends on the right panel's edge. The divider stands on the thumbnails' right edge (212 px), out of the flow so that the title keeps its place. */
     .se-app-header .se-wrap.se-wrap--wide { max-width: 100rem; padding-inline: 1rem; }
     @media (min-width: 1024px) {
       .se-app-header .se-wrap--wide > :has(> .se-brand) { flex: 0 0 11.5rem; min-width: 0; }
-      .se-app-header .se-wrap--wide .se-page-zone__rule { display: none; }
+      .se-app-header .se-wrap--wide .se-page-zone { position: relative; }
+      .se-app-header .se-wrap--wide .se-page-zone__rule { position: absolute; left: -0.75rem; top: 50%; transform: translateY(-50%); }
       .se-app-header .se-wrap--wide .se-page-zone__title { padding-left: 0.125rem; }
     }
     .se-page-zone { display: flex; align-items: center; gap: 1rem; flex: 1 1 auto; min-width: 0; }
