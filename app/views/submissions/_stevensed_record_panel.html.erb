@@ -1,7 +1,7 @@
 <%# StevensED: the left column of the envelope page. The record (status, form and version, envelope, Document ID, completion), its litigation hold, and every page for navigation. Signers and their times are in the right panel and are not repeated here. Locals: submission, schema, template_documents_index. %>
 <% form_key, form_version = Stevensed::Records.form_key_and_version(submission) %>
-<% status = if submission.archived_at? then 'archived'
-            elsif submission.completed_at? then 'completed'
+<%# An archived record keeps its real status; the archived marker sits beside it, as in the archived list. %>
+<% status = if submission.completed_at? then 'completed'
             elsif submission.submitters.any?(&:declined_at?) then 'declined'
             elsif submission.expired? then 'expired'
             else 'pending'
@@ -12,12 +12,15 @@
 <section class="se-record" aria-label="<%= t('stevensed.record_panel.label') %>">
   <div class="se-record__head">
     <span class="se-status se-status--<%= status %>"><span class="se-status__dot" aria-hidden="true"></span><%= t("stevensed.record_panel.status.#{status}") %></span>
+    <% if submission.archived_at? %>
+      <span class="se-sub__archived"><%= svg_icon('archive', class: 'w-4 h-4') %><%= t('stevensed.records.archived_marker') %></span>
+    <% end %>
   </div>
   <dl class="se-record__facts">
     <% if form_key %>
       <div><dt><%= t('stevensed.record_panel.form') %></dt><dd><%= form_key %><span class="se-record__muted"> · <%= t('stevensed.record_panel.version', number: form_version) %></span></dd></div>
     <% end %>
-    <div><dt><%= t('stevensed.record_panel.envelope') %></dt><dd><%= submission.id %></dd></div>
+    <div><dt><%= t('stevensed.record_panel.reference') %></dt><dd title="<%= t('stevensed.record_panel.envelope_id', id: submission.id) %>"><%= Stevensed::Records.reference(submission) %></dd></div>
     <div>
       <dt><%= t('stevensed.record_panel.document_id') %></dt>
       <dd class="se-record__id">
@@ -28,7 +31,7 @@
       </dd>
     </div>
     <% if submission.completed_at? %>
-      <div><dt><%= t('stevensed.record_panel.completed') %></dt><dd><%= l(submission.completed_at.in_time_zone(timezone), format: :long) %></dd></div>
+      <div><dt><%= t('stevensed.record_panel.completed') %></dt><dd><%= stevensed_nowrap_datetime(submission.completed_at.in_time_zone(timezone)) %></dd></div>
     <% end %>
   </dl>
   <% if submission.completed_at? && signed_in? %>

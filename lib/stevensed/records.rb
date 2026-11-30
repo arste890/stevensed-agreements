@@ -19,6 +19,11 @@ module Stevensed
       [match[:key], Gem::Version.new(match[:version])]
     end
 
+    # The human reference staff and families see in emails and on the envelope page, e.g. SA-2026-00036.
+    def reference(submission)
+      format('SA-%<year>d-%<id>05d', year: submission.created_at.year, id: submission.id)
+    end
+
     def archive_info(submission)
       submission.preferences.to_h[ARCHIVE_KEY].presence
     end

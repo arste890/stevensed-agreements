@@ -1,7 +1,7 @@
 <%# StevensED: the record facts on phones and tablets, above the document. Wide screens show them in the record panel (left column). Same order and wording as the panel: status, form and version, Document ID, completion. Locals: submission. %>
 <% form_key, form_version = Stevensed::Records.form_key_and_version(submission) %>
-<% status = if submission.archived_at? then 'archived'
-            elsif submission.completed_at? then 'completed'
+<%# An archived record keeps its real status; the archived marker sits beside it, as in the archived list. %>
+<% status = if submission.completed_at? then 'completed'
             elsif submission.submitters.any?(&:declined_at?) then 'declined'
             elsif submission.expired? then 'expired'
             else 'pending'
@@ -9,12 +9,15 @@
 <% document_id = Digest::MD5.hexdigest(submission.slug).upcase %>
 <section class="se-summary lg:hidden mr-4 mb-3" aria-label="<%= t('stevensed.record_panel.label') %>">
   <span class="se-status se-status--<%= status %>"><span class="se-status__dot" aria-hidden="true"></span><%= t("stevensed.record_panel.status.#{status}") %></span>
+    <% if submission.archived_at? %>
+      <span class="se-sub__archived"><%= svg_icon('archive', class: 'w-4 h-4') %><%= t('stevensed.records.archived_marker') %></span>
+    <% end %>
   <dl class="se-summary__facts">
     <% if form_key %>
       <div class="se-summary__wide"><dt><%= t('stevensed.record_panel.form') %></dt><dd><%= form_key %><span class="se-record__muted"> · <%= t('stevensed.record_panel.version', number: form_version) %></span></dd></div>
     <% end %>
     <% if submission.completed_at? %>
-      <div class="se-summary__wide"><dt><%= t('stevensed.record_panel.completed') %></dt><dd><%= l(submission.completed_at.in_time_zone(submission.account.timezone), format: :long) %></dd></div>
+      <div class="se-summary__wide"><dt><%= t('stevensed.record_panel.completed') %></dt><dd><%= stevensed_nowrap_datetime(submission.completed_at.in_time_zone(submission.account.timezone)) %></dd></div>
     <% end %>
     <div>
       <dt><%= t('stevensed.record_panel.document_id') %></dt>
@@ -25,6 +28,6 @@
         </clipboard-copy>
       </dd>
     </div>
-    <div><dt><%= t('stevensed.record_panel.envelope') %></dt><dd><%= submission.id %></dd></div>
+    <div><dt><%= t('stevensed.record_panel.reference') %></dt><dd title="<%= t('stevensed.record_panel.envelope_id', id: submission.id) %>"><%= Stevensed::Records.reference(submission) %></dd></div>
   </dl>
 </section>

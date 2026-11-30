@@ -97,9 +97,7 @@
         <%= render 'shared/stevensed_archive_button', submission: %>
       <% end %>
       <% if submission.archived_at? && can?(:destroy, submission) && !template&.archived_at? %>
-        <span data-tip="<%= t('stevensed.records.restore') %>" class="tooltip tooltip-top tooltip-no-touch">
-          <%= button_to button_title(title: nil, disabled_with: nil, icon: svg_icon('rotate', class: 'w-5 h-5'), icon_disabled: svg_icon('loader', class: 'w-5 h-5 animate-spin')), submission_unarchive_index_path(submission), class: 'btn btn-outline btn-sm', form: { class: 'flex' }, title: t('stevensed.records.restore'), aria: { label: t('stevensed.records.restore') } %>
-        </span>
+        <%= button_to button_title(title: t('stevensed.records.restore_short'), disabled_with: t('stevensed.records.restore_short'), icon: svg_icon('rotate', class: 'w-4 h-4'), icon_disabled: svg_icon('loader', class: 'w-4 h-4 animate-spin')), submission_unarchive_index_path(submission), class: 'btn btn-outline btn-sm se-sub__restore', form: { class: 'flex se-sub__restore-form' }, title: t('stevensed.records.restore'), aria: { label: t('stevensed.records.restore') } %>
       <% end %>
       <% if local_assigns[:archived] && can?(:destroy, submission) %>
         <span data-tip="<%= t('stevensed.records.delete_permanently') %>" class="tooltip tooltip-top tooltip-no-touch">

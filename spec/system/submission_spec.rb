@@ -14,11 +14,10 @@ RSpec.describe 'Submission' do
     submission.submitters.each { |s| s.update!(completed_at: 1.day.ago) }
   end
 
-  it 'unarchives a completed submission from the download dropdown' do
+  it 'restores an archived completed submission from the archived notice' do
     visit submission_path(submission)
 
-    find('label[aria-label="Download"]').click
-    click_button 'Unarchive'
+    within('.se-archived-banner') { click_button 'Restore to active' }
 
     expect(page).to have_content('Submission has been unarchived.')
     expect(submission.reload.archived_at).to be_nil

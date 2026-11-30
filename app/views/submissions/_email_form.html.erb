@@ -23,10 +23,12 @@
     </div>
   <% elsif submitters.size == 1 %>
     <submitter-item class="form-control">
+      <%# StevensED: a visible label for the recipients field. %>
+      <%= f.label :emails, t('stevensed.send_emails_label'), class: 'label se-send__label', for: emails_id = "emails_#{SecureRandom.hex(3)}" %>
       <emails-textarea data-bulk-enabled="<%= Docuseal.demo? || !Docuseal.multitenant? || can?(:manage, :bulk_send) %>" data-limit="<%= Docuseal.multitenant? ? (can?(:manage, :bulk_send) ? 40 : 1) : nil %>">
         <submitters-autocomplete data-field="email" class="block relative">
           <autoresize-textarea>
-            <%= f.text_area :emails, required: true, class: 'base-textarea block w-full !text-lg', placeholder: "#{t('type_emails_here')}...", rows: 2 %>
+            <%= f.text_area :emails, required: true, id: emails_id, class: 'base-textarea se-send__emails block w-full !text-lg', placeholder: "#{t('type_emails_here')}...", rows: 2 %>
           </autoresize-textarea>
         </submitters-autocomplete>
       </emails-textarea>

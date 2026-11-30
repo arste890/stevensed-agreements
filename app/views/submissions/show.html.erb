@@ -16,16 +16,25 @@
 <% with_signature_id_completed_at = configs.find { |e| e.key == AccountConfig::WITH_SIGNATURE_ID_COMPLETED_AT_KEY }&.value == true %>
 <% is_generating = @submission.variables_schema.present? && @submission.template_schema.to_a.any? { |item| item['dynamic'] && @submission.schema_documents.none? { |e| e.uuid == item['attachment_uuid'] } } %>
 <div style="max-width: 1600px" class="mx-auto pl-4">
-  <% if signed_in? && @submission.archived_at? && (stevensed_archive = Stevensed::Records.archive_info(@submission)) %>
-    <div class="alert mb-3 mr-4 text-sm" role="status">
+  <% if signed_in? && @submission.archived_at? %>
+    <% stevensed_archive = Stevensed::Records.archive_info(@submission) || {} %>
+    <%# StevensED: the archived notice keeps to the content width and carries the one Restore control, at every width and in both themes. %>
+    <div class="alert se-archived-banner mb-3 mr-4 text-sm" role="status">
       <%= svg_icon('archive', class: 'w-5 h-5') %>
-      <span>
+      <span class="se-archived-banner__text">
         <% if stevensed_archive['kind'] == 'superseded' %>
           <%= t('stevensed.records.superseded_notice_html', link: link_to(t('stevensed.records.envelope', id: stevensed_archive['superseded_by_submission_id']), submission_path(stevensed_archive['superseded_by_submission_id']), class: 'link'), version: stevensed_archive['superseded_by_version']) %>
+        <% elsif stevensed_archive['reason'].blank? %>
+          <%= t('stevensed.records.archived_notice_plain') %>
         <% else %>
           <%= t('stevensed.records.archived_notice', user: stevensed_archive['user_name'].presence || t('stevensed.records.staff'), reason: [t("stevensed.records.reasons.#{stevensed_archive['reason']}", default: stevensed_archive['reason'].to_s), stevensed_archive['note']].compact_blank.join(': ')) %>
         <% end %>
       </span>
+      <% if can?(:destroy, @submission) && !local_assigns[:is_preview] %>
+        <native-action data-label="<%= t('stevensed.records.restore') %>" data-icon="rotate" data-section="archive">
+          <%= button_to button_title(title: t('stevensed.records.restore_short'), disabled_with: t('stevensed.records.restore_short'), icon: svg_icon('rotate', class: 'w-4 h-4')), submission_unarchive_index_path(@submission), class: 'btn btn-outline btn-sm se-archived-banner__action', title: t('stevensed.records.restore'), aria: { label: t('stevensed.records.restore') } %>
+        </native-action>
+      <% end %>
     </div>
   <% end %>
   <%# StevensED: on wide screens the record facts and the hold are in the record panel (left column); narrower screens show a compact summary and the hold here, above the document. %>
@@ -56,11 +65,7 @@
             </label>
           </toggle-visible>
         <% end %>
-        <% if signed_in? && can?(:destroy, @submission) && @submission.archived_at? && !@submission.completed_at? %>
-          <native-action data-label="<%= t('unarchive') %>" data-icon="rotate" data-section="archive">
-            <%= button_to button_title(title: t('unarchive'), disabled_with: t('unarchive')[0..-2], icon: svg_icon('rotate', class: 'w-6 h-6')), submission_unarchive_index_path(@submission), class: 'btn btn-primary btn-ghost text-base hidden md:flex' %>
-          </native-action>
-        <% end %>
+        <%# StevensED: Restore lives in the archived notice; the log button is always the first page action, Audit log (completed) or Event log (open). %>
         <% if @submission.audit_trail.present? %>
           <native-action data-label="<%= t('audit_log') %>" data-icon="external_link">
             <a href="<%= ActiveStorage::Blob.proxy_path(@submission.audit_trail.blob, expires_at: 4.hours.from_now) %>" class="white-button se-log-button" target="_blank" title="<%= t('stevensed.audit_log_title') %>">
@@ -81,7 +86,7 @@
           <native-action data-label="<%= t('event_log') %>" data-icon="logs">
             <open-modal-mobile class="flex">
               <%= link_to submission_events_path(@submission), class: 'white-button se-log-button', title: t('stevensed.event_log_title'), data: { turbo_frame: :modal } do %>
-                <%= svg_icon('logs', class: 'w-5 h-5') %>
+                <%= svg_icon('file_time', class: 'w-5 h-5') %>
                 <span><%= t('event_log') %></span>
               <% end %>
             </open-modal-mobile>
@@ -97,9 +102,8 @@
         <% end %>
         <% if @submission.submitters.to_a.any?(&:completed_at?) %>
           <% show_combined_download = extra_download_kinds.any? %>
-          <% show_unarchive = signed_in? && can?(:destroy, @submission) && @submission.archived_at? && @submission.completed_at? %>
           <% show_event_log_download = signed_in? && can?(:manage, :event_log_download) && can?(:read, @submission) %>
-          <% show_download_dropdown = show_combined_download || show_event_log_download || show_unarchive %>
+          <% show_download_dropdown = show_combined_download || show_event_log_download %>
           <% if @submission.completed_at? || !is_combined_enabled %>
             <div class="join relative">
               <native-action data-label="<%= t('download') %>" data-icon="download">
@@ -142,16 +146,6 @@
                     <% end %>
                     <% if show_event_log_download %>
                       <%= render 'submissions/download_event_log' %>
-                    <% end %>
-                    <% if show_unarchive %>
-                      <native-action data-label="<%= t('unarchive') %>" data-icon="rotate" data-section="archive">
-                        <li>
-                          <button form="submission_unarchive_form">
-                            <%= button_title(title: t('unarchive'), disabled_with: t('unarchive'), icon: svg_icon('rotate', class: 'w-6 h-6 flex-shrink-0')) %>
-                          </button>
-                          <%= button_to '', submission_unarchive_index_path(@submission), form: { id: 'submission_unarchive_form' }, form_class: 'hidden' %>
-                        </li>
-                      </native-action>
                     <% end %>
                   </ul>
                 </div>
@@ -267,7 +261,7 @@
     <% end %>
     <% unless native_tab == 'document' %>
       <div id="parties_view" class="<%= 'hidden md:block md:w-80' unless native_tab %> relative w-full flex-none pt-0.5 pr-4 pl-0.5 max-md:pl-0 <%= 'overflow-auto' unless turbo_native_app? %> space" tabindex="0">
-        <% colors = %w[bg-red-500 bg-sky-500 bg-emerald-500 bg-yellow-300 bg-purple-600 bg-pink-500 bg-cyan-500 bg-orange-500 bg-lime-500 bg-indigo-500] %>
+        <%# StevensED: each signer keeps a distinct dot, in calm palette colours (none reads as an error). %>
         <% submitter_fields_index = (@submission.template_fields || @submission.template.fields).group_by { |f| f['submitter_uuid'] } %>
         <% submitter_field_counters = Hash.new { 0 } %>
         <% (@submission.template_submitters || @submission.template.submitters).each_with_index do |item, index| %>
@@ -276,7 +270,7 @@
             <div class="group border border-base-300 rounded-md px-2 py-1 mb-1">
               <div class="flex items-center justify-between">
                 <div class="flex items-center space-x-1">
-                  <span class="mx-1 w-3 h-3 shrink-0 rounded-full <%= colors[index % 10] %>"></span>
+                  <span class="mx-1 w-3 h-3 shrink-0 rounded-full se-signer-dot se-signer-dot--<%= index % 6 %>" aria-hidden="true"></span>
                   <span class="text-lg" dir="auto">
                     <%= (@submission.template_submitters || @submission.template.submitters).find { |e| e['uuid'] == submitter&.uuid }&.dig('name') || "#{(index + 1).ordinalize} Submitter" %>
                   </span>
@@ -327,10 +321,10 @@
                 <% end %>
                 <span class="truncate">
                   <% if submitter&.declined_at? %>
-                    <%= t('declined_on_time', time: l(submitter.declined_at.in_time_zone(@submission.account.timezone), format: :long, locale: @submission.account.locale)) %>
+                    <%= t('declined_on_time', time: stevensed_nowrap_text(l(submitter.declined_at.in_time_zone(@submission.account.timezone), format: :long, locale: @submission.account.locale))) %>
                   <% elsif submitter&.viewer? %>
                     <% if submitter.opened_at? %>
-                      <%= t('viewed_on_time', time: l(submitter.opened_at.in_time_zone(@submission.account.timezone), format: :long, locale: @submission.account.locale)) %>
+                      <%= t('viewed_on_time', time: stevensed_nowrap_text(l(submitter.opened_at.in_time_zone(@submission.account.timezone), format: :long, locale: @submission.account.locale))) %>
                     <% elsif @submission.completed_at? %>
                       <%= t('not_viewed') %>
                     <% else %>
@@ -338,14 +332,14 @@
                     <% end %>
                   <% elsif submitter %>
                     <% if submitter.completed_at? %>
-                      <%= l(submitter.completed_at.in_time_zone(@submission.account.timezone), format: :long, locale: @submission.account.locale) %>
+                      <%= stevensed_nowrap_text(l(submitter.completed_at.in_time_zone(@submission.account.timezone), format: :long, locale: @submission.account.locale)) %>
                     <% elsif @submission.completed_at? %>
                       <%= t('not_completed') %>
                     <% elsif @submission.expire_at? %>
                       <% if @submission.expired? %>
                         <%= t(:expired) %>
                       <% else %>
-                        <%= t('expire_on_time', time: l(@submission.expire_at.in_time_zone(@submission.account.timezone), format: :long, locale: @submission.account.locale)) %>
+                        <%= t('expire_on_time', time: stevensed_nowrap_text(l(@submission.expire_at.in_time_zone(@submission.account.timezone), format: :long, locale: @submission.account.locale))) %>
                       <% end %>
                     <% else %>
                       <%= t('not_completed_yet') %>
@@ -394,7 +388,7 @@
               <% next if field['type'] == 'heading' || field['type'] == 'strikethrough' %>
               <% next if field['type'] == 'signature' && submitter && !submitter.completed_at? %>
               <div class="pt-2.5 border-b border-base-300">
-                <div class="text-xs font-medium uppercase mb-0.5" dir="auto">
+                <div class="se-field-label" dir="auto">
                   <%= field['name'].presence || "#{t("#{field['type']}_field")} #{submitter_field_counters[field['type']]}" %>
                 </div>
                 <div dir="auto">

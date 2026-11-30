@@ -12,7 +12,12 @@ class SubmissionsDashboardController < ApplicationController
                                .preload(:template_accesses, :created_by_user)
 
     @submissions = Submissions.search(current_user, @submissions, params[:q], search_template: true)
-    @submissions = Submissions::Filter.call(@submissions, current_user, params)
+    @submissions = Submissions::Filter.call(@submissions, current_user, params.except(:status))
+
+    # StevensED: the status tabs show their counts, as on the template page.
+    @base_submissions = @submissions
+
+    @submissions = Submissions::Filter.filter_by_status(@submissions, params)
 
     @submissions =
       if params[:status] == 'completed' || params[:completed_at_from].present? || params[:completed_at_to].present?

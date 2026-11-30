@@ -2,7 +2,7 @@
 <% submission = local_assigns[:submission] %>
 <% zone = local_assigns[:account]&.timezone.presence || Time.zone.name %>
 <% rows = [[t('stevensed.email.date'), l(Time.current.in_time_zone(zone).to_date, format: :long)]] %>
-<% rows << [t('stevensed.email.reference'), format('SA-%<year>d-%<id>05d', year: submission.created_at.year, id: submission.id)] if submission %>
+<% rows << [t('stevensed.email.reference'), Stevensed::Records.reference(submission)] if submission %>
 <% rows << [t('stevensed.email.respond_by'), l(submission.expire_at.in_time_zone(zone).to_date, format: :long)] if submission&.expire_at && local_assigns[:respond_by] %>
 <table role="presentation" cellpadding="0" cellspacing="0" border="0" class="se-sans">
   <% rows.each do |(label, value)| %>
