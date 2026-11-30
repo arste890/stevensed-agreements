@@ -225,6 +225,13 @@ en:
     office: Default office
     office_none: None (StevensED)
     office_hint: Preselected under “Send as” when you send a signature request. Offices are managed in Settings, Offices.
+    appearance: Appearance
+    appearance_hint: System follows the light or dark setting of this device. Signing pages always follow the device.
+    appearance_system: System
+    appearance_light: Light
+    appearance_dark: Dark
+    appearance_save: Save appearance
+    appearance_saved: Appearance has been saved.
     settings:
       file_links_help: Files that signers attach are shown in the signed PDF and audit log as links that open the file.
     offices: Offices

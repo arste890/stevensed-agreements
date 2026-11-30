@@ -27,6 +27,8 @@ class UserConfig < ApplicationRecord
   RECEIVE_DECLINED_EMAIL = 'receive_declined_email'
   SHOW_APP_TOUR = 'show_app_tour'
   OFFICE_KEY = 'stevensed_office' # StevensED: default "Send as" office
+  APPEARANCE_KEY = 'stevensed_appearance' # StevensED: system, light or dark
+  APPEARANCES = %w[system light dark].freeze
 
   belongs_to :user
 

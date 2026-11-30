@@ -35,6 +35,23 @@
       </div>
     <% end %>
     <%= render 'email_configs' %>
+    <h2 class="text-2xl font-bold mt-8 mb-2" id="appearance"><%= t('stevensed.appearance') %></h2>
+    <% appearance = stevensed_appearance %>
+    <%= form_with url: update_appearance_settings_profile_index_path, method: :patch, data: { turbo: false }, class: 'se-appearance' do %>
+      <fieldset>
+        <legend class="se-appearance__hint"><%= t('stevensed.appearance_hint') %></legend>
+        <div class="se-appearance__options">
+          <% UserConfig::APPEARANCES.each do |option| %>
+            <label class="se-appearance__option">
+              <%= radio_button_tag :appearance, option, appearance == option %>
+              <span class="se-appearance__swatch se-appearance__swatch--<%= option %>" aria-hidden="true"></span>
+              <span><%= t("stevensed.appearance_#{option}") %></span>
+            </label>
+          <% end %>
+        </div>
+      </fieldset>
+      <button type="submit" class="white-button mt-4"><%= t('stevensed.appearance_save') %></button>
+    <% end %>
     <p class="text-2xl font-bold mt-8 mb-4">
       <%= t('signature') %>
     </p>

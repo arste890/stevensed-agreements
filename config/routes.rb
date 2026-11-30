@@ -242,6 +242,7 @@ Rails.application.routes.draw do
         patch :update_contact
         patch :update_password
         patch :update_app_url
+        patch :update_appearance
       end
     end
   end

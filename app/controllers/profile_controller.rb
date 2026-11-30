@@ -32,6 +32,17 @@ class ProfileController < ApplicationController
     end
   end
 
+  # StevensED: interface appearance (System follows the device setting; Light and Dark override it).
+  def update_appearance
+    appearance = params[:appearance].to_s
+    appearance = 'system' unless UserConfig::APPEARANCES.include?(appearance)
+    config = current_user.user_configs.find_or_initialize_by(key: UserConfig::APPEARANCE_KEY)
+
+    appearance == 'system' ? (config.persisted? && config.destroy!) : config.update!(value: appearance)
+
+    redirect_to settings_profile_index_path, notice: I18n.t('stevensed.appearance_saved')
+  end
+
   private
 
   # StevensED: the sender's default "Send as" office (one of the admin-managed offices).
