@@ -69,6 +69,8 @@ module Templates
         name: ATTACHMENT_NAME,
         record: attachment
       )
+
+      Stevensed::PageThumbs.enqueue(attachment) # StevensED: record panel thumbnails, made in the background
     end
 
     def generate_pdf_preview_images(attachment, data, doc:, max_pages: MAX_NUMBER_OF_PAGES_PROCESSED)
@@ -125,6 +127,10 @@ module Templates
           )
         end
       end
+
+      Stevensed::PageThumbs.enqueue(attachment) # StevensED: record panel thumbnails, made in the background
+
+      blobs
     ensure
       pool&.kill
     end

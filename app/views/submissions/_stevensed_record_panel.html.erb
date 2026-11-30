@@ -52,8 +52,9 @@
           <% preview = previews[index] %>
           <li>
             <scroll-to data-selector-id="page-<%= document.uuid %>-<%= index %>" class="se-pages__thumb" role="link" tabindex="0" aria-label="<%= t('stevensed.record_panel.go_to_page', number: index + 1) %>">
-              <%# StevensED: a 240 px WebP thumbnail (Stevensed::PageThumbs), not the full page preview. %>
+              <%# StevensED: a 240 px WebP thumbnail (Stevensed::PageThumbs), not the full page preview. Until it loads, a paper-tinted placeholder of the same proportions shows the page number. %>
               <% thumb_width, thumb_height = Stevensed::PageThumbs.dimensions(preview || previews.values.first) %>
+              <span class="se-pages__paper" aria-hidden="true"><%= index + 1 %></span>
               <img src="<%= stevensed_page_thumb_path(document.signed_key, index) %>" width="<%= thumb_width %>" height="<%= thumb_height %>" loading="lazy" decoding="async" alt="">
               <span class="se-pages__num"><%= index + 1 %></span>
             </scroll-to>
@@ -62,4 +63,12 @@
       </ol>
     </div>
   <% end %>
+  <%# StevensED: thumbnails still loading stay hidden over their placeholder and fade in when ready (one that fails keeps the placeholder). Without script they simply appear. %>
+  <script nonce="<%= content_security_policy_nonce %>">
+    document.currentScript?.parentElement?.querySelectorAll('.se-pages__thumb img').forEach((img) => {
+      if (img.complete && img.naturalWidth) return
+      img.classList.add('is-loading')
+      img.addEventListener('load', () => img.classList.remove('is-loading'), { once: true })
+    })
+  </script>
 </nav>

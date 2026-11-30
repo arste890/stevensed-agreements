@@ -223,8 +223,14 @@
     .se-pages__count { margin: 0.125rem 0 0.5rem; font-size: 0.75rem; color: #59697a; }
     .se-pages__grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
     .se-pages__thumb { display: block; position: relative; cursor: pointer; border-radius: 0.25rem; }
-    .se-pages__thumb img { display: block; width: 100%; height: auto; border: 1px solid #d8d0c1; border-radius: 0.25rem; background: #fff; transition: border-color 0.15s ease, box-shadow 0.15s ease; }
+    .se-pages__thumb img { position: relative; display: block; width: 100%; height: auto; border: 1px solid #d8d0c1; border-radius: 0.25rem; background: #fff; transition: opacity 0.25s ease, border-color 0.15s ease, box-shadow 0.15s ease; }
+    .se-pages__thumb img.is-loading { opacity: 0; }
     .se-pages__thumb:hover img { border-color: #2f3e68; box-shadow: 0 1px 4px rgb(31 41 72 / 0.15); }
+    /* StevensED: placeholder under a thumbnail that has not loaded yet (same box as the page, paper tint, page number). */
+    .se-pages__paper { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; border: 1px solid var(--sd-rule, #d8d0c1); border-radius: 0.25rem; background: var(--sd-raised, #f7f5f1); color: var(--sd-muted, #59697a); font-size: 1rem; font-weight: 500; font-variant-numeric: tabular-nums; transition: border-color 0.15s ease; }
+    .se-pages__thumb:hover .se-pages__paper { border-color: var(--sd-label, #2f3e68); }
+    .se-pages__thumb:has(img.is-loading) .se-pages__num { visibility: hidden; }
+    @media (prefers-reduced-motion: reduce) { .se-pages__thumb img { transition: none; } }
     .se-pages__thumb:focus-visible { outline: 2px solid #2f3e68; outline-offset: 2px; }
     .se-pages__num { position: absolute; right: 0.25rem; bottom: 0.25rem; min-width: 1.25rem; height: 1.125rem; padding-inline: 0.25rem; border-radius: 0.25rem; background: rgb(31 41 72 / 0.82); color: #fff; font-size: 0.6875rem; font-weight: 600; line-height: 1.125rem; text-align: center; }
     .se-section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1rem; margin: 2.75rem 0 0.75rem; }
