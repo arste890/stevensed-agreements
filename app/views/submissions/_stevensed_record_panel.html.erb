@@ -7,13 +7,12 @@
             else 'pending'
             end %>
 <% timezone = submission.account.timezone %>
-<% service_url_time = ActiveStorage::Attachment.service_url_time %>
 <% document_id = Digest::MD5.hexdigest(submission.slug).upcase %>
 <section class="se-record" aria-label="<%= t('stevensed.record_panel.label') %>">
   <div class="se-record__head">
     <span class="se-status se-status--<%= status %>"><span class="se-status__dot" aria-hidden="true"></span><%= t("stevensed.record_panel.status.#{status}") %></span>
     <% if submission.archived_at? %>
-      <span class="se-sub__archived"><%= svg_icon('archive', class: 'w-4 h-4') %><%= t('stevensed.records.archived_marker') %></span>
+      <span class="se-sub__archived"><%= svg_icon('archive', class: 'w-4 h-4') %><%= t(submission.completed_at? ? 'stevensed.records.archived_marker' : 'stevensed.records.archived_marker_paused') %></span>
     <% end %>
   </div>
   <dl class="se-record__facts">
@@ -53,11 +52,9 @@
           <% preview = previews[index] %>
           <li>
             <scroll-to data-selector-id="page-<%= document.uuid %>-<%= index %>" class="se-pages__thumb" role="link" tabindex="0" aria-label="<%= t('stevensed.record_panel.go_to_page', number: index + 1) %>">
-              <% if preview %>
-                <img src="<%= preview.url(time: service_url_time) %>" width="<%= preview.metadata['width'] %>" height="<%= preview.metadata['height'] %>" loading="lazy" alt="">
-              <% else %>
-                <img src="<%= preview_document_page_path(document.signed_key, "#{index}#{Templates::ProcessDocument::PREVIEW_FORMAT}") %>" loading="lazy" alt="">
-              <% end %>
+              <%# StevensED: a 240 px WebP thumbnail (Stevensed::PageThumbs), not the full page preview. %>
+              <% thumb_width, thumb_height = Stevensed::PageThumbs.dimensions(preview || previews.values.first) %>
+              <img src="<%= stevensed_page_thumb_path(document.signed_key, index) %>" width="<%= thumb_width %>" height="<%= thumb_height %>" loading="lazy" decoding="async" alt="">
               <span class="se-pages__num"><%= index + 1 %></span>
             </scroll-to>
           </li>

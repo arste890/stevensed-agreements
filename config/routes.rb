@@ -134,6 +134,8 @@ Rails.application.routes.draw do
   end
   resources :preview_document_page, only: %i[show], path: '/preview/:signed_key'
   get '/stevensed/document_pdf/:signed_key', to: 'stevensed_document_pdf#show', as: :stevensed_document_pdf
+  get '/stevensed/page_thumb/:signed_key/:page', to: 'stevensed_page_thumbs#show', as: :stevensed_page_thumb,
+                                                 constraints: { page: /\d+/ } # StevensED: record panel thumbnails
   resource :blobs_proxy, only: %i[show], path: '/file/:signed_uuid/*filename',
                          controller: 'api/active_storage_blobs_proxy'
   resource :blobs_proxy, only: %i[show], path: '/blobs_proxy/:signed_uuid/*filename',
