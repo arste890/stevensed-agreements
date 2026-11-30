@@ -209,17 +209,16 @@
     <button
       v-if="!isCompleted"
       id="minimize_form_button"
-      class="absolute right-0 top-0 minimize-form-button"
-      :class="currentField?.description?.length > 100 ? 'mr-1 mt-1 md:mr-2 md:mt-2': 'mr-2 mt-2 hidden md:block'"
-      :title="t('minimize')"
-      :aria-label="t('minimize')"
+      class="absolute right-0 top-0 minimize-form-button se-hide-panel"
+      :class="currentField?.description?.length > 100 ? 'mr-1 mt-1 md:mr-2 md:mt-2': 'mr-2 mt-2 hidden md:inline-flex'"
       @click.prevent="minimizeForm"
     >
       <IconArrowsDiagonalMinimize2
-        :width="20"
-        :height="20"
+        :width="16"
+        :height="16"
         aria-hidden="true"
       />
+      <span>{{ t('minimize') }}</span>
     </button>
     <div
       :class="{ 'md:px-4': isBreakpointMd }"
@@ -233,6 +232,7 @@
         class="mx-auto steps-form"
         :style="{ maxWidth: isBreakpointMd ? '582px' : '' }"
         @submit.prevent="submitStep"
+        @invalid.capture="isStepInvalid = true"
       >
         <input
           type="hidden"
@@ -688,6 +688,11 @@
         :submitter-slug="submitterSlug"
         :native-platform="nativePlatform"
       />
+      <div
+        v-if="isCompleted"
+        ref="doneFooterSlot"
+        class="se-done-footer-slot"
+      />
       <nav
         v-if="!isCompleted && stepFields.length > 2 && stepFields.length < 80"
         :aria-label="t('form_progress')"
@@ -1130,6 +1135,7 @@ export default {
     return {
       isCompleted: false,
       stepError: '',
+      isStepInvalid: false,
       isInvite: false,
       isFormVisible: this.expand !== false,
       showFillAllRequiredFields: false,
@@ -1148,6 +1154,9 @@ export default {
     }
   },
   computed: {
+    isShowingStepError () {
+      return !this.isCompleted && (this.isStepInvalid || this.showFillAllRequiredFields || !!this.stepError)
+    },
     // StevensED: the signer's "Full legal name" entry (consent forms) prefills the typed signature.
     legalNameText () {
       const field = this.fields.find((f) => f.type === 'text' && /Full legal name$/i.test(displayFieldName(f.name || '').trim()))
@@ -1442,12 +1451,35 @@ export default {
     expand (value) {
       this.isFormVisible = value
     },
+    isFormVisible () {
+      // StevensED: the page keeps room for whichever is docked, the field card or the collapsed Sign now bar.
+      this.$nextTick(() => this.observeDock())
+    },
     currentStep () {
       this.stepError = ''
+      this.isStepInvalid = false
+    },
+    isShowingStepError: {
+      // StevensED: fields on the page are calm navy while pending; the current one turns red only after the signer
+      // tried to go on without it (a native required check, the fill-all prompt or a server error).
+      immediate: true,
+      handler (value) {
+        document.documentElement.classList.toggle('se-step-invalid', !!value)
+      }
     },
     isCompleted (value) {
       // StevensED: after signing, the header drops its signing actions (the completed card carries Download).
       document.documentElement.classList.toggle('se-signing-done', !!value)
+
+      // The light footer moves under the done panel, so it ends the screen instead of sitting between the document
+      // and the panel.
+      if (value) {
+        this.$nextTick(() => {
+          const footer = document.querySelector('#scrollbox .se-signer-footer')
+
+          if (footer && this.$refs.doneFooterSlot) this.$refs.doneFooterSlot.appendChild(footer)
+        })
+      }
 
       // The signed document is shown to its end, with the light footer just above the done panel, so the panel
       // covers nothing (it then stays at the end when the download menu opens).
@@ -1617,7 +1649,8 @@ export default {
       if (typeof ResizeObserver === 'undefined') return
 
       const root = this.$root.$el?.parentNode?.getRootNode?.() || document
-      const el = root.getElementById?.('form_container') || root.getElementById?.('expand_form_button')
+      const card = root.getElementById?.('form_container')
+      const el = (card?.offsetHeight ? card : root.getElementById?.('expand_form_button')) || card
 
       if (el === this.dockedEl) return
 

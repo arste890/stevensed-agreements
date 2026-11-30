@@ -7,7 +7,7 @@
   .se-finish .btn:hover, .se-finish button:hover { background: #26335a !important; border-color: #26335a !important; }
   html:root .se-finish .btn:is(.btn-disabled, .se-finish--pending), html:root .se-finish .btn:is(.btn-disabled, .se-finish--pending):hover { background: var(--sd-bg, #fff) !important; border: 1.5px solid var(--sd-control, #2f3e68) !important; color: var(--sd-head, #2f3e68) !important; }
   html:root .se-finish .btn:is(.btn-disabled, .se-finish--pending):hover { background: var(--sd-hover, #f1eee7) !important; }
-  .se-finish button:focus-visible, .se-other-actions:focus-visible { outline: 3px solid var(--sd-focus, #c13f44); outline-offset: 2px; }
+  .se-finish button:focus-visible, .se-other-actions:focus-visible { outline: 2px solid var(--sd-focus, #2f3e68); outline-offset: 2px; }
   .se-other-actions { border-width: 1.5px; }
   /* After signing the completed card carries Download; the header keeps only the title. */
   html.se-signing-done .se-page-zone__actions:has(#se_finish_container) { visibility: hidden; }
@@ -20,19 +20,38 @@
   /* Guide tag: sentence case, same single-shape flag. */
   .se-guide-tag { text-transform: none; letter-spacing: 0; font-size: 0.9375rem; }
 
-  /* Phones: the form name may take two lines so the signer can see which form it is. */
+  /* The form name: one line with an ellipsis; tapping it (a disclosure) shows the full name. */
+  .se-page-title__toggle > summary { display: block; list-style: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; border-radius: 4px; }
+  .se-page-title__toggle > summary::-webkit-details-marker { display: none; }
+  .se-page-title__full { position: absolute; left: 0; right: 0; top: 100%; z-index: 5; display: block; padding: 0.75rem 1rem 0.875rem; background: var(--sd-bg, #f7f5f1); border-bottom: 1px solid var(--sd-rule, #d8d0c1); box-shadow: 0 8px 16px rgb(31 41 72 / 0.08); color: var(--sd-head, #1f2948); font-size: 0.9375rem; font-weight: 600; line-height: 1.4; white-space: normal; text-wrap: balance; }
+  @media (min-width: 768px) { .se-page-title__full { display: none; } }
+  .se-page-title__toggle > summary:focus-visible { outline: 2px solid var(--sd-focus, #2f3e68); outline-offset: 2px; }
+  @media (min-width: 768px) { .se-page-title__toggle > summary { cursor: default; pointer-events: none; } }
+
+  /* Phones: one compact row (book mark, form name, Finish, Other actions), so the document gets the screen. */
   @media (max-width: 767px) {
-    .se-site-header__inner .se-page-zone__title .se-page-title { white-space: normal; text-overflow: clip; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; line-height: 1.3; min-height: 2.6em; }
+    html:root .se-site-header--sticky .se-site-header__inner:has(.se-page-zone) { flex-wrap: nowrap; min-height: 0; padding-block: 0.5rem; column-gap: 0.625rem; }
+    html:root .se-site-header--sticky .se-site-header__inner:has(.se-page-zone) .se-brand { flex: none; }
+    html:root .se-site-header--sticky .se-site-header__inner:has(.se-page-zone) .se-brand__text { display: none; }
+    html:root .se-site-header--sticky .se-site-header__inner:has(.se-page-zone) .se-brand__logo { width: 34px; height: auto; }
+    html:root .se-site-header--sticky .se-site-header__inner .se-page-zone__title { order: 1; flex: 1 1 auto; min-width: 0; }
+    html:root .se-site-header--sticky .se-site-header__inner .se-page-zone__actions { order: 2; margin-left: 0; gap: 0.375rem; }
+    html:root .se-site-header--sticky .se-page-zone__title .se-page-title { font-size: 0.9375rem; line-height: 1.3; white-space: normal; overflow: visible; }
+    html:root .se-site-header--sticky .se-page-zone__actions :is(.white-button, .base-button, .btn) { padding-inline: 0.875rem; }
   }
 
   /* The page keeps room for the docked field card, so the light footer ends the page just above it. */
   #scrollbox > .pb-72 { padding-bottom: calc(var(--se-dock-h, 18rem) + 0.75rem); }
   #scrollbox .se-signer-footer { padding-bottom: 1rem; }
+  /* After signing, the light footer sits under the done panel's content, the last thing on the screen. */
+  .se-done-footer-slot .se-signer-footer { padding: 1.25rem 0 0.25rem; }
+  .se-done-footer-slot .se-signer-footer ul { padding-top: 0.875rem; }
 
-  /* Field card. Disabled buttons keep a readable label (AA) in both schemes. */
-  html:root #form_container .base-button:disabled, html:root #form_container .base-button[disabled],
+  /* One disabled primary for the signing card and the consent gate, in both schemes: a muted fill without an edge and
+     a label that still reads (AA). */
+  html:root #form_container .base-button:is(:disabled, [disabled]), html:root #form_container .base-button:is(:disabled, [disabled]):hover,
   html:root .se-gate .se-gate__continue:disabled, html:root .se-gate .se-gate__continue:disabled:hover {
-    opacity: 1; background: var(--sd-hover, #e9e3d8); border: 1px solid var(--sd-rule, #d8d0c1); color: var(--sd-muted, #4f5d70) !important; box-shadow: none; cursor: not-allowed;
+    opacity: 1; background: var(--sd-disabled-bg, var(--sd-hover, #ece7de)) !important; border: 1px solid transparent !important; color: var(--sd-disabled-text, #556072) !important; box-shadow: none; cursor: not-allowed;
   }
   .se-disclosure { font-size: 0.8125rem; line-height: 1.45; color: var(--sd-muted, #59697a); text-wrap: pretty; }
   .se-disclosure a { color: var(--sd-link, #2f3e68); text-decoration: underline; text-underline-offset: 0.2em; }
@@ -42,10 +61,18 @@
   .se-dot { width: 0.625rem; height: 0.625rem; margin: 0.25rem; border: 1.5px solid var(--sd-control, #7b8597); background: transparent; transition: background-color 0.2s ease, transform 0.2s ease; }
   .se-dot--done { background: var(--sd-label, #2f3e68); border-color: var(--sd-label, #2f3e68); }
   .se-dot--current { background: var(--sd-head, #2f3e68); border-color: var(--sd-head, #2f3e68); box-shadow: 0 0 0 3px var(--sd-raised, #f7f5f1), 0 0 0 4.5px var(--sd-head, #2f3e68); transform: scale(1.1); margin-inline: 0.45rem; }
-  .se-dot:focus-visible { outline: 2px solid var(--sd-focus, #c13f44); outline-offset: 4px; }
+  .se-dot:focus-visible { outline: 2px solid var(--sd-focus, #2f3e68); outline-offset: 4px; }
 
   /* Checkbox step: left-aligned like every other step, each row a 44 px target. */
   .se-checkbox-row { min-height: 2.75rem; padding-block: 0.25rem; cursor: pointer; }
+  #form_container .se-scroll-fade:has(> .se-checkbox-list) { padding-bottom: 0; -webkit-mask-image: none; mask-image: none; }
+  #form_container .steps-form:has(.se-checkbox-list) .submit-form-button { margin-top: 0; }
+  #form_container .steps-form:has(.se-checkbox-list) > div:has(> .submit-form-button) { margin-top: 0.75rem; }
+
+  /* Hide: the control that collapses the field card, labelled in words. */
+  .se-hide-panel { align-items: center; gap: 0.3rem; padding: 0.25rem 0.5rem; border-radius: 999px; color: var(--sd-muted, #4f5d70); font-size: 0.8125rem; font-weight: 600; line-height: 1.25rem; }
+  .se-hide-panel:hover { background: var(--sd-hover, #ece7de); color: var(--sd-head, #1f2948); }
+  .se-hide-panel:focus-visible { outline: 2px solid var(--sd-focus, #2f3e68); outline-offset: 2px; }
 
   /* Signature step: labelled tools, a hint on the pad, a visible Clear. */
   .se-sig-head > .label { flex: 1 1 auto; min-width: 0; }
@@ -56,9 +83,10 @@
     .se-sig-tools .se-sig-minimize { margin-left: auto; }
   }
   .se-pad-hint { position: absolute; left: 1.25rem; right: 1.25rem; bottom: 1.1rem; padding-top: 0.4rem; border-top: 1px dashed #b9ae99; color: #59697a; font-size: 0.875rem; text-align: center; pointer-events: none; }
-  html:root .btn.se-pad-clear { height: 2rem; min-height: 2rem; padding-inline: 0.75rem; gap: 0.3rem; border: 1px solid #d8d0c1; border-radius: 999px; background: #fff; color: #1f2948; font-size: 0.8125rem; }
-  html:root .btn.se-pad-clear:hover { background: #f1eee7; }
-  html:root .btn.se-pad-clear:disabled { background: #fff; border-color: #e3ddd1; color: #59697a; }
+  /* Clear is the house secondary (navy outlined pill); the dark theme styles it in _styles_dark. */
+  html:root .btn.se-pad-clear { height: 2rem; min-height: 2rem; padding-inline: 0.75rem; gap: 0.3rem; border: 1.5px solid #2f3e68; border-radius: 999px; background: #fff; color: #2f3e68; font-size: 0.8125rem; font-weight: 600; }
+  html:root .btn.se-pad-clear:hover { background: #f1eee7; border-color: #26335a; color: #26335a; }
+  html:root .btn.se-pad-clear:disabled { background: #fff; border-color: #c6ccd8; color: #5f6a7c; }
 
   /* Done: one ending for the signing form's done panel and the standalone completed page. Centred heading with its
      check mark, one sentence, Download (filled) above Email me a copy (outlined), then the signing date. */
@@ -67,15 +95,31 @@
   .completed-form-message-body { color: var(--sd-text, #3a4461); }
   .se-done { text-align: center; }
   .se-done__doc { margin: 0 0 0.75rem; font-size: 0.875rem; font-weight: 600; line-height: 1.4; color: var(--sd-muted, #59697a); text-wrap: balance; }
-  .se-done .se-done__title { display: flex; align-items: center; justify-content: center; gap: 0.5rem; margin: 0; font-family: 'Inter', ui-sans-serif, system-ui, sans-serif; font-size: 1.375rem; font-weight: 600; line-height: 1.25; letter-spacing: -0.01em; color: var(--sd-head, #1f2948); }
+  .se-done .se-done__title { display: flex; align-items: center; justify-content: center; gap: 0.5rem; margin: 0; font-family: 'Cormorant Garamond', ui-serif, Georgia, serif; font-size: 1.875rem; font-weight: 600; line-height: 1.1; letter-spacing: -0.012em; color: var(--sd-head, #1f2948); text-wrap: balance; }
+  .se-done .se-done__title .completed-form-message-title { font-weight: 600; }
+  .se-done--page .se-done__title { font-size: 2.25rem; }
+  .se-done--page .se-done__doc { margin: 0.5rem 0 0; }
   .se-done .se-done__title .completed-form-message-title { font-size: inherit; line-height: inherit; }
-  .se-done .se-done__icon, .se-done .completed-form-icon { width: 1.625rem; height: 1.625rem; flex: none; color: var(--sd-label, #2f3e68); }
+  .se-done .se-done__icon, .se-done .completed-form-icon { width: 1.5rem; height: 1.5rem; flex: none; color: var(--sd-label, #2f3e68); }
   .se-done .se-done__lede, .se-done .completed-form-message-body.se-done__lede { margin: 0.375rem 0 0; font-size: 1rem; line-height: 1.5; color: var(--sd-text, #3a4461); text-wrap: pretty; }
   .se-done__meta { margin: 0.25rem 0 0; font-size: 0.875rem; line-height: 1.4; color: var(--sd-muted, #59697a); text-align: center; }
   .se-done--page .se-done__actions { margin-top: 0; }
   .se-done .completed-form-download-kinds button { font-size: 0.9375rem; }
   .se-done .white-button { border-width: 1.5px; border-color: var(--sd-control, #2f3e68); color: var(--sd-head, #2f3e68); border-radius: 999px; gap: 0.5rem; }
   html:root .se-done .white-button:hover { background: var(--sd-hover, #f1eee7); border-color: var(--sd-label, #26335a); color: var(--sd-head, #26335a); }
+
+  /* Fields on the page (white paper in both schemes): pending fields carry a calm navy tint and hairline, the current
+     one a solid navy ring. Red is kept for a field the signer tried to go on without (html.se-step-invalid). */
+  html:root .field-area.se-field--pending { background-color: rgb(47 62 104 / 0.06); border: 1px solid rgb(47 62 104 / 0.3); border-radius: 2px; }
+  html:root .field-area.se-field--active { background-color: rgb(47 62 104 / 0.08); border-color: transparent; outline: 2px solid #2f3e68; outline-offset: 1px; }
+  html.se-step-invalid .field-area.se-field--active { background-color: rgb(193 63 68 / 0.07); outline-color: #c13f44; }
+  html:root .field-area:focus-visible { outline: 2px solid #2f3e68; outline-offset: 2px; }
+
+  /* The current field's name tag: compact, placed by area.vue where it covers no printed text or value. */
+  .se-field-tag { left: 0; z-index: 1; padding: 1px 6px; border-radius: 3px; background: #1f2948; color: #fff; font-family: 'Inter', ui-sans-serif, system-ui, sans-serif; font-size: 0.6875rem; font-weight: 600; line-height: 1rem; letter-spacing: 0.01em; box-shadow: 0 1px 2px rgb(31 41 72 / 0.25); }
+  .se-field-tag--above { bottom: calc(100% + 2px); }
+  .se-field-tag--below { top: calc(100% + 2px); }
+  .se-field-tag--right { left: calc(100% + 6px); top: 50%; transform: translateY(-50%); }
 
   /* A filled field (not the current one) shows as done: its value on the page, without the required fill and frame.
      After signing, every field reads as done. */
@@ -100,18 +144,27 @@
   .se-sig-tools .se-sig-modes .btn.se-sig-mode:last-child { border-radius: 0 999px 999px 0; margin-left: -1px; }
   html:root .se-sig-tools .se-sig-modes .btn.se-sig-mode--on, html:root .se-sig-tools .se-sig-modes .btn.se-sig-mode--on:hover { background: var(--sd-primary, #2f3e68) !important; border-color: var(--sd-primary, #2f3e68) !important; color: #fff !important; cursor: default; }
 
-  /* Signer pages in the form layout (signer completed, withdrawn, not found and the other status pages). */
+  /* Signer pages in the form layout (signer completed, withdrawn, not found and the other status pages): Inter like
+     the public pages, one top offset for every heading, and the light footer at the foot of the screen. */
+  body:has(.se-signer-page) { min-height: 100dvh; display: flex; flex-direction: column; font-family: 'Inter', ui-sans-serif, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  body:has(.se-signer-page) > main { flex: 1 0 auto; display: flex; flex-direction: column; }
+  body:has(.se-signer-page) > main > .se-signer-footer { margin-top: auto; }
+  html:root .se-signer-page { margin-top: clamp(2.5rem, 14vh, 8rem); margin-bottom: 3rem; }
+  .se-done--page > .space-y-6 > div:first-child:not(:has(*)) { display: none; }
+  .se-done--page > .space-y-6 > div:first-child:not(:has(*)) + * { margin-top: 0; }
+  .se-signer-page.se-done--page { text-align: center; }
   .se-signer-page { color: #3a4461; }
   .se-signer-title { font-family: 'Cormorant Garamond', ui-serif, Georgia, serif; font-weight: 600; color: #1f2948; font-size: 2.25rem; line-height: 1.1; letter-spacing: -0.012em; text-wrap: balance; margin: 0; }
   .se-signer-lede { margin: 0.5rem 0 0; font-size: 1rem; line-height: 1.6; }
   .se-signer-hint { color: #59697a; text-wrap: pretty; }
   .se-signer-page .white-button { border-width: 1.5px; border-color: #2f3e68; color: #2f3e68; border-radius: 999px; gap: 0.5rem; }
   .se-signer-page .white-button:hover { background: #f1eee7; border-color: #26335a; color: #26335a; }
-  .se-signer-page :is(a, button):focus-visible { outline: 3px solid var(--sd-focus, #c13f44); outline-offset: 3px; }
+  .se-signer-page :is(a, button):focus-visible { outline: 2px solid var(--sd-focus, #2f3e68); outline-offset: 3px; }
   .se-signer-resubmit { margin-top: 0.25rem; text-align: center; font-size: 0.9375rem; }
+  .se-signer-resubmit__note { margin: 0; font-size: 0.8125rem; line-height: 1.4; color: var(--sd-muted, #59697a); }
   .se-text-link { background: none; border: 0; padding: 0.5rem 0.25rem; color: var(--sd-link, #2f3e68); font-weight: 600; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); text-underline-offset: 0.22em; cursor: pointer; }
   .se-text-link:hover { text-decoration-color: currentColor; }
-  .se-text-link:focus-visible { outline: 3px solid var(--sd-focus, #c13f44); outline-offset: 2px; border-radius: 4px; }
+  .se-text-link:focus-visible { outline: 2px solid var(--sd-focus, #2f3e68); outline-offset: 2px; border-radius: 4px; }
 
   /* Light footer for the signing flow: its divider spans the same 400 px column as the content. */
   .se-signer-footer { padding: 1.5rem 1.5rem 2rem; font-family: 'Inter', ui-sans-serif, system-ui, sans-serif; font-size: 0.8125rem; line-height: 1.5; color: #59697a; }
@@ -122,7 +175,7 @@
   .se-prose p a:hover { text-decoration-color: currentColor; }
   .se-signer-footer a { color: #59697a; text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 0.2em; }
   .se-signer-footer a:hover { color: #2f3e68; text-decoration-color: currentColor; }
-  .se-signer-footer a:focus-visible { outline: 3px solid var(--sd-focus, #c13f44); outline-offset: 2px; border-radius: 2px; }
+  .se-signer-footer a:focus-visible { outline: 2px solid var(--sd-focus, #2f3e68); outline-offset: 2px; border-radius: 2px; }
 
   /* Header Sign in: the same navy pill as the sign-in page's primary button. */
   .se-btn.se-btn--header { background: #2f3e68; color: #f7f5f1 !important; border-radius: 999px; height: 2.5rem; padding-inline: 1.25rem; }
@@ -155,11 +208,12 @@
   .se-gate__check input { width: 1.5rem; height: 1.5rem; margin-top: 0; }
   /* The checkbox takes the product focus ring, not the browser's blue one. */
   html:root .se-gate__check input:focus { outline: none; box-shadow: none; }
-  html:root .se-gate__check input:focus-visible { outline: 3px solid var(--sd-focus, #c13f44); outline-offset: 2px; border-radius: 4px; }
-  /* Every gate primary spans the card. Until the box is ticked, Continue reads as not yet available: no fill, a dashed
-     outline and muted text. */
+  html:root .se-gate__check input:focus-visible { outline: 2px solid var(--sd-focus, #2f3e68); outline-offset: 2px; border-radius: 4px; box-shadow: none; }
+  html:root #form_container .base-checkbox:focus { outline: none; box-shadow: none; }
+  html:root #form_container .base-checkbox:focus-visible { outline: 2px solid var(--sd-focus, #2f3e68); outline-offset: 2px; }
+  /* Every gate primary spans the card, and the date field spans it too. */
   .se-gate .se-gate__actions .se-btn.se-gate__continue { width: 100%; justify-content: center; }
-  html:root .se-gate .se-gate__continue:disabled, html:root .se-gate .se-gate__continue:disabled:hover { background: transparent; border: 1.5px dashed var(--sd-control, #b3a892); color: var(--sd-muted, #5f6b7d) !important; }
+  .se-gate .se-gate__field input { width: 100%; max-width: none; }
   /* Date of birth step: the purpose in one line, then a short privacy note. */
   .se-gate .se-gate__text.se-gate__text--lead { margin-bottom: 0.375rem; }
   .se-gate__privacy { margin: 0 0 1.25rem; font-size: 0.8125rem; line-height: 1.5; color: var(--sd-muted, #59697a); text-wrap: pretty; }
@@ -171,7 +225,8 @@
   .se-legal-list > div { display: grid; gap: 0.1rem; }
   .se-legal-list dt { font-size: 0.875rem; font-weight: 600; color: var(--ink, #1f2948); }
   .se-legal-list dd { margin: 0; overflow-wrap: anywhere; }
-  .se-legal-list a { color: var(--navy, #2f3e68); text-decoration: underline; text-underline-offset: 0.2em; }
+  html:root .se-legal-list a, html:root .se-prose p a, html:root .se-signer-page p a, html:root .se-local-form a:not(.btn):not(.base-button):not(.white-button) { color: var(--sd-link, #2f3e68); text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); text-underline-offset: 0.2em; }
+  html:root .se-legal-list a:hover, html:root .se-prose p a:hover, html:root .se-signer-page p a:hover, html:root .se-local-form a:not(.btn):not(.base-button):not(.white-button):hover { text-decoration-color: currentColor; }
   @media (min-width: 640px) {
     .se-legal-list > div { grid-template-columns: 12rem minmax(0, 1fr); gap: 1rem; align-items: baseline; }
   }

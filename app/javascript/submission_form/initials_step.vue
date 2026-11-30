@@ -112,16 +112,15 @@
         </button>
         <button
           type="button"
-          :title="t('minimize')"
-          :aria-label="t('minimize')"
-          class="py-1.5 inline md:hidden"
+          class="py-1.5 inline-flex md:hidden se-hide-panel"
           @click="$emit('minimize')"
         >
           <IconArrowsDiagonalMinimize2
-            :width="20"
-            :height="20"
+            :width="16"
+            :height="16"
             aria-hidden="true"
           />
+          <span>{{ t('minimize') }}</span>
         </button>
       </div>
     </div>

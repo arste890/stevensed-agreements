@@ -5,10 +5,15 @@
 <% consent_template = state == :sign_consent ? Stevensed::Consents.current_template(submitter.account, kind) : nil %>
 <% disclosure_url = 'https://policies.stevensed.org/#/doc/e-signature-consent' %>
 <% single_document = (submitter.submission.template_schema.presence || submitter.submission.template&.schema).to_a.size <= 1 %>
+<%# A StevensED staff signer (the StevensED role) countersigns: the wording changes, the gate does not. %>
+<% staff_signer = Stevensed::Consents.role_name(submitter).match?(Stevensed::Consents::STAFF_ROLE) %>
+<% countersign = staff_signer && submitter.submission.submitters.any? { |s| s.id != submitter.id && s.completed_at? } %>
+<% noun = single_document ? 'this document' : 'these documents' %>
+<% gate_title = { countersign: "Countersign #{noun}", staff: "Review and sign #{noun} for StevensED" }[countersign ? :countersign : (staff_signer ? :staff : nil)] || "Please review and sign #{noun}" %>
 <esign-consent data-url="<%= submit_form_esign_consent_index_path(submitter.slug) %>" class="se-gate" role="dialog" aria-modal="true" aria-labelledby="se_consent_title">
   <div class="se-gate__card">
-    <p class="se-gate__eyebrow se-gate__eyebrow--from"><%= Stevensed::Requesters.from_label(requester) %></p>
-    <h2 id="se_consent_title" class="se-gate__title"><%= single_document ? 'Please review and sign this document' : 'Please review and sign these documents' %></h2>
+    <p class="se-gate__eyebrow se-gate__eyebrow--from"><%= staff_signer ? 'Signing for StevensED' : Stevensed::Requesters.from_label(requester) %></p>
+    <h2 id="se_consent_title" class="se-gate__title"><%= gate_title %></h2>
     <p class="se-gate__doc"><%= submitter.submission.name || submitter.submission.template&.name %></p>
     <% case state %>
     <% when :dob %>

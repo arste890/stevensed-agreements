@@ -157,10 +157,22 @@ export default {
         if (this.isMobileContainer) {
           this.scrollInContainer(areaRef.$el)
         } else if (stickyHeader) {
-          const areaTop = areaRef.$el.getBoundingClientRect().top
-          const offset = stickyHeader.getBoundingClientRect().height + 56
+          const areaRect = areaRef.$el.getBoundingClientRect()
+          const headerBottom = stickyHeader.getBoundingClientRect().height
+          let delta = areaRect.top - (headerBottom + 56)
 
-          window.scrollTo({ top: Math.max(window.scrollY + areaTop - offset, 0), behavior: 'smooth' })
+          // The docked field card covers the bottom of the screen: a field that would end under it is brought up
+          // above it (the page keeps room below the document for the card, so the end of the page can always be
+          // scrolled clear of it).
+          const card = document.getElementById('form_container')
+
+          if (card?.offsetHeight) {
+            const room = card.getBoundingClientRect().top - 16
+
+            if (areaRect.bottom - delta > room) delta = areaRect.bottom - room
+          }
+
+          window.scrollTo({ top: Math.max(window.scrollY + delta, 0), behavior: 'smooth' })
         } else {
           const targetRect = areaRef.$refs.scrollToElem.getBoundingClientRect()
           const scrollEl = this.scrollEl || window

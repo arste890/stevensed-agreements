@@ -77,7 +77,7 @@ const en = {
   radio: 'Radio',
   cells: 'Cells',
   stamp: 'Stamp',
-  minimize: 'Minimize',
+  minimize: 'Hide',
   payment: 'Payment',
   phone: 'Phone',
   start_now: 'Start now',

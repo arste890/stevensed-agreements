@@ -35,7 +35,8 @@
         <% else %>
           <% content_for(:stevensed_header_sticky, 'true') %>
           <% content_for(:stevensed_page_title) do %>
-            <h1 class="se-page-title"><%= signing_title %></h1>
+            <%# On phones the title is one line; tapping it shows the full name of the form. %>
+            <h1 class="se-page-title"><details class="se-page-title__toggle"><summary title="<%= signing_title %>"><%= signing_title %></summary><span class="se-page-title__full" aria-hidden="true"><%= signing_title %></span></details></h1>
             <span class="se-page-subtitle"><%= Stevensed::Requesters.label(Stevensed::Requesters.for_submission(@submitter.submission)) %></span>
           <% end %>
           <% content_for(:stevensed_page_actions, guided_actions) %>

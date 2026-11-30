@@ -3,7 +3,7 @@
     class="flex absolute lg:text-base -outline-offset-1 focus-visible:outline-blue-500 focus-visible:outline-2 focus-visible:outline field-area"
     dir="auto"
     :style="[computedStyle, fontStyle]"
-    :class="{ 'cursor-default': !submittable, 'border border-red-100 bg-red-100 cursor-pointer': submittable, 'border border-red-100': !isActive && submittable, 'bg-opacity-80': !isActive && !isValueSet && submittable, 'outline-red-500 outline-dashed outline-2 z-10 field-area-active': isActive && submittable, 'bg-opacity-40': (isActive || isValueSet) && submittable, 'se-field--filled': !isActive && isFilled && submittable }"
+    :class="{ 'cursor-default': !submittable, 'border cursor-pointer se-field--pending': submittable, 'z-10 field-area-active se-field--active': isActive && submittable, 'se-field--filled': !isActive && isFilled && submittable }"
     :role="submittable && !isNativeInputField ? 'button' : undefined"
     :tabindex="submittable && !isNativeInputField ? 0 : undefined"
     :aria-label="submittable && !isNativeInputField ? fieldAreaLabel : undefined"
@@ -29,7 +29,9 @@
     </div>
     <div
       v-if="isActive && withLabel && (!area.option_uuid || !option.value)"
-      class="absolute -top-7 rounded bg-base-content text-base-100 px-2 text-sm whitespace-nowrap pointer-events-none field-area-active-label"
+      ref="activeLabel"
+      class="absolute whitespace-nowrap pointer-events-none field-area-active-label se-field-tag"
+      :class="`se-field-tag--${labelPlacement}`"
     >
       <template v-if="area.option_uuid && !option.value">
         {{ optionValue(option) }}
@@ -385,7 +387,8 @@ export default {
   emits: ['update:model-value'],
   data () {
     return {
-      textOverflowChars: 0
+      textOverflowChars: 0,
+      labelPlacement: 'above'
     }
   },
   computed: {
@@ -605,6 +608,12 @@ export default {
     }
   },
   watch: {
+    isActive: {
+      handler (value) {
+        if (value) this.$nextTick(() => this.placeLabel())
+      },
+      immediate: true
+    },
     modelValue () {
       this.$nextTick(() => {
         if (['date', 'text', 'number'].includes(this.field.type) && this.$refs.textContainer && (this.textOverflowChars === 0 || (this.textOverflowChars - 4) > `${this.modelValue}`.length)) {
@@ -613,7 +622,13 @@ export default {
       })
     }
   },
+  beforeUnmount () {
+    window.removeEventListener('resize', this.onLabelResize)
+    clearTimeout(this.labelTimer)
+  },
   mounted () {
+    window.addEventListener('resize', this.onLabelResize)
+
     this.$nextTick(() => {
       if (['date', 'text', 'number'].includes(this.field.type) && this.$refs.textContainer) {
         this.textOverflowChars = this.$refs.textContainer.scrollHeight > (this.$refs.textContainer.clientHeight + 1) ? `${this.modelValue || (this.withFieldPlaceholder ? this.field.name : '')}`.length : 0
@@ -621,6 +636,71 @@ export default {
     })
   },
   methods: {
+    onLabelResize () {
+      if (!this.isActive) return
+
+      clearTimeout(this.labelTimer)
+      this.labelTimer = setTimeout(() => this.placeLabel(), 120)
+    },
+    placeLabel (retry = 8) {
+      // StevensED: the name tag of the current field sits where it covers nothing: above the field (2 px gap), else
+      // beside it on the right, else below it. Measured against the page's printed text (the pdf.js text layer) and the
+      // other fields and values on the page, so it never hides the document's own label or a value just entered.
+      const tag = this.$refs.activeLabel
+      const page = this.$el?.closest?.('page-container') || this.$el?.parentNode
+
+      if (!tag || !page) return
+
+      const box = this.$el.getBoundingClientRect()
+      const pageBox = page.getBoundingClientRect()
+      const w = tag.offsetWidth
+      const h = tag.offsetHeight
+      const gap = 2
+
+      if (!box.width || !w) return
+
+      const candidates = [
+        { name: 'above', left: box.left, top: box.top - h - gap },
+        { name: 'right', left: box.right + 6, top: box.top + (box.height - h) / 2 },
+        { name: 'below', left: box.left, top: box.bottom + gap }
+      ].map((c) => ({ ...c, right: c.left + w, bottom: c.top + h }))
+
+      const obstacles = []
+
+      page.querySelectorAll('.textLayer span').forEach((el) => {
+        if (el.textContent.trim()) obstacles.push(el.getBoundingClientRect())
+      })
+
+      Array.from(this.$el.parentNode?.children || []).forEach((el) => {
+        if (el !== this.$el && el.offsetWidth) obstacles.push(el.getBoundingClientRect())
+      })
+
+      const overlap = (a, b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) *
+        Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top))
+
+      const score = (c) => {
+        const outside = c.left < pageBox.left || c.right > pageBox.right || c.top < pageBox.top || c.bottom > pageBox.bottom
+
+        return (outside ? w * h * 10 : 0) + obstacles.reduce((sum, o) => sum + overlap(c, o), 0)
+      }
+
+      const best = candidates.reduce((acc, c) => {
+        const s = score(c)
+
+        return s < acc.s ? { c, s } : acc
+      }, { c: candidates[0], s: Infinity })
+
+      this.labelPlacement = best.c.name
+
+      // The text layer of a page drawn after the field became current is measured again once it is in place.
+      if (retry && !page.querySelector('.textLayer span')) {
+        const tries = typeof retry === 'number' ? retry : 8
+
+        clearTimeout(this.labelTimer)
+
+        if (tries > 0) this.labelTimer = setTimeout(() => this.isActive && this.placeLabel(tries - 1), 500)
+      }
+    },
     optionValue (option) {
       if (option) {
         if (option.value) {

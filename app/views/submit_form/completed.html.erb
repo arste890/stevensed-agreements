@@ -6,15 +6,15 @@
 <% can_download = completed_at > 30.minutes.ago || (current_user && current_ability.can?(:read, @submitter)) %>
 <% offer_sign_in = !can_download && current_user.nil? %>
 <%# StevensED: the same ending as the done panel in the signing form (submission_form/completed.vue): heading, one sentence, Download as the primary with Email me a copy beside it, then the signing date. %>
-<div class="max-w-md mx-auto px-6 mt-10 mb-4 se-signer-page se-done se-done--page">
+<div class="max-w-md w-full mx-auto px-6 se-signer-page se-done se-done--page">
   <div class="space-y-6 mx-auto">
     <div class="flex items-center justify-center empty:hidden"><%= render 'start_form/banner' %></div>
     <div dir="auto" class="se-done__head">
-      <p class="se-done__doc [overflow-wrap:anywhere]"><%= @submitter.submission.name || @submitter.submission.template&.name %></p>
       <h1 class="se-done__title">
         <%= svg_icon('circle_check', class: 'se-done__icon') %>
         <span><%= t(signed ? 'stevensed.signer_document_signed' : 'stevensed.signer_form_completed') %></span>
       </h1>
+      <p class="se-done__doc [overflow-wrap:anywhere]"><%= @submitter.submission.name || @submitter.submission.template&.name %></p>
       <p class="se-done__lede">
         <% if can_download %>
           <%= t('stevensed.signer_completed_ready') %>
@@ -46,10 +46,11 @@
       <p class="se-done__meta"><%= t(signed ? 'signed_on_time' : 'completed_on_time', time: l(completed_at.in_time_zone(@submitter.account.timezone).to_date, format: :long)) %></p>
     </div>
     <% undefined_submitters = Templates.filter_undefined_submitters(@submitter.submission.template_submitters) %>
-    <% if undefined_submitters.size == 1 && undefined_submitters.first['uuid'] == @submitter.uuid && Submitters::StartForm.can_resubmit?(@submitter) && @submitter.template && !@submitter.template.archived_at? %>
-      <%# StevensED: a fresh response is a quiet secondary path, not an equal choice beside the copy. %>
+    <%# StevensED: a new response is offered only on a form opened from its public shared link (the only place the resubmit action accepts), never on a document someone was sent to sign, so a signer cannot make a duplicate of an emailed agreement. %>
+    <% if undefined_submitters.size == 1 && undefined_submitters.first['uuid'] == @submitter.uuid && Submitters::StartForm.can_resubmit?(@submitter) && @submitter.submission.source_link? && @submitter.template&.shared_link? && !@submitter.template.archived_at? %>
       <div class="se-signer-resubmit">
         <%= button_to t('stevensed.submit_a_new_response'), resubmit_form_path, params: { resubmit: @submitter.slug }, method: :put, class: 'se-text-link', form_class: 'inline' %>
+        <p class="se-signer-resubmit__note"><%= t('stevensed.submit_a_new_response_note') %></p>
       </div>
     <% end %>
   </div>

@@ -62,7 +62,11 @@ en:
     # Staff screens: templates, template page, submissions, envelope page, send panel (sentence case)
     add_recipients: Add recipients
     add_recipients_html: <span>Add <span class="hidden md:inline">recipients</span></span>
-    add_new_recipients: Add new recipients
+    add_new_recipients: Add recipients
+    edit_recipient: Edit recipient
+    move_into_folder: Move to another folder
+    detailed: With names and details
+    type_emails_here: Email addresses, separated by commas or new lines
     copy_link: Copy link
     copy_share_link: Copy share link
     document_templates_html: Templates
@@ -105,7 +109,7 @@ en:
     download_choices: Download choices
     retention:
       hold_title: Litigation hold
-      hold_hint: A hold stops this record being deleted at the end of its retention period (Records Retention Policy, INF-002 §4). Place it only on the instruction of the Office of Legal Operations and Institutional Compliance.
+      hold_hint: A hold stops this record being deleted at the end of its retention period (Records Retention Policy, INF‑002 §4). Place it only on the instruction of the Office of Legal Operations and Institutional Compliance.
       hold_note: Matter reference
       place_hold: Place hold
       release_hold: Release hold
@@ -118,7 +122,7 @@ en:
       hold_placed_by_user: Placed by %{user}
       hold_note_help: The matter or reference number from the instruction. Do not include names.
       place_hold_title: Place a litigation hold
-      hold_subject: '%{form}, envelope %{id}'
+      hold_subject: '%{form}, %{id}'
       release_confirm: Release the litigation hold? The record can then be deleted at the end of its retention period.
     # The state of each signer in list rows while the envelope is open (templates/_submission).
     signer_state:
@@ -128,13 +132,18 @@ en:
       awaiting: Not sent yet
       declined: Declined
     signer_download: Download the copy %{name} signed
+    # The status line on each signer card on the envelope page.
+    signer_card:
+      signed_on: Signed %{time}
+      awaiting: Awaiting signature
+      awaiting_sent: Awaiting signature, sent %{date}
     send_template: Template
     signer_copy_link: Copy the signing link for %{name}
     audit_log_title: The certificate of completion and audit log (PDF, opens in a new tab)
     awaiting_role: Awaiting %{role}
     builder_phone_notice: Templates are edited on a larger screen. On a phone you can review the fields, and send or sign from the template page.
     back_to_template: Back to template
-    back_to_envelope: Back to envelope
+    back_to_envelope: Back to the record
     event_log_title: Every event so far on this envelope
     record_panel:
       label: Record
@@ -175,11 +184,15 @@ en:
       envelope: envelope %{id}
       superseded_by: Superseded by envelope %{envelope}
       archived_reason: 'Archived: %{reason}'
+      reason_only: 'Reason: %{reason}'
       earlier_version: Signed on an earlier form version
       superseded_notice_html: Superseded by %{link}, which the same signer completed on version %{version}. This record stays retrievable here.
       archived_notice: 'Archived by %{user}. Reason: %{reason}'
       archived_notice_plain: This record is archived. It stays retrievable here.
       archived_marker: Archived
+      archived_marker_paused: Archived, signing paused
+      archived_notice_on: 'Archived by %{user} on %{date}. Reason: %{reason}'
+      signing_paused_notice: Signing is paused while the record is archived. Restore it to let the remaining parties sign.
       restore: Restore to active
       restore_short: Restore
       delete_permanently: Delete permanently
@@ -216,7 +229,8 @@ en:
     signer_download_kind_documents: Signed document
     signer_download_kind_audit: Signing record (audit log)
     signer_download_kind_combined: Both, in one PDF
-    submit_a_new_response: Submit a new response
+    submit_a_new_response: Start a new, separate copy of this form
+    submit_a_new_response_note: The copy you signed is kept unchanged.
     signer_footer_contact: Contact
     sign_in_with_saml: Sign in with single sign-on
     or: or
@@ -268,7 +282,8 @@ en:
       smtp_port_hint: Usually 587 for STARTTLS, or 465 for TLS.
       smtp_username_hint: Often the full email address of the sending account.
       smtp_password_hint: Leave blank to keep the saved password.
-      smtp_domain_hint: The name the server introduces itself with. Leave blank unless your provider asks for it (the HELO domain).
+      smtp_domain_hint: The name the server introduces itself with. Leave blank unless your provider asks for it.
+      smtp_domain_tech: Also called the HELO domain.
       smtp_authentication_hint: How the server checks the username and password. Plain is correct for most providers.
       smtp_from_hint: The address recipients see in the From line.
       security_starttls: STARTTLS
@@ -279,8 +294,8 @@ en:
       security_ssl_hint: The older name for TLS. Works the same way here; choose it if your provider says SSL.
       security_noverify: TLS without certificate check
       security_noverify_hint: Encrypted, but the server certificate is not checked. Use only for an internal server.
-      webhook_url_hint: The address StevensED Agreements notifies when one of the events below happens. Each notice is an HTTP POST request with a JSON body.
-      webhook_events_saved_hint: Ticking or clearing an event saves it straight away.
+      webhook_url_hint: The address StevensED Agreements notifies when one of the events below happens.
+      webhook_url_tech: Each notice is an HTTP POST request with a JSON body.
       webhook_events: Events to send
       show_example_payload: Show example payload
       example_payload_hint: The body sent for form.completed, built from the most recent completed form.
@@ -297,7 +312,8 @@ en:
         template_updated: A template is changed
         template_archived: A template is archived
       upload_short: Upload
-      verify_drop_html: '<span class="font-medium">Click to upload</span> or drag a PDF here'
+      verify_drop_html: '<span class="font-medium">Click to choose a PDF</span> or drag one here'
+      verify_drop_touch: Tap to choose a PDF
       signature_and_initials: Signature and initials
       signature_and_initials_hint: Used when you sign a document yourself, so you do not have to draw them each time.
       no_signature: No signature saved
@@ -317,10 +333,20 @@ en:
       completed_form_button_hint: An optional button on the finished page that takes the signer to another website.
       policy_links_hint: Links to policies shown to signers on the signing form.
       bcc_label: Also send completed documents to
-      bcc_hint: For example, records@stevensed.org. Each completed document is emailed to this address as a blind copy (BCC). Separate several addresses with commas.
+      bcc_hint: For example, records@stevensed.org. Each completed document is also emailed to this address, hidden from the other recipients. Separate several addresses with commas.
+      bcc_tech: Sent as a blind copy (BCC).
       no_reminder: No reminder
-      saves_immediately: Changes here save as soon as you make them.
-      toggle_saves_immediately: Saves as soon as you switch it.
+      saves_immediately: Changes save automatically.
+      tech_label: 'Technical:'
+      all_settings: All settings
+      back_to_dashboard: Dashboard
+      nav_developers: Developers
+      nav_sms: Text messages
+      nav_sso: Single sign-on
+      nav_api: API keys
+      nav_mcp: AI assistant access
+      manage: Manage
+      no_agreements_icon_label: No agreements
       current_logo: Current logo
       new_logo: New logo
       no_new_image_chosen: No new image chosen
@@ -497,13 +523,14 @@ en:
       make_default: Make default
       valid_to: Valid to %{date}
       autogenerated_name: Built-in signing certificate
-      autogenerated_note: Created automatically when StevensED Agreements was installed (installation certificate).
+      autogenerated_note: Created automatically when StevensED Agreements was installed.
       retired_note: 'Retired: kept to verify documents signed before %{date}'
       not_in_use_note: Not in use. New documents are signed with the StevensED signing certificate.
       vault_default_locked: The StevensED signing certificate is in use while Vault signing is enabled.
       timestamp_heading: Timestamp authority
       timestamp_lede: A timestamp authority is an independent service that certifies when each document was signed, so the signing time can be proven later.
-      timestamp_hint: The address of a timestamp service, for example http://timestamp.digicert.com. It must follow the RFC 3161 standard. Leave blank for none.
+      timestamp_hint: The address of a timestamp service, for example http://timestamp.digicert.com. Leave blank for none.
+      timestamp_tech: The service must follow the RFC 3161 standard.
       timestamp_url: Timestamp authority URL
       verify_heading: Verify a signed PDF
       verify_lede: Upload a signed PDF to check its signatures and certificates.
@@ -588,7 +615,7 @@ en:
       review_and_sign: Review and sign
       review_and_submit: Review and complete
       view_document: View document
-      view_submission: View submission
+      view_submission: View the record
       download_copy: Download your copy
       set_up_account: Set up your account
       change_password: Choose a new password
