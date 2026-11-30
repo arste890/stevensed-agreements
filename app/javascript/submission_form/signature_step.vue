@@ -20,51 +20,44 @@
         </template>
       </label>
       <div class="gap-2 flex items-center se-sig-tools">
-        <span
-          v-if="isTextSignature && format !== 'typed_or_upload' && format !== 'typed' && format !== 'upload'"
-          class="md:tooltip"
-          :data-tip="t('draw_signature')"
+        <!-- StevensED: Draw and Type side by side, the current one marked, so the signing mode is explicit. -->
+        <div
+          v-if="canSwitchToTyped"
+          class="join se-sig-modes"
+          role="group"
+          :aria-label="t('signature')"
+          :class="{ 'hidden sm:inline-flex': !isTextSignature && (modelValue || computedPreviousValue || computedPrefillData) }"
         >
           <button
-            id="type_text_button"
-            ref="typeTextButton"
+            :ref="isTextSignature ? 'typeTextButton' : undefined"
             type="button"
-            :aria-label="t('draw_signature')"
-            class="btn btn-outline btn-sm font-medium type-text-button"
-            @click="[toggleTextInput(), hideQr()]"
+            class="btn btn-outline btn-sm font-medium join-item se-sig-mode"
+            :class="{ 'se-sig-mode--on': !isTextSignature }"
+            :aria-pressed="isTextSignature ? 'false' : 'true'"
+            @click="isTextSignature ? [toggleTextInput(), hideQr()] : null"
           >
             <IconSignature
               :width="16"
               aria-hidden="true"
             />
-            <span>
-              {{ t('draw') }}
-            </span>
+            <span>{{ t('draw') }}</span>
           </button>
-        </span>
-        <span
-          v-else-if="withTypedSignature && format !== 'drawn_or_upload' && format !== 'typed_or_upload' && format !== 'typed' && format !== 'drawn' && format !== 'upload'"
-          class="md:tooltip"
-          :class="{ 'hidden sm:inline': modelValue || computedPreviousValue || computedPrefillData }"
-          :data-tip="t('type_text')"
-        >
           <button
             id="type_text_button"
-            ref="typeTextButton"
+            :ref="isTextSignature ? undefined : 'typeTextButton'"
             type="button"
-            :aria-label="t('type_text')"
-            class="btn btn-outline btn-sm font-medium inline-flex flex-nowrap type-text-button"
-            @click="[toggleTextInput(), hideQr()]"
+            class="btn btn-outline btn-sm font-medium join-item inline-flex flex-nowrap type-text-button se-sig-mode"
+            :class="{ 'se-sig-mode--on': isTextSignature }"
+            :aria-pressed="isTextSignature ? 'true' : 'false'"
+            @click="isTextSignature ? null : [toggleTextInput(), hideQr()]"
           >
             <IconTextSize
               :width="16"
               aria-hidden="true"
             />
-            <span>
-              {{ t('type') }}
-            </span>
+            <span>{{ t('type') }}</span>
           </button>
-        </span>
+        </div>
         <span
           v-if="format !== 'typed' && format !== 'drawn' && format !== 'upload' && format !== 'drawn_or_typed'"
           class="md:tooltip"
@@ -195,7 +188,7 @@
         class="se-pad-hint"
         aria-hidden="true"
       >
-        {{ t('sign_here_with_your_finger_or_mouse') }}
+        {{ t(isTouchDevice ? 'sign_here_with_your_finger' : 'sign_here_with_your_mouse_or_trackpad') }}
       </div>
       <div
         v-if="isTextSignature"
@@ -499,6 +492,13 @@ export default {
   computed: {
     submitterSlug () {
       return this.submitter.slug
+    },
+    canSwitchToTyped () {
+      return (this.withTypedSignature || this.isTextSignature) &&
+        !['drawn_or_upload', 'typed_or_upload', 'typed', 'drawn', 'upload'].includes(this.format)
+    },
+    isTouchDevice () {
+      return window.matchMedia?.('(pointer: coarse)').matches || ('ontouchstart' in window && navigator.maxTouchPoints > 0)
     },
     format () {
       return this.field.preferences?.format

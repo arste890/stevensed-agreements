@@ -1,12 +1,12 @@
 <template>
   <div
     id="form_completed"
-    class="mx-auto max-w-md flex flex-col completed-form"
+    class="mx-auto max-w-md flex flex-col completed-form se-done"
     dir="auto"
     role="status"
     tabindex="-1"
   >
-    <div class="flex items-center gap-2 mx-auto completed-form-heading">
+    <div class="flex items-center gap-2 mx-auto completed-form-heading se-done__title">
       <IconCircleCheck
         class="inline shrink-0 completed-form-icon"
         aria-hidden="true"
@@ -28,11 +28,13 @@
     </div>
     <p
       v-else-if="withDownloadButton && (!isWebView || isNativeApp)"
-      class="mt-1 text-center completed-form-message-body"
+      class="mt-1 text-center completed-form-message-body se-done__lede"
     >
       {{ t('your_copy_is_ready') }}
     </p>
-    <div class="space-y-3 mt-5">
+    <!-- StevensED: the same ending as the standalone completed page: Download (primary), Email me a copy (secondary),
+         then the signing date. -->
+    <div class="space-y-3 mt-5 se-done__actions">
       <a
         v-if="completedButton.url"
         :href="sanitizeUrl(completedButton.url)"
@@ -43,25 +45,6 @@
           {{ completedButton.title || 'Back to website' }}
         </span>
       </a>
-      <button
-        v-if="canSendEmail && !isDemo && withSendCopyButton"
-        class="white-button !h-auto flex items-center space-x-1 w-full completed-form-send-copy-button"
-        :disabled="isSendingCopy"
-        @click.prevent="sendCopyToEmail"
-      >
-        <IconInnerShadowTop
-          v-if="isSendingCopy"
-          class="animate-spin"
-          aria-hidden="true"
-        />
-        <IconMail
-          v-else
-          aria-hidden="true"
-        />
-        <span>
-          {{ t('send_copy_via_email') }}
-        </span>
-      </button>
       <div
         v-if="(!isWebView || isNativeApp) && withDownloadButton"
         class="flex flex-wrap w-full completed-form-download"
@@ -99,7 +82,7 @@
         </button>
         <ul
           v-if="isDownloadMenuOpen && !isWebView"
-          class="basis-full w-full mt-2 p-1 menu text-base bg-base-100 border border-base-300 rounded-box text-left completed-form-download-kinds"
+          class="basis-full w-full order-first mb-2 p-1 menu text-base bg-base-100 border border-base-300 rounded-box text-left completed-form-download-kinds"
         >
           <li
             v-for="kind in downloadKinds"
@@ -119,12 +102,37 @@
           </li>
         </ul>
       </div>
+      <button
+        v-if="canSendEmail && !isDemo && withSendCopyButton"
+        class="white-button !h-auto flex items-center space-x-1 w-full completed-form-send-copy-button"
+        :disabled="isSendingCopy"
+        @click.prevent="sendCopyToEmail"
+      >
+        <IconInnerShadowTop
+          v-if="isSendingCopy"
+          class="animate-spin"
+          aria-hidden="true"
+        />
+        <IconMail
+          v-else
+          aria-hidden="true"
+        />
+        <span>
+          {{ t('send_copy_via_email') }}
+        </span>
+      </button>
       <p
         class="text-sm text-center empty:hidden completed-form-notice"
         :class="{ 'text-error': isNoticeError }"
         aria-live="polite"
         aria-atomic="true"
       >{{ notice }}</p>
+      <p
+        v-if="!completedMessage.body"
+        class="se-done__meta"
+      >
+        {{ t(hasSignatureFields ? 'signed_on_date' : 'completed_on_date').replace('{date}', signedOnDate) }}
+      </p>
       <a
         v-if="isDemo"
         target="_blank"
@@ -250,6 +258,13 @@ export default {
     },
     isWebView () {
       return /webview|wv|ip((?!.*Safari)|(?=.*like Safari))/i.test(window.navigator.userAgent)
+    },
+    signedOnDate () {
+      // StevensED: one long date style, as on the standalone completed page ("30 November 2026").
+      const date = new Date()
+      const lang = document.documentElement.lang || 'en'
+
+      return [date.getDate(), date.toLocaleDateString(lang, { month: 'long' }), date.getFullYear()].join(' ')
     }
   },
   async mounted () {

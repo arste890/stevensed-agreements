@@ -24,7 +24,13 @@ en:
     edit_user: Edit user
     email_notifications: Email notifications
     event_log: Event log
-    force_2fa_with_authenticator_app: Force 2FA with authenticator app
+    force_2fa_with_authenticator_app: Require two-step sign-in for all staff
+    require_two_factor_authentication_2fa_with_an_authenticator_app_e_g_google_authenticator_authy_all_users_signing_documents_must_pass_the_second_factor_verification_using_a_secure_code_in_addition_to_their_password: Everyone who signs in must also enter a code from an authenticator app, such as Google Authenticator or Authy (two-factor authentication, 2FA).
+    add_signature_id_to_the_documents: Show a signature ID beside each signature
+    add_a_unique_signature_id_and_timestamp_to_each_signature_for_audit_and_traceability_purposes_along_with_the_timestamp_part_of_docuseals_21_cfr_part_11_compliance_settings: Each signature in the signed PDF carries a unique ID and the time it was made, for audit and traceability. Part of the 21 CFR Part 11 compliance settings.
+    expirable_file_download_links: Download links stop working after 40 minutes
+    make_document_download_links_expire_after_40_minutes_to_prevent_long_term_access_and_enhance_security: Links to download documents expire 40 minutes after they are created, so an old link cannot be reused.
+    use_direct_file_attachment_links_in_the_documents: Show signer attachments as links in signed documents
     mcp_server: MCP server
     new_user: New user
     new_webhook: New webhook
@@ -141,6 +147,8 @@ en:
       form: Form
       version: version %{number}
       envelope: Envelope
+      reference: Reference
+      envelope_id: Envelope %{id}
       document_id: Document ID
       copy_document_id: Copy the full Document ID
       completed: Completed
@@ -170,8 +178,10 @@ en:
       earlier_version: Signed on an earlier form version
       superseded_notice_html: Superseded by %{link}, which the same signer completed on version %{version}. This record stays retrievable here.
       archived_notice: 'Archived by %{user}. Reason: %{reason}'
+      archived_notice_plain: This record is archived. It stays retrievable here.
       archived_marker: Archived
       restore: Restore to active
+      restore_short: Restore
       delete_permanently: Delete permanently
     imported_records: Imported records
     imported_records_intro: Signed agreements imported on November 26, 2026 from the cloud e-signature service StevensED used before StevensED Agreements. Each document was checked against the SHA-256 value in its audit log. Records keep the retention period that applied when they were signed.
@@ -198,7 +208,14 @@ en:
     sign_in_to_download_hint: To download your copy later, sign in with your StevensED account.
     signer_document_signed: Document signed
     signer_form_completed: Form completed
-    signer_completed_lede: Thank you. Your copy is kept in StevensED's records.
+    signer_completed_ready: Your copy is ready to download.
+    signer_completed_email_or_sign_in: Email yourself a copy now, or sign in with your StevensED account to download it.
+    signer_completed_sign_in: Sign in with your StevensED account to download your copy.
+    signer_completed_email: Email yourself a copy of the signed document.
+    signer_completed_recorded: The signed document is recorded with StevensED.
+    signer_download_kind_documents: Signed document
+    signer_download_kind_audit: Signing record (audit log)
+    signer_download_kind_combined: Both, in one PDF
     submit_a_new_response: Submit a new response
     signer_footer_contact: Contact
     sign_in_with_saml: Sign in with single sign-on
@@ -206,7 +223,8 @@ en:
     my_agreements: My agreements
     original_audit_log: Original log
     original_audit_log_title: The original audit log, unaltered
-    my_agreements_intro: Agreements sent to %{email}. Open one to view or download the signed copy.
+    my_agreements_intro: Agreements sent to %{email}.
+    my_agreements_intro_list: Agreements sent to %{email}. Open one to view or download the signed copy.
     no_agreements: No agreements have been sent to your email address yet.
     no_agreements_next: When an agreement is sent to you, it will be listed here and emailed to you with a link to sign.
     never_signed_in: Not signed in yet
@@ -236,7 +254,7 @@ en:
     office_none: No office, send as StevensED
     office_hint: Chosen for you under “Send as” when you send a signature request. You can add or rename offices on the Offices page.
     appearance: Appearance
-    appearance_hint: System follows the light or dark setting of this device. Signing pages always follow the device.
+    appearance_hint: Applies as soon as you choose. System follows the light or dark setting of this device; signing pages always follow the device.
     appearance_system: System
     appearance_light: Light
     appearance_dark: Dark
@@ -247,21 +265,22 @@ en:
       outgoing_email_server: Outgoing email server
       outgoing_email_server_intro: The mail server StevensED Agreements uses to send signature requests, reminders and completed copies. Your email provider or IT administrator can give you these details.
       smtp_host_hint: The server name, for example smtp.office365.com.
-      smtp_port_hint: Usually 587 for STARTTLS, or 465 for SSL.
+      smtp_port_hint: Usually 587 for STARTTLS, or 465 for TLS.
       smtp_username_hint: Often the full email address of the sending account.
       smtp_password_hint: Leave blank to keep the saved password.
-      smtp_domain_hint: Only if your provider asks for a HELO domain.
+      smtp_domain_hint: The name the server introduces itself with. Leave blank unless your provider asks for it (the HELO domain).
       smtp_authentication_hint: How the server checks the username and password. Plain is correct for most providers.
       smtp_from_hint: The address recipients see in the From line.
       security_starttls: STARTTLS
       security_starttls_hint: Connects normally, then switches to encryption. The usual choice for port 587.
       security_tls: TLS
-      security_tls_hint: Encrypted from the first byte, with the certificate checked.
+      security_tls_hint: Encrypted from the first byte, with the certificate checked. The usual choice for port 465.
       security_ssl: SSL
-      security_ssl_hint: Encrypted from the first byte. The usual choice for port 465.
+      security_ssl_hint: The older name for TLS. Works the same way here; choose it if your provider says SSL.
       security_noverify: TLS without certificate check
       security_noverify_hint: Encrypted, but the server certificate is not checked. Use only for an internal server.
-      webhook_url_hint: StevensED Agreements sends a POST request with a JSON body to this address when a selected event happens.
+      webhook_url_hint: The address StevensED Agreements notifies when one of the events below happens. Each notice is an HTTP POST request with a JSON body.
+      webhook_events_saved_hint: Ticking or clearing an event saves it straight away.
       webhook_events: Events to send
       show_example_payload: Show example payload
       example_payload_hint: The body sent for form.completed, built from the most recent completed form.
@@ -297,13 +316,25 @@ en:
       completed_form_message_hint: The title and text a signer sees after finishing a form.
       completed_form_button_hint: An optional button on the finished page that takes the signer to another website.
       policy_links_hint: Links to policies shown to signers on the signing form.
-      bcc_placeholder: records@stevensed.org
+      bcc_label: Also send completed documents to
+      bcc_hint: For example, records@stevensed.org. Each completed document is emailed to this address as a blind copy (BCC). Separate several addresses with commas.
+      no_reminder: No reminder
+      saves_immediately: Changes here save as soon as you make them.
+      toggle_saves_immediately: Saves as soon as you switch it.
+      current_logo: Current logo
+      new_logo: New logo
+      no_new_image_chosen: No new image chosen
+      upload_logo: Upload
+      app_url_heading: Web address
+      app_url_hint: The address staff and signers use to open StevensED Agreements. Links in emails start with it.
+      file_links_short: Signer attachments
       file_links_help: Files that signers attach are shown in the signed PDF and audit log as links that open the file.
     offices: Offices
     offices_intro: Offices that staff can choose under "Send as" when sending a signature request. The choice is shown as the requester in the email and in its From line.
     offices_label: One office per line
     offices_hint: Renaming or removing an office does not change requests that were already sent.
     send_as: Send as
+    send_emails_label: Recipient emails
     send_as_with_name: With your name
     send_as_office_only: Office only
     audit_log:
@@ -441,7 +472,7 @@ en:
       title: Personalization
       email_templates: Email templates
       company_logo: Company logo
-      submission_form: Submission form
+      submission_form: Signing form
     esign:
       title: E-signature
       intro: Completed documents are digitally signed with the certificate in use and timestamped by the timestamp authority below. To check the signature on a signed PDF, upload it at the end of this page.
@@ -465,12 +496,14 @@ en:
       upload_cert: Upload certificate
       make_default: Make default
       valid_to: Valid to %{date}
-      autogenerated_name: Autogenerated installation certificate
+      autogenerated_name: Built-in signing certificate
+      autogenerated_note: Created automatically when StevensED Agreements was installed (installation certificate).
       retired_note: 'Retired: kept to verify documents signed before %{date}'
       not_in_use_note: Not in use. New documents are signed with the StevensED signing certificate.
       vault_default_locked: The StevensED signing certificate is in use while Vault signing is enabled.
       timestamp_heading: Timestamp authority
-      timestamp_lede: A timestamp authority is an independent service that certifies when each document was signed, so the signing time can be proven later. Enter the address of an RFC 3161 timestamp service.
+      timestamp_lede: A timestamp authority is an independent service that certifies when each document was signed, so the signing time can be proven later.
+      timestamp_hint: The address of a timestamp service, for example http://timestamp.digicert.com. It must follow the RFC 3161 standard. Leave blank for none.
       timestamp_url: Timestamp authority URL
       verify_heading: Verify a signed PDF
       verify_lede: Upload a signed PDF to check its signatures and certificates.

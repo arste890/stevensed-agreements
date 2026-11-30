@@ -1,5 +1,5 @@
 <%# StevensED: footer matching stevensed.org (navy, brand, columns, legal links); content specific to Agreements. %>
-<%# variant: :light, the slim footer for the signing flow (signing form, completed, withdrawn and not-found pages). Public site pages (home, sign-in, legal notices, accessibility) use the full footer. %>
+<%# variant: :light, the slim footer (contact: false leaves out the Questions line) for the signing flow (signing form, completed, withdrawn and not-found pages). Public site pages (home, sign-in, legal notices, accessibility) use the full footer. %>
 <% if local_assigns[:variant] == :light %>
   <footer class="se-signer-footer">
     <ul>
@@ -7,7 +7,10 @@
       <li><a href="<%= stevensed_accessibility_path %>">Accessibility</a></li>
       <li><a href="https://policies.stevensed.org" rel="noopener">Policy Library</a></li>
     </ul>
-    <p class="se-signer-footer__contact">Questions: <a href="mailto:<%= Stevensed::CONTACT_EMAIL %>"><%= Stevensed::CONTACT_EMAIL %></a></p>
+    <%# A page whose own action is the contact (not found) passes contact: false, so the address appears once. %>
+    <% if local_assigns.fetch(:contact, true) %>
+      <p class="se-signer-footer__contact">Questions: <a href="mailto:<%= Stevensed::CONTACT_EMAIL %>"><%= Stevensed::CONTACT_EMAIL %></a></p>
+    <% end %>
   </footer>
 <% else %>
 <% policies = 'https://policies.stevensed.org/#/doc' %>
@@ -51,7 +54,7 @@
       </div>
     </div>
     <div class="se-footer-bottom">
-      <p>Copyright &copy; <%= Time.current.year %> StevensED. All rights reserved.</p>
+      <p>Copyright &copy; <%= Time.current.year %> StevensED LLC. All rights reserved.</p>
       <ul class="se-legal-links">
         <li><a href="https://stevensed.org/privacy/">Privacy</a></li>
         <li><a href="https://stevensed.org/cookies/">Cookies</a></li>

@@ -13,7 +13,8 @@
     <% case state %>
     <% when :dob %>
       <form data-step="dob" class="se-gate__form">
-        <p class="se-gate__text"><%= single_document ? 'This document is' : 'These documents are' %> about a student. To make sure you have the right version, enter the student’s date of birth. It is used for this check and, if the document asks for the student’s date of birth, to fill it in; it is not kept anywhere else. Next, StevensED will ask for your consent to electronic records if it is not already on file (<a href="<%= disclosure_url %>" target="_blank" rel="noopener" data-new-tab>read it here<span class="sr-only"> (opens in a new tab)</span></a>).</p>
+        <p class="se-gate__text se-gate__text--lead">Enter the student’s date of birth so we can confirm you have the right version.</p>
+        <p class="se-gate__privacy">The date is used only for this check and, if the document asks for it, to fill it in. It is not kept anywhere else.</p>
         <label class="se-gate__field">
           <span>Student’s date of birth</span>
           <input type="date" name="dob" aria-label="Student’s date of birth" required max="<%= Time.zone.today.iso8601 %>" min="1900-01-01" autocomplete="off">
@@ -66,6 +67,6 @@
         </modal-button>
       <% end %>
     </div>
-    <p class="se-gate__note">Paper copies are free of charge: choose “I prefer paper copies” above. Questions about signing or paper copies: Office of Legal Operations and Institutional Compliance, <a href="mailto:<%= Stevensed::CONTACT_EMAIL %>"><%= Stevensed::CONTACT_EMAIL %></a>.</p>
+    <p class="se-gate__note">Paper copies are free of charge. Questions about signing or paper copies: Office of Legal Operations and Institutional Compliance, <a href="mailto:<%= Stevensed::CONTACT_EMAIL %>"><%= Stevensed::CONTACT_EMAIL %></a>.</p>
   </div>
 </esign-consent>

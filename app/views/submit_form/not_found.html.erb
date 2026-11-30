@@ -8,4 +8,4 @@
   </div>
   <a class="white-button w-full mt-6" href="mailto:<%= Stevensed::CONTACT_EMAIL %>?subject=<%= ERB::Util.url_encode('Signing link not available') %>"><%= svg_icon('mail', class: 'w-6 h-6') %><span>Email <%= Stevensed::CONTACT_EMAIL %></span></a>
 </div>
-<%= render 'stevensed/footer', variant: :light %>
+<%= render 'stevensed/footer', variant: :light, contact: false %>

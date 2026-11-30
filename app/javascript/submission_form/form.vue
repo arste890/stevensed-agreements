@@ -57,7 +57,7 @@
     :with-signature-id="withSignatureId"
     :attachments-index="attachmentsIndex"
     :with-label="withFieldLabels && !isAnonymousChecboxes && showFieldNames"
-    :current-step="currentStepFields"
+    :current-step="isCompleted ? [] : currentStepFields"
     :scroll-padding="scrollPadding"
     @focus-step="[saveStep(), currentField.type !== 'checkbox' ? isFormVisible = true : '', goToStep($event, false, true)]"
   />
@@ -148,6 +148,7 @@
     <button
       type="button"
       class="se-guide-tag"
+      :class="{ 'se-guide-tag--right': guideTarget.side === 'right' }"
       :style="{ top: guideTarget.top }"
       @click.prevent="goToGuide"
     >
@@ -1184,6 +1185,8 @@ export default {
         key: `${field.uuid}-${area.attachment_uuid}-${area.page}`,
         selector: `#page-${area.attachment_uuid}-${area.page}`,
         top: `${area.y * 100}%`,
+        // StevensED: a field in the right half of the page (a second signer's column) gets the flag on that side.
+        side: area.x + area.w / 2 > 0.5 ? 'right' : 'left',
         label
       }
     },
@@ -1439,6 +1442,16 @@ export default {
     isCompleted (value) {
       // StevensED: after signing, the header drops its signing actions (the completed card carries Download).
       document.documentElement.classList.toggle('se-signing-done', !!value)
+
+      // The signed document is shown to its end, with the light footer just above the done panel, so the panel
+      // covers nothing (it then stays at the end when the download menu opens).
+      if (value && !this.isInvite) {
+        setTimeout(() => {
+          const scroller = this.pageScroller()
+
+          scroller?.scrollTo({ top: scroller.scrollHeight, behavior: 'smooth' })
+        }, 300)
+      }
     },
     currentStepFields (value) {
       if (isEmpty(value) && this.currentStep > 0) {
@@ -1582,6 +1595,16 @@ export default {
     })
   },
   methods: {
+    pageScroller () {
+      // StevensED: the element that scrolls the document: the window, or the in-container scroll area on touch phones.
+      const root = this.$root.$el?.parentNode?.getRootNode?.() || document
+      const scrollbox = root.getElementById?.('scrollbox')
+      const inContainer = scrollbox?.parentNode?.classList?.contains('overflow-y-auto')
+
+      if (!inContainer) return document.scrollingElement
+
+      return scrollbox.scrollHeight > scrollbox.clientHeight ? scrollbox : scrollbox.parentNode
+    },
     observeDock () {
       // StevensED: the page keeps room for the docked field card (its live height in --se-dock-h), so the light
       // footer ends the page just above the card instead of floating mid-screen.
@@ -1594,8 +1617,14 @@ export default {
 
       this.dockObserver ||= new ResizeObserver(() => {
         const height = this.dockedEl?.offsetHeight || 0
+        const scroller = this.pageScroller()
+        const atEnd = scroller && scroller.scrollTop > 0 && scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 4
 
         document.documentElement.style.setProperty('--se-dock-h', `${height}px`)
+
+        // A reader at the end of the page stays there when the card grows (the done panel, the download menu), so
+        // the card never covers the last page footer or the light footer.
+        if (atEnd) scroller.scrollTop = scroller.scrollHeight
       })
 
       if (this.dockedEl) this.dockObserver.unobserve(this.dockedEl)
