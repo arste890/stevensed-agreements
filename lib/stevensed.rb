@@ -23,20 +23,33 @@ module Stevensed
 
   module_function
 
-  # StevensED date style: 26 November 2026, and 26 November 2026, 12:12 PM MST with the time.
-  DATE_FORMAT = '%-d %B %Y'
-  DATETIME_FORMAT = '%-d %B %Y, %-I:%M %p'
-  DATETIME_SECONDS_FORMAT = '%-d %B %Y, %-I:%M:%S %p'
+  # StevensED date style (Chicago Manual of Style, US): November 26, 2026, and November 26, 2026, 12:12 p.m. MST
+  # with the time. en-GB keeps the British order (26 November 2026). %P prints the locale's time.am or time.pm
+  # ("a.m." or "p.m.", config/locales/stevensed.yml).
+  DATE_FORMAT = '%B %-d, %Y'
+  TIME_FORMAT = '%-I:%M %P'
+  TIME_SECONDS_FORMAT = '%-I:%M:%S %P'
+  DATE_FORMAT_GB = '%-d %B %Y'
+
+  def date_format
+    I18n.locale.to_s == 'en-GB' ? DATE_FORMAT_GB : DATE_FORMAT
+  end
 
   def format_date(date)
-    I18n.l(date.to_date, format: DATE_FORMAT)
+    I18n.l(date.to_date, format: date_format)
   end
 
   def format_datetime(time, timezone, seconds: false)
     time = time.in_time_zone(timezone)
 
-    "#{I18n.l(time, format: seconds ? DATETIME_SECONDS_FORMAT : DATETIME_FORMAT)} " \
-      "#{TimeUtils.timezone_abbr(timezone, time)}"
+    "#{format_date(time)}, #{format_time(time, timezone, seconds:)}"
+  end
+
+  # The time alone, with its zone abbreviation: 10:05 p.m. MST (10:05:11 p.m. MST with seconds).
+  def format_time(time, timezone, seconds: false)
+    time = time.in_time_zone(timezone)
+
+    "#{I18n.l(time, format: seconds ? TIME_SECONDS_FORMAT : TIME_FORMAT)} #{TimeUtils.timezone_abbr(timezone, time)}"
   end
 
   # Letter for accounts in a US time zone, A4 otherwise. Used for the audit log and for HTML-built forms.

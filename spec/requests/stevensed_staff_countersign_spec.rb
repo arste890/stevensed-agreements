@@ -120,7 +120,13 @@ describe 'StevensED official countersigning' do
     expect(text).to eq('<b>Signed for StevensED LLC as authorized official</b> (Robin Registrar, ' \
                        "#{I18n.t(User::EDITOR_ROLE)}, acr urn:stevensed:acr:mfa); consumer e-records consent " \
                        'not applicable ' \
-                       '(ESIGN §101(c); UETA §5(b))')
+                       '(ESIGN, 15 U.S.C. § 7001(c); UETA § 5(b))')
+
+    # An event recorded with the earlier wording of the basis reads with the current citation.
+    event.data = event.data.merge('basis' => 'ESIGN §101(c); UETA §5(b)')
+    basis = '(ESIGN, 15 U.S.C. § 7001(c); UETA § 5(b))'
+    expect(Stevensed::Records.event_text(event, 'Robin Registrar')).to end_with(basis)
+    expect(Stevensed::Consents.official_audit_line(event)).to include(basis)
 
     countersigner.update!(completed_at: Time.current)
     expect(Stevensed::Consents.record_from_submitter(countersigner)).to be_nil

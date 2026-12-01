@@ -682,7 +682,7 @@ module Submissions
 
       # One row per event under a row for each day, so that times line up in a single column.
       clock = lambda do |time|
-        "#{Stevensed.format_datetime(time, timezone, seconds: true).split(', ', 2).last}\n#{utc_time(time)}"
+        "#{local_time(time, timezone)}\n#{utc_time(time)}"
       end
       days = events_data.sort_by(&:first).chunk { |time, _| time.in_time_zone(timezone).to_date }
       event_rows = days.flat_map do |date, events|
@@ -1130,7 +1130,12 @@ module Submissions
 
     # Every time in the log carries seconds and its zone abbreviation, with the same moment in UTC (ISO 8601).
     def format_time(time, timezone, _format)
-      "#{Stevensed.format_datetime(time, timezone, seconds: true)} (#{utc_time(time)})"
+      "#{Stevensed.format_date(time.in_time_zone(timezone))}, #{local_time(time, timezone)} (#{utc_time(time)})"
+    end
+
+    # The local time with its zone (10:05:11 p.m. MST), on one line.
+    def local_time(time, timezone)
+      Stevensed.format_time(time, timezone, seconds: true).tr(' ', "\u00A0")
     end
 
     # Non-breaking hyphens and spaces keep a UTC time on one line.

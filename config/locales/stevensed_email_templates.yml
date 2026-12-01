@@ -3,7 +3,7 @@ en:
   stevensed:
     email_templates:
       heading: Email templates
-      intro: Edit the wording of each email. The letterhead, details table, action button, e-signature statement, contact line and footer are added automatically and cannot be removed.
+      intro: Edit the wording of each email. The letterhead, details table, action button, e-signature statement, contact line, and footer are added automatically and cannot be removed.
       sample_document: Sample enrollment agreement
       names:
         submitter_invitation_email: Signature request
@@ -33,7 +33,7 @@ en:
         submit: Forms without signature fields
       party: Applies to
       all_parties: All parties
-      party_hint: Leave a field blank to use the text for all parties, shown in grey.
+      party_hint: Leave a field blank to use the text for all parties, shown in gray.
       add_variable: Add variable
       choose_variable: Choose a variable
       bold: Bold

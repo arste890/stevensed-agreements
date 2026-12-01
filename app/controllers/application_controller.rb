@@ -114,14 +114,16 @@ class ApplicationController < ActionController::Base
     locale   = params[:lang].presence
     locale ||= request.env['HTTP_ACCEPT_LANGUAGE'].to_s[BROWSER_LOCALE_REGEXP].to_s
 
+    # StevensED: a browser that names no language (or one the app lacks) gets US English, the app's own locale;
+    # other English variants keep the British date order (en-GB).
     locale =
       if locale.starts_with?('en-') && locale != 'en-US'
         'en-GB'
       else
-        locale.split('-').first.presence || 'en-GB'
+        locale.split('-').first.presence || 'en-US'
       end
 
-    locale = 'en-GB' unless I18n.locale_available?(locale)
+    locale = 'en-US' unless I18n.locale_available?(locale)
 
     I18n.with_locale(locale, &)
   end

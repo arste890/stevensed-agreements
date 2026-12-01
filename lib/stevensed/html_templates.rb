@@ -81,7 +81,7 @@ module Stevensed
       [html, html_header, html_footer].each do |value|
         next if value.nil?
 
-        raise Error, 'html, html_header and html_footer must be strings.' unless value.is_a?(String)
+        raise Error, 'html, html_header, and html_footer must be strings.' unless value.is_a?(String)
         raise Error, 'The HTML is larger than 2 MB.' if value.bytesize > MAX_HTML_SIZE
       end
     end

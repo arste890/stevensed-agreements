@@ -30,8 +30,9 @@ module Stevensed
     STUDENT_AGE_FIELD = /\b(?:student|child)(?:'s)?\s+age\b|\bage of (?:the )?(?:student|child)\b/i
     DOB_FIELD = /date of birth|birth ?date|\bDOB\b/i
     PACKET_FAMILY = /first-time-enrollment/i
-    # Why a StevensED official signing for the company gives no consumer consent (see official?).
-    OFFICIAL_BASIS = 'ESIGN §101(c); UETA §5(b)'
+    # Why a StevensED official signing for the company gives no consumer consent (see official?), cited in Bluebook
+    # form. Event and audit text always show this constant, also for events recorded with an earlier wording.
+    OFFICIAL_BASIS = 'ESIGN, 15 U.S.C. § 7001(c); UETA § 5(b)'
     AGE_BANDS = { 'under_13' => 'under 13', 'under_18' => '13 to 17', 'adult' => '18 or older' }.freeze
 
     Context = Struct.new(:audience, :variant, :packet, :minor_signer, :contains_consent, keyword_init: true)
@@ -424,9 +425,9 @@ module Stevensed
     end
 
     # The consent line in the signer's block of the audit log for a StevensED official (no consumer consent).
-    def official_audit_line(event)
+    def official_audit_line(_event)
       'Electronic records consent: not applicable, signed for StevensED LLC as authorized official ' \
-        "(#{event.data.to_h['basis'].presence || OFFICIAL_BASIS})\n"
+        "(#{OFFICIAL_BASIS})\n"
     end
 
     def signed_at(value, stamp, timezone)

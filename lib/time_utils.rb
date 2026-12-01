@@ -60,9 +60,10 @@ module TimeUtils
 
   MONTH_ONLY_VALUE_REGEX = /\A\d{4}-\d{2}\z/
 
-  # StevensED: one date style everywhere (26 November 2026). Date-only field formats are shown in it; formats with
+  # StevensED: one date style everywhere (November 26, 2026). Date-only field formats are shown in it; formats with
   # a time or without a day (month and year) keep their own pattern. Stored values stay ISO dates.
-  STEVENSED_DATE_FORMAT = 'D MMMM YYYY'
+  STEVENSED_DATE_FORMAT = 'MMMM D, YYYY'
+  STEVENSED_DATE_FORMAT_GB = 'D MMMM YYYY'
   DEFAULT_DATE_FORMAT_US = STEVENSED_DATE_FORMAT
   DEFAULT_DATE_FORMAT = STEVENSED_DATE_FORMAT
 
@@ -94,16 +95,18 @@ module TimeUtils
     format.to_s.present? && !format.to_s.match?(/[DdHhAasz]/)
   end
 
-  def stevensed_format(format)
-    return STEVENSED_DATE_FORMAT if format.blank?
+  def stevensed_format(format, locale = nil)
+    date_format = locale.to_s == 'en-GB' ? STEVENSED_DATE_FORMAT_GB : STEVENSED_DATE_FORMAT
+
+    return date_format if format.blank?
     return format if format.match?(/[HhmsAaz]/) || format.exclude?('D')
 
-    STEVENSED_DATE_FORMAT
+    date_format
   end
 
   def format_date_preview(format, locale, timezone)
     format = format.upcase if format && !format_with_time?(format)
-    format = stevensed_format(format)
+    format = stevensed_format(format, locale)
 
     preview_pattern = format.gsub(TOKEN_REGEX) { |token| TIME_FORMATS.key?(token) ? '--' : ALL_FORMATS[token] }
 
@@ -130,9 +133,22 @@ module TimeUtils
     with_time ? Time.zone.strptime(string, pattern) : Date.strptime(string, pattern)
   end
 
+  # StevensED: a field pattern's A or a prints AM or PM (am or pm) as written, although the StevensED locales give
+  # time.am and time.pm as a.m. and p.m. for their own date style.
+  def strftime_pattern(format, time)
+    format.gsub(TOKEN_REGEX) do |token|
+      if AMPM_FORMATS.key?(token)
+        meridian = time.respond_to?(:hour) && time.hour >= 12 ? 'PM' : 'AM'
+        token == 'A' ? meridian : meridian.downcase
+      else
+        ALL_FORMATS[token]
+      end
+    end
+  end
+
   def format_date_string(string, format, locale, timezone: nil)
     format = format.upcase if format && !format_with_time?(format)
-    format = stevensed_format(format)
+    format = stevensed_format(format, locale)
 
     date =
       if format_with_time?(format)
@@ -145,7 +161,7 @@ module TimeUtils
         Date.parse(string.to_s)
       end
 
-    I18n.l(date, format: format.gsub(TOKEN_REGEX, ALL_FORMATS), locale:)
+    I18n.l(date, format: strftime_pattern(format, date), locale:)
   rescue ArgumentError
     string
   end

@@ -3,4 +3,4 @@
 <p>The signer entered a student date of birth that does not match this envelope. The envelope has been voided and the signer has been told that StevensED will send the correct one.</p>
 <% extra_rows = [['Envelope is for', @expected], ['Student age entered', @student_age]] %>
 <%= render 'stevensed/consent_mailer/details', submission: @submission, submitter: @submitter, rows: extra_rows %>
-<p>Please issue the correct version (Minor, Adult or Under 13) to the signer. The date of birth itself is not stored.</p>
+<p>Please issue the correct version (Minor, Adult, or Under 13) to the signer. The date of birth itself is not stored.</p>

@@ -272,11 +272,14 @@ export default {
       return /webview|wv|ip((?!.*Safari)|(?=.*like Safari))/i.test(window.navigator.userAgent)
     },
     signedOnDate () {
-      // StevensED: one long date style, as on the standalone completed page ("30 November 2026").
+      // StevensED: one long date style, as on the standalone completed page ("November 30, 2026").
       const date = new Date()
       const lang = document.documentElement.lang || 'en'
+      const month = date.toLocaleDateString(lang, { month: 'long' })
 
-      return [date.getDate(), date.toLocaleDateString(lang, { month: 'long' }), date.getFullYear()].join(' ')
+      if (/^en(-US)?$/i.test(lang)) return `${month} ${date.getDate()}, ${date.getFullYear()}`
+
+      return [date.getDate(), month, date.getFullYear()].join(' ')
     }
   },
   async mounted () {

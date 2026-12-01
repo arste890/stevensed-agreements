@@ -137,7 +137,7 @@ module Stevensed
                role: ERB::Util.html_escape([data['official_role'].presence || I18n.t('stevensed.records.staff'),
                                             ("acr #{data['official_acr']}" if data['official_acr'].present?)]
                                            .compact.join(', ')),
-               basis: data['basis'].presence || Stevensed::Consents::OFFICIAL_BASIS)
+               basis: Stevensed::Consents::OFFICIAL_BASIS)
       end
     end
   end

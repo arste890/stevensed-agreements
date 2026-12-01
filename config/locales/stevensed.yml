@@ -3,17 +3,22 @@ en:
   # Sentence case for upstream headings and buttons shown on Settings pages. Merged into en-US and en-GB at the
   # end of this file, because those locales copy the upstream en strings instead of falling back to them.
   <<: &stevensed_sentence_case
-    # StevensED date style everywhere: 26 November 2026 (and 26 November 2026, 12:12 PM with a time).
+    # StevensED date style everywhere (Chicago Manual of Style, US): November 26, 2026, and November 26, 2026,
+    # 12:12 p.m. with a time; compact list dates read Nov. 26, 12:12 p.m. (CMOS month abbreviations; May, June and
+    # July are not abbreviated). %P prints time.am or time.pm in lower case.
     date:
+      abbr_month_names: [~, Jan., Feb., Mar., Apr., May, June, July, Aug., Sept., Oct., Nov., Dec.]
       formats:
-        default: '%-d %B %Y'
-        short: '%-d %b'
-        long: '%-d %B %Y'
+        default: '%B %-d, %Y'
+        short: '%b %-d'
+        long: '%B %-d, %Y'
     time:
+      am: a.m.
+      pm: p.m.
       formats:
-        short: '%-d %b, %-I:%M %p'
-        long: '%-d %B %Y, %-I:%M %p'
-        detailed: '%-d %B %Y, %-I:%M:%S %p'
+        short: '%b %-d, %-I:%M %P'
+        long: '%B %-d, %Y, %-I:%M %P'
+        detailed: '%B %-d, %Y, %-I:%M:%S %P'
     archived_users: Archived users
     build_search_index: Build search index
     change_password: Change password
@@ -27,7 +32,7 @@ en:
     force_2fa_with_authenticator_app: Require two-step sign-in for all staff
     require_two_factor_authentication_2fa_with_an_authenticator_app_e_g_google_authenticator_authy_all_users_signing_documents_must_pass_the_second_factor_verification_using_a_secure_code_in_addition_to_their_password: Everyone who signs in must also enter a code from an authenticator app, such as Google Authenticator or Authy (two-factor authentication, 2FA).
     add_signature_id_to_the_documents: Show a signature ID beside each signature
-    add_a_unique_signature_id_and_timestamp_to_each_signature_for_audit_and_traceability_purposes_along_with_the_timestamp_part_of_docuseals_21_cfr_part_11_compliance_settings: Each signature in the signed PDF carries a unique ID and the time it was made, for audit and traceability. Part of the 21 CFR Part 11 compliance settings.
+    add_a_unique_signature_id_and_timestamp_to_each_signature_for_audit_and_traceability_purposes_along_with_the_timestamp_part_of_docuseals_21_cfr_part_11_compliance_settings: Each signature in the signed PDF carries a unique ID and the time it was made, for audit and traceability. Part of the 21 C.F.R. pt. 11 compliance settings.
     expirable_file_download_links: Download links stop working after 40 minutes
     make_document_download_links_expire_after_40_minutes_to_prevent_long_term_access_and_enhance_security: Links to download documents expire 40 minutes after they are created, so an old link cannot be reused.
     use_direct_file_attachment_links_in_the_documents: Show signer attachments as links in signed documents
@@ -110,7 +115,7 @@ en:
     download_choices: Download choices
     retention:
       hold_title: Litigation hold
-      hold_hint: A hold stops this record being deleted at the end of its retention period (Records Retention Policy, INF‑002 §4). Place it only on the instruction of the Office of Legal Operations and Institutional Compliance.
+      hold_hint: A hold stops this record being deleted at the end of its retention period (Records Retention Policy, INF‑002 § 4). Place it only on the instruction of the Office of Legal Operations and Institutional Compliance.
       hold_note: Matter reference
       place_hold: Place hold
       release_hold: Release hold
@@ -198,7 +203,7 @@ en:
       restore_short: Restore
       delete_permanently: Delete permanently
     imported_records: Imported records
-    imported_records_intro: Signed agreements imported on November 26, 2026 from the cloud e-signature service StevensED used before StevensED Agreements. Each document was checked against the SHA-256 value in its audit log. Records keep the retention period that applied when they were signed.
+    imported_records_intro: Signed agreements imported on November 26, 2026, from the cloud e-signature service StevensED used before StevensED Agreements. Each document was checked against the SHA-256 value in its audit log. Records keep the retention period that applied when they were signed.
     no_imported_records: No imported records.
     completed_on: Completed %{date}
     imported_records_verified: Verified against the original audit log, envelope %{id}
@@ -211,8 +216,8 @@ en:
     sms_not_available: Not available in StevensED Agreements. Signature requests are sent by email.
     embedding_settings_hint: Instructions for embedding the signing form and the template builder, and the list of allowed sites, are in Settings.
     open_embedding_settings: Open embedding settings
-    logo_invalid: The logo must be a PNG, JPEG or WebP image of 2 MB or less.
-    logo_hint: PNG, JPEG or WebP, 2 MB or less. Shown on signing pages and in the dashboard.
+    logo_invalid: The logo must be a PNG, JPEG, or WebP image of 2 MB or less.
+    logo_hint: PNG, JPEG, or WebP, 2 MB or less. Shown on signing pages and in the dashboard.
     reminder_prefix: 'Reminder:'
     reminder_subject_prefix: 'StevensED reminder:'
     sso_failed: Single sign-on did not complete. Try again or contact legal@stevensed.org.
@@ -278,7 +283,7 @@ en:
     # Settings screens, round 2 (fix stream B).
     settings:
       outgoing_email_server: Outgoing email server
-      outgoing_email_server_intro: The mail server StevensED Agreements uses to send signature requests, reminders and completed copies. Your email provider or IT administrator can give you these details.
+      outgoing_email_server_intro: The mail server StevensED Agreements uses to send signature requests, reminders, and completed copies. Your email provider or IT administrator can give you these details.
       smtp_host_hint: The server name, for example smtp.office365.com.
       smtp_port_hint: Usually 587 for STARTTLS, or 465 for TLS.
       smtp_username_hint: Often the full email address of the sending account.
@@ -388,7 +393,7 @@ en:
       sha256_fingerprint: SHA-256 fingerprint
       time_stamp_authority: Time-stamp authority (RFC 3161)
       verification: This log and the documents it describes are signed with the certificate above. To confirm a signature, open the document in Adobe Acrobat or Reader and compare the certificate's SHA-256 fingerprint with the one published at
-      verify_file: To confirm a file, compute its SHA-256 (for example with shasum -a 256 on macOS or Linux) and compare it with the value under Documents, ignoring spaces, colons and letter case.
+      verify_file: To confirm a file, compute its SHA-256 (for example with shasum -a 256 on macOS or Linux) and compare it with the value under Documents, ignoring spaces, colons, and letter case.
       page_number_of_total: Page %{number} of %{total}
       field: Field
       entry: Entry
@@ -485,7 +490,7 @@ en:
       reissue_valid_yes: Yes. The time this log was signed falls within the validity period above.
       reissue_verification: This reissued log is signed with the certificate above. The signature attests to the reissue only. %{docuseal} recorded the events and sealed the signed documents under %{docuseal}'s own certificate. To confirm this signature, open the file in Adobe Acrobat or Reader and compare the certificate's SHA-256 fingerprint with the one published at
       reissue_verify_original: To confirm the original audit log, save the file embedded in this PDF and compare its SHA-256 with the value in the Summary.
-      reissue_certification: "%{docuseal} (cloud) recorded each event in this log as it occurred. The record was imported into StevensED Agreements, and StevensED keeps the signed documents, the original audit log and this reissue; to request copies, write to legal@stevensed.org."
+      reissue_certification: "%{docuseal} (cloud) recorded each event in this log as it occurred. The record was imported into StevensED Agreements, and StevensED keeps the signed documents, the original audit log, and this reissue; to request copies, write to legal@stevensed.org."
       reissue_annex_heading: 'Annex: original audit trail as issued by %{docuseal}'
       reissue_annex_text:
         one: The page that follows reproduces the original audit log as issued by %{docuseal}, unaltered. The original file, with %{docuseal}'s signature, is embedded in this PDF as %{filename}.
@@ -552,16 +557,16 @@ en:
       attribute: Attribute
       description: Description
       attr_src: Signing link (/s/...) or template share link (/d/...) from this application. Required.
-      attr_prefill: Fills in the email address, name or phone number on the start page of a share link.
+      attr_prefill: Fills in the email address, name, or phone number on the start page of a share link.
       attr_language: Language of the form, for example en or es.
       attr_height: Height of the signing form while documents are shown, and the initial height of shorter pages. The default is the height of the browser window.
-      events_hint: 'The element dispatches these events: init, load, completed and declined. The completed event includes the submitter id, the submitter slug and a download link that returns the signed documents for 40 minutes.'
+      events_hint: 'The element dispatches these events: init, load, completed, and declined. The completed event includes the submitter ID, the submitter slug, and a download link that returns the signed documents for 40 minutes.'
       template_builder: Template builder
       template_builder_hint: The builder lets an admin or editor place fields on one template without signing in to this application. Your server creates a token for each page view.
       token_hint: 'Create the token on your server, never in the browser. Sign it with HS256 using the API token of the user who will edit the template (Settings, API). Include user_email, template_id or external_id, and exp no more than one hour ahead.'
       token_security_hint: The token opens the builder for that one template only. The builder session ends when the token expires. Keep API tokens on the server and rotate a token if it may have been exposed.
       html_templates: Templates from HTML
-      html_templates_hint: 'Create a template from HTML with the API or from the Create menu. Field tags become fields: text-field, signature-field, initials-field, date-field and checkbox-field, each with name, role, required and style attributes.'
+      html_templates_hint: 'Create a template from HTML with the API or from the Create menu. Field tags become fields: text-field, signature-field, initials-field, date-field, and checkbox-field, each with name, role, required, and style attributes.'
     html_templates:
       title: Create a template from HTML
       create_from_html: Create a template from HTML
@@ -573,7 +578,7 @@ en:
       footer: Footer HTML, repeated at the bottom of every page
       paper_size: Paper size
       converting: Converting
-      tags_hint: 'Field tags: text-field, signature-field, initials-field, date-field and checkbox-field. Attributes: name, role, required ("true" or "false") and style with width and height. Scripts are removed. Images must be embedded as data: URLs.'
+      tags_hint: 'Field tags: text-field, signature-field, initials-field, date-field, and checkbox-field. Attributes: name, role, required ("true" or "false"), and style with width and height. Scripts are removed. Images must be embedded as data: URLs.'
     email:
       # Subjects
       view_subject: 'StevensED: "%{name}" has been shared with you'
@@ -686,3 +691,16 @@ en-US:
   <<: *stevensed_sentence_case
 en-GB:
   <<: *stevensed_sentence_case
+  # British date order (New Hart's Rules): 26 November 2026, and 26 November 2026, 12:12 p.m. with a time.
+  date:
+    formats:
+      default: '%-d %B %Y'
+      short: '%-d %b'
+      long: '%-d %B %Y'
+  time:
+    am: a.m.
+    pm: p.m.
+    formats:
+      short: '%-d %b, %-I:%M %P'
+      long: '%-d %B %Y, %-I:%M %P'
+      detailed: '%-d %B %Y, %-I:%M:%S %P'

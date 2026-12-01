@@ -130,13 +130,13 @@ describe Submissions::GenerateAuditTrail do
     expect(text).not_to include('10. ')
   end
 
-  it 'writes dates as day, month name and year' do
+  it 'writes dates in the Chicago style, with a.m. and p.m.' do
     text = pdf_text(build).join("\n")
 
     completed_at = submission.submitters.first.completed_at.in_time_zone(account.timezone)
 
     expect(text).to include(Stevensed.format_date(completed_at))
-    local = /\b\d{1,2} [A-Z][a-z]+ \d{4}, \d{1,2}:\d{2}:\d{2} [AP]M [A-Z]+/
+    local = /\b[A-Z][a-z]+ \d{1,2}, \d{4}, \d{1,2}:\d{2}:\d{2}[ \u00A0][ap]\.m\.[ \u00A0][A-Z]+/
     # UTC times use non-breaking hyphens and spaces so that they never wrap.
     utc = /\(\d{4}[-\u2011]\d{2}[-\u2011]\d{2}[ \u00A0]\d{2}:\d{2}:\d{2}[ \u00A0]UTC\)/
 

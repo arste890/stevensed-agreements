@@ -18,7 +18,7 @@ module Stevensed
   # holds FRM-105 pages inside one signed PDF together with forms kept for 7 years (INF-002 §3.1). Removing those
   # pages would break the signed document, so such envelopes are reported for a decision, never changed.
   module Retention
-    RULE_FRM105 = 'INF-002 §3.3: FRM-105, end of the academic year it covers plus 3 years'
+    RULE_FRM105 = 'INF-002 § 3.3: FRM-105, end of the academic year it covers plus 3 years'
     FRM105 = 'FRM-105'
     ENVELOPE_FIELD_PREFIX = /\A105\s/
     YEARS_AFTER = 3

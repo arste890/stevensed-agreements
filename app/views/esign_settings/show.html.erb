@@ -197,7 +197,7 @@
             <div class="py-2.5 form-control">
               <%= f.label :value, t('document_download_filename_format'), class: 'label', for: 'document_filename_format' %>
               <submit-form data-on="change" class="block">
-                <%= f.select :value, [["#{t('stevensed.esign.filename_document')}.pdf", '{document.name}'], ["#{t('stevensed.esign.filename_document')} - #{I18n.t(:signed)}.pdf", '{document.name} - {submission.status}'], ["#{t('stevensed.esign.filename_document')} - name@domain.com.pdf", '{document.name} - {submission.submitters}'], ["#{t('stevensed.esign.filename_document')} - name@domain.com - #{I18n.l(Time.current.beginning_of_year.in_time_zone(current_account.timezone), format: :short)}.pdf", '{document.name} - {submission.submitters} - {submission.completed_at}']], {}, class: 'base-select', id: 'document_filename_format' %>
+                <%= f.select :value, [["#{t('stevensed.esign.filename_document')}.pdf", '{document.name}'], ["#{t('stevensed.esign.filename_document')} - #{I18n.t(:signed)}.pdf", '{document.name} - {submission.status}'], ["#{t('stevensed.esign.filename_document')} - name@domain.com.pdf", '{document.name} - {submission.submitters}'], ["#{t('stevensed.esign.filename_document')} - name@domain.com - #{I18n.l(Time.current.beginning_of_year.in_time_zone(current_account.timezone), format: :short).delete_suffix('.')}.pdf", '{document.name} - {submission.submitters} - {submission.completed_at}']], {}, class: 'base-select', id: 'document_filename_format' %>
               </submit-form>
             </div>
           <% end %>

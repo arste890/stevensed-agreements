@@ -1,4 +1,4 @@
-<%# StevensED: document details table. Locals: rows (array of [label, value]); blank values are skipped. Labels never wrap, and a time keeps its AM or PM (an HTML entity keeps the email ASCII only). %>
+<%# StevensED: document details table. Locals: rows (array of [label, value]); blank values are skipped. Labels never wrap, and a time keeps its a.m. or p.m. and its zone (an HTML entity keeps the email ASCII only). %>
 <% rows = local_assigns[:rows].to_a.select { |(_, value)| value.present? } %>
 <% if rows.any? %>
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="se-sans se-details" style="width:100%;margin:4px 0 24px 0;border:1px solid #D8D0C1;">
@@ -6,7 +6,7 @@
       <% border = index < rows.size - 1 ? 'border-bottom:1px solid #E9E3D8;' : '' %>
       <tr>
         <td class="se-label-cell se-cell se-detail-label" width="34%" style="width:34%;padding:10px 14px;background-color:#F7F5F1;<%= border %>font-family:Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif;font-size:13px;line-height:20px;color:#59697A;vertical-align:top;white-space:nowrap;"><%= label %></td>
-        <td class="se-cell se-strong" style="padding:10px 14px;<%= border %>font-family:Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif;font-size:14px;line-height:20px;color:#1F2948;vertical-align:top;<%= 'font-weight:600;' if index.zero? %>"><%= value.is_a?(String) && !value.html_safe? ? ERB::Util.html_escape(value).gsub(/ (AM|PM)\b/, '&nbsp;\\1').html_safe : value %></td>
+        <td class="se-cell se-strong" style="padding:10px 14px;<%= border %>font-family:Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif;font-size:14px;line-height:20px;color:#1F2948;vertical-align:top;<%= 'font-weight:600;' if index.zero? %>"><%= value.is_a?(String) && !value.html_safe? ? ERB::Util.html_escape(value).gsub(/ (?=[ap]\.m\.)|(?<=[ap]\.m\.) (?=[A-Z]{2,5}\b)/, '&nbsp;').html_safe : value %></td>
       </tr>
     <% end %>
   </table>

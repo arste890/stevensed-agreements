@@ -68,7 +68,7 @@ class StevensedIdentityController < ActionController::API
   def envelope_request_problem(body)
     household_id = body[:household_id].to_s
 
-    if !body[:request_id].to_s.match?(REQUEST_ID) then 'request_id is 8 to 64 letters, digits, - or _'
+    if !body[:request_id].to_s.match?(REQUEST_ID) then 'request_id is 8 to 64 letters, digits, -, or _'
     elsif !body[:form_key].to_s.match?(FORM_KEY) then 'form_key is a StevensED form key such as FRM-108 or FRM-101-M'
     elsif !guardian_email(body).match?(User::EMAIL_REGEXP) then 'guardian.email is required'
     elsif !body[:student_id].to_s.match?(ID) then 'student_id is required'

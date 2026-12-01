@@ -111,13 +111,13 @@ export default {
   },
   emits: ['update:model-value', 'focus', 'submit'],
   computed: {
-    // StevensED: the chosen date shown as 26 November 2026 (the native date input keeps the device's own style).
+    // StevensED: the chosen date shown as November 26, 2026 (the native date input keeps the device's own style).
     displayDate () {
       if (!this.value || !/^\d{4}-\d{2}-\d{2}$/.test(this.value)) return ''
 
       const [y, m, d] = this.value.split('-').map(Number)
 
-      return new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+      return new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
         .format(new Date(Date.UTC(y, m - 1, d)))
     },
     formatType () {

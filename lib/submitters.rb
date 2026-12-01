@@ -255,7 +255,8 @@ module Submitters
       I18n.l(completed_at.in_time_zone(submitter.account.timezone), format: :short)
     end
 
-    "#{filename}.#{blob.filename.extension}".tr('/', '-')
+    # StevensED: a name that ends in a time ("p.m.") loses that last period before the extension.
+    "#{filename.delete_suffix('.')}.#{blob.filename.extension}".tr('/', '-')
   end
 
   def send_shared_link_email_verification_code(submitter, request:)

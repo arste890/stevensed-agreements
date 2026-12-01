@@ -737,12 +737,12 @@ export default {
         return number
       }
     },
-    // StevensED: date-only formats are shown as 26 November 2026; formats with a time or without a day keep theirs.
+    // StevensED: date-only formats are shown as November 26, 2026; formats with a time or without a day keep theirs.
     stevensedDateFormat (format) {
-      if (!format) return 'D MMMM YYYY'
+      if (!format) return 'MMMM D, YYYY'
       if (/[HhmsAaz]/.test(format) || !format.includes('D')) return format
 
-      return 'D MMMM YYYY'
+      return 'MMMM D, YYYY'
     },
     formatDate (date, format, { withTimePlaceholders = false, utc = true } = {}) {
       const monthFormats = { M: 'numeric', MM: '2-digit', MMM: 'short', MMMM: 'long' }

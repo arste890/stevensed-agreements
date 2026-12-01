@@ -2,7 +2,7 @@
   <%= render 'shared/settings_nav' %>
   <div class="flex-grow max-w-3xl mx-auto">
     <h1 class="text-3xl md:text-4xl font-bold mb-2">Electronic records consents</h1>
-    <p class="mb-6 text-base-content/80">Consents on file before signing: FRM-102-M and FRM-102-A for families, FRM-505 for faculty and staff, FRM-601 for others. A signed consent is added automatically. Record a consent given on paper below, or mark a consent withdrawn when the signer withdraws it (FRM-102 Section 5); they will then be asked again or receive paper.</p>
+    <p class="mb-6 text-base-content/80">Consents on file before signing: FRM-102-M and FRM-102-A for families, FRM-505 for faculty and staff, and FRM-601 for others. A signed consent is added automatically. Record a consent given on paper below, or mark a consent withdrawn when the signer withdraws it (FRM-102 § 5); they will then be asked again or receive paper.</p>
     <%= form_with url: settings_esign_consents_path, method: :get, class: 'flex gap-2 mb-6' do |f| %>
       <%= f.search_field :q, value: params[:q], placeholder: 'Search by email', class: 'base-input flex-grow', autocomplete: 'off' %>
       <%= f.submit 'Search', class: 'base-button', name: nil %>
@@ -44,7 +44,7 @@
           <%= f.label :kind, 'Form', class: 'label' %>
           <%= f.select :kind, [['FRM-102-M (family, student under 18)', 'family_minor'], ['FRM-102-A (family, adult student)', 'family_adult'], ['FRM-505 (faculty and staff)', 'staff'], ['FRM-601 (general)', 'general']], {}, class: 'base-select w-full' %>
         </div>
-        <div><%= f.label :form_version, 'Version', class: 'label' %><%= f.text_field :form_version, class: 'base-input w-full', placeholder: 'e.g. 4.1' %></div>
+        <div><%= f.label :form_version, 'Version', class: 'label' %><%= f.text_field :form_version, class: 'base-input w-full', placeholder: 'e.g., 4.1' %></div>
         <div><%= f.label :signed_at, 'Date signed', class: 'label' %><%= f.date_field :signed_at, required: true, class: 'base-input w-full' %></div>
         <div><%= f.label :note, 'Note', class: 'label' %><%= f.text_field :note, class: 'base-input w-full', placeholder: 'Where the paper original is kept' %></div>
       </div>
