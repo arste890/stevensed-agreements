@@ -120,10 +120,10 @@ describe Stevensed::IdentityEvents do
     end
   end
 
-  describe 'an envelope without FRM-108' do
+  describe 'an envelope without FRM-108, FRM-103 or FRM-105' do
     it 'is not sent' do
-      template = stevensed_form_template(account:, author: staff, external_id: 'FRM-103-M_v8.0',
-                                         fields: [['Parent', 'text', '103 1. Student legal name']])
+      template = stevensed_form_template(account:, author: staff, external_id: 'FRM-201-M_v6.0',
+                                         fields: [['Parent', 'text', '201 1. Student legal name']])
       template.update!(external_id: 'Annual-Renewal-M@f822ee16aaaa')
       submission = stevensed_envelope(template, family_email: parent_email, staff_email: staff.email)
 
