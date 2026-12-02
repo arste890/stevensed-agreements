@@ -96,6 +96,16 @@ describe Stevensed::IdentityEvents do
     expect(event_for(complete(form, {}))['envelope']).not_to have_key('contains')
   end
 
+  it 'reports an envelope on an earlier uploaded packet template (before the November 26, 2026 sync)' do
+    legacy = stevensed_template_from_map(account:, author: staff, map: 'First-Time-Enrollment-A_ca4f5148.json',
+                                         external_id: 'First-Time-Enrollment-A@ca4f5148bbbb')
+    legacy.update!(external_id: 'first-time-enrollment-a-2026-10-01')
+    event = event_for(complete(legacy, agreeing))
+
+    expect(event['envelope']).to include('form' => 'FRM-103', 'form_key' => 'FRM-103-A')
+    expect(described_class.managed_external_ids).to include('first-time-enrollment-a-2026-10-01')
+  end
+
   it 'lists the envelopes for the reconcile' do
     ids = [minor, adult, renewal, under13].map(&:external_id)
 

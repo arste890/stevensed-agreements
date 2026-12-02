@@ -86,6 +86,7 @@ module Stevensed
     ENVELOPE_NAME_FIELDS = [/\A103\s+1\.\s*Student legal name\z/i, /\A105\s+1\.\s*Legal name\z/i].freeze
     PACKET_EXTERNAL_ID = /\A[A-Za-z0-9-]+@[0-9a-f]{12}\z/
     PACKET_EXTERNAL_IDS = '^[A-Za-z0-9-]+@[0-9a-f]{12}$'
+    LEGACY_PACKET_EXTERNAL_IDS = '^first-time-enrollment-(m|a|u13)-[0-9]{4}-[0-9]{2}-[0-9]{2}$'
 
     # FRM-108 section 11 methods, as printed on the form, to identity's consent method codes (lib/children.js
     # CONSENT_METHODS). FRM-108 4.x has one box for "Video call or in person"; StevensED used it only for meetings in
@@ -147,8 +148,11 @@ module Stevensed
       [audience_key(base, submission), nil] if base
     end
 
+    # Policy Library packets: "<family>@<digest>" since the sync of November 26, 2026, and the earlier uploads
+    # ("first-time-enrollment-m-2026-10-01"), whose completed envelopes are still records.
     def packet?(submission)
-      submission.template&.external_id.to_s.match?(PACKET_EXTERNAL_ID)
+      id = submission.template&.external_id.to_s
+      id.match?(PACKET_EXTERNAL_ID) || id.match?(PolicySync::LEGACY_PACKET_EXTERNAL_ID)
     end
 
     def frm108_envelope?(submission)
@@ -165,8 +169,9 @@ module Stevensed
     end
 
     def audience_key(base, submission)
-      family = submission.template.external_id.to_s.split('@').first
-      "#{base}#{family.end_with?('-A') ? '-A' : '-M'}"
+      id = submission.template.external_id.to_s
+      adult = id.split('@').first.end_with?('-A') || id.start_with?('first-time-enrollment-a-')
+      "#{base}#{adult ? '-A' : '-M'}"
     end
 
     # Templates whose completed envelopes the reconcile lists: managed family forms, and packets holding FRM-108,
@@ -174,7 +179,7 @@ module Stevensed
     def managed_external_ids
       forms = Template.where('external_id ~ ?', FAMILY_EXTERNAL_IDS).pluck(:external_id)
       reported = [CONSENT_FORM, *ENVELOPE_BIRTH_FORMS]
-      packets = Template.where('external_id ~ ?', PACKET_EXTERNAL_IDS)
+      packets = Template.where('external_id ~ ? OR external_id ~ ?', PACKET_EXTERNAL_IDS, LEGACY_PACKET_EXTERNAL_IDS)
                         .select { |t| forms_in(t.fields).intersect?(reported) }
 
       forms + packets.map(&:external_id)
