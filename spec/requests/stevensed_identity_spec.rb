@@ -54,6 +54,21 @@ describe 'StevensED identity endpoints' do
       expect(response.parsed_body['next_since']).to eq(recent.completed_at.to_i)
       expect(old).to be_persisted
     end
+
+    it 'lists completed Under 13 envelopes holding FRM-108 (fields prefixed "108 ")' do
+      packet = stevensed_template_from_map(account:, author: staff,
+                                           map: 'First-Time-Enrollment-Under-13-M_35e55615.json',
+                                           external_id: 'First-Time-Enrollment-Under-13-M@b0e55c087861')
+      done = stevensed_envelope(packet, family_email: 'pat@family.test', staff_email: staff.email,
+                                        values: { '108 9. Your Choice' => 'I consent' }, completed_at: 1.hour.ago)
+      path = "/stevensed/identity/events?since=#{2.days.ago.to_i}"
+
+      get path, headers: signed_headers('GET', path)
+
+      event = response.parsed_body['events'].find { |e| e['id'] == "agr_#{done.id}_completed" }
+      expect(event.dig('envelope', 'form')).to eq('FRM-108')
+      expect(event.dig('facts', 'choice')).to eq('consent')
+    end
   end
 
   describe 'POST /stevensed/identity/envelopes' do

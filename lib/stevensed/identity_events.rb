@@ -56,18 +56,27 @@ module Stevensed
       form_version: /\A8\.\s*Form version\z/i, method: /\A8\.\s*StevensED use only\z/i
     }.freeze
 
-    # FRM-108 field names (v4.6 and later).
+    # FRM-108 field names (v4.6 and later). Inside a combined envelope (First-Time Enrollment, Student Under 13) the
+    # Policy Library prefixes each FRM-108 field with "108 ", e.g. "108 9. Your choice"; the prefix is optional here.
+    FRM108_PREFIX = '(?:108\\s+)?'
     FRM108_FIELDS = {
-      student_name: /\A1\.\s*Student legal name\z/i,
-      student_dob: /\A1\.\s*Student date of birth\z/i,
-      parent_name: %r{\A1\.\s*Parent/guardian full name\z}i,
-      parent_email: %r{\A1\.\s*Parent/guardian email on file\z}i,
-      choice: /\A9\.\s*Your choice\z/i,
-      verified_on: /\A11\.\s*Parent consent verified by StevensED staff on/i,
-      staff: /\A11\.\s*StevensED staff member\z/i,
-      form_version: /\A11\.\s*Form version\z/i,
-      method: /\A11\.\s*StevensED use only\z/i
+      student_name: /\A#{FRM108_PREFIX}1\.\s*Student legal name\z/i,
+      student_dob: /\A#{FRM108_PREFIX}1\.\s*Student date of birth\z/i,
+      parent_name: %r{\A#{FRM108_PREFIX}1\.\s*Parent/guardian full name\z}i,
+      parent_email: %r{\A#{FRM108_PREFIX}1\.\s*Parent/guardian email on file\z}i,
+      choice: /\A#{FRM108_PREFIX}9\.\s*Your choice\z/i,
+      child_copies: /\A#{FRM108_PREFIX}9\.\s*Copies of SIS email to my child\b/i,
+      verified_on: /\A#{FRM108_PREFIX}11\.\s*Parent consent verified by StevensED staff on/i,
+      staff: /\A#{FRM108_PREFIX}11\.\s*StevensED staff member\z/i,
+      form_version: /\A#{FRM108_PREFIX}11\.\s*Form version\z/i,
+      method: /\A#{FRM108_PREFIX}11\.\s*StevensED use only\z/i
     }.freeze
+    # A combined envelope holding FRM-108 (its fields carry the "108 " prefix). Its template is a Policy Library
+    # packet (external ID "<family>@<digest>"), so Records.form_key_and_version does not name a form; for identity it
+    # is an FRM-108 envelope. Its other forms (FRM-103, FRM-105) are not sent.
+    ENVELOPE_FRM108_FIELD = /\A108\s/
+    PACKET_EXTERNAL_ID = /\A[A-Za-z0-9-]+@[0-9a-f]{12}\z/
+    PACKET_EXTERNAL_IDS = '^[A-Za-z0-9-]+@[0-9a-f]{12}$'
 
     # FRM-108 section 11 methods, as printed on the form, to identity's consent method codes (lib/children.js
     # CONSENT_METHODS). FRM-108 4.x has one box for "Video call or in person"; StevensED used it only for meetings in
@@ -104,9 +113,35 @@ module Stevensed
     end
 
     def relevant?(submission)
-      key, = Records.form_key_and_version(submission)
+      key, = form_key_and_version(submission)
 
       form_base(key).to_s.match?(FAMILY_FORM)
+    end
+
+    # The form key and version identity is told about. A managed form's come from its external ID; a combined
+    # envelope holding FRM-108 is reported as FRM-108, with the form version StevensED records in section 11 (the
+    # packet's own version is a PDF digest, not a form version).
+    def form_key_and_version(submission)
+      found = Records.form_key_and_version(submission)
+
+      return found if found
+      return unless frm108_envelope?(submission)
+
+      [CONSENT_FORM, value_for(submission, FRM108_FIELDS[:form_version]).to_s.strip.presence]
+    end
+
+    def frm108_envelope?(submission)
+      submission.template&.external_id.to_s.match?(PACKET_EXTERNAL_ID) &&
+        fields(submission).any? { |f| f['name'].to_s.match?(ENVELOPE_FRM108_FIELD) }
+    end
+
+    # Templates whose completed envelopes the reconcile lists: managed family forms and envelopes holding FRM-108.
+    def managed_external_ids
+      forms = Template.where('external_id ~ ?', FAMILY_EXTERNAL_IDS).pluck(:external_id)
+      packets = Template.where('external_id ~ ?', PACKET_EXTERNAL_IDS)
+                        .select { |t| t.fields.to_a.any? { |f| f['name'].to_s.match?(ENVELOPE_FRM108_FIELD) } }
+
+      forms + packets.map(&:external_id)
     end
 
     # -- Enqueueing ------------------------------------------------------------------------------------------------
@@ -145,7 +180,7 @@ module Stevensed
     # -- The event -------------------------------------------------------------------------------------------------
 
     def build(type, submission, event_id:, submitter: nil, at: Time.current)
-      key, version = Records.form_key_and_version(submission)
+      key, version = form_key_and_version(submission)
       base = form_base(key)
 
       {
@@ -258,6 +293,7 @@ module Stevensed
         'parent_name' => v[:parent_name].to_s.squish.presence,
         'parent_email' => v[:parent_email].to_s.strip.downcase.presence,
         'choice' => choice(v[:choice]),
+        'child_copies' => child_copies(v[:child_copies]),
         'section_11' => section11.compact,
         'section_11_complete' => section11.values_at('verified_on', 'staff', 'form_version', 'method').all?(&:present?)
       }.compact
@@ -289,6 +325,14 @@ module Stevensed
       facts.merge('student_birth_date' => birth_date(v[:student_dob]), 'section_8' => section8.compact,
                   'section_8_complete' => section8.values_at('verified_on', 'staff', 'form_version', 'method')
                                                   .all?(&:present?)).compact
+    end
+
+    # FRM-108 5.0 section 9, "Copies of SIS email to my child (optional)": true only for an explicit Yes (Alec, 1
+    # December 2026); false for No or blank; left out when the form has no such question (4.x).
+    def child_copies(value)
+      return if value.nil?
+
+      value.to_s.strip == 'Yes'
     end
 
     def checked?(value)

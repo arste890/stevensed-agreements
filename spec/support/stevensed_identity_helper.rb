@@ -68,6 +68,33 @@ module StevensedIdentityHelper
     template
   end
 
+  # A template built from a real Policy Library field map (spec/fixtures/stevensed), with the external ID and
+  # preferences PolicySync gives it: "FRM-108_v5.0" for a form, "<family>@<digest>" for a combined envelope.
+  def stevensed_template_from_map(account:, author:, map:, external_id:)
+    data = JSON.parse(Rails.root.join('spec/fixtures/stevensed', map).read)
+    template = create(:template, account:, author:, only_field_types: %w[text])
+    roles = data['fields'].pluck('role').uniq
+    submitters = roles.map { |name| { 'name' => name, 'uuid' => SecureRandom.uuid } }
+    by_role = submitters.index_by { |s| s['name'] }
+    attachment_uuid = template.schema.first['attachment_uuid']
+    key, version = external_id.include?('@') ? external_id.split('@') : external_id.split('_v')
+
+    template.update!(
+      external_id:, name: data['name'] || external_id, submitters:,
+      fields: data['fields'].map do |f|
+        { 'uuid' => SecureRandom.uuid, 'submitter_uuid' => by_role.fetch(f['role'])['uuid'], 'name' => f['name'],
+          'type' => f['type'], 'required' => false, 'options' => f['options'],
+          'areas' => [{ 'x' => 0.1, 'y' => 0.1, 'w' => 0.2, 'h' => 0.02, 'page' => 0,
+                        'attachment_uuid' => attachment_uuid }] }.compact
+      end,
+      preferences: template.preferences.merge(
+        Stevensed::PolicySync::PREFERENCE_KEY => { 'key' => key, 'version' => version,
+                                                   'effective' => 1.week.ago.to_date.iso8601 }
+      )
+    )
+    template
+  end
+
   def with_env(values)
     saved = values.keys.index_with { |k| ENV.fetch(k, nil) }
     values.each { |k, v| ENV[k] = v }

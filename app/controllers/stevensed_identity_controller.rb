@@ -134,7 +134,7 @@ class StevensedIdentityController < ActionController::API
   end
 
   def managed_external_ids
-    Template.where('external_id ~ ?', Stevensed::IdentityEvents::FAMILY_EXTERNAL_IDS).pluck(:external_id)
+    Stevensed::IdentityEvents.managed_external_ids
   end
 
   def existing_for(request_id)
