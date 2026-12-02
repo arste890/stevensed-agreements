@@ -75,8 +75,18 @@ module Stevensed
     # packet (external ID "<family>@<digest>"), so Records.form_key_and_version does not name a form; for identity it
     # is an FRM-108 envelope. Its other forms (FRM-103, FRM-105) are not sent.
     ENVELOPE_FRM108_FIELD = /\A108\s/
+    # Any form's fields inside a packet: "103 1. Student legal name", "106-U13 2. ...".
+    ENVELOPE_FORM_FIELD = /\A(?<number>\d{3})(?:-[A-Z0-9]+)?\s/
+    # A packet without FRM-108 is reported as the first of these it holds (First-Time Enrollment: FRM-103; Annual
+    # Renewal: FRM-105), with its date of birth. An Under 13 packet stays FRM-108: nothing about a child under 13 is
+    # recorded before StevensED completes section 11 (phase 1 rule, confirmed December 2, 2026).
+    ENVELOPE_BIRTH_FORMS = %w[FRM-103 FRM-105].freeze
+    ENVELOPE_DOB_FIELDS = { 'FRM-103' => /\A103\s+1\.\s*Student date of birth\z/i,
+                            'FRM-105' => /\A105\s+1\.\s*Date of birth\z/i }.freeze
+    ENVELOPE_NAME_FIELDS = [/\A103\s+1\.\s*Student legal name\z/i, /\A105\s+1\.\s*Legal name\z/i].freeze
     PACKET_EXTERNAL_ID = /\A[A-Za-z0-9-]+@[0-9a-f]{12}\z/
     PACKET_EXTERNAL_IDS = '^[A-Za-z0-9-]+@[0-9a-f]{12}$'
+    LEGACY_PACKET_EXTERNAL_IDS = '^first-time-enrollment-(m|a|u13)-[0-9]{4}-[0-9]{2}-[0-9]{2}$'
 
     # FRM-108 section 11 methods, as printed on the form, to identity's consent method codes (lib/children.js
     # CONSENT_METHODS). FRM-108 4.x has one box for "Video call or in person"; StevensED used it only for meetings in
@@ -118,28 +128,59 @@ module Stevensed
       form_base(key).to_s.match?(FAMILY_FORM)
     end
 
-    # The form key and version identity is told about. A managed form's come from its external ID; a combined
-    # envelope holding FRM-108 is reported as FRM-108, with the form version StevensED records in section 11 (the
-    # packet's own version is a PDF digest, not a form version).
+    # The form key and version identity is told about. A managed form's come from its external ID. A Policy Library
+    # packet (combined envelope) has a PDF digest for a version, so it is reported as one of its forms: FRM-108 when
+    # it holds FRM-108 (form version from section 11), otherwise FRM-103 or FRM-105 with the packet's audience
+    # ("-A" for an adult student, else "-M") and no form version.
     def form_key_and_version(submission)
       found = Records.form_key_and_version(submission)
 
       return found if found
-      return unless frm108_envelope?(submission)
+      return unless packet?(submission)
 
-      [CONSENT_FORM, value_for(submission, FRM108_FIELDS[:form_version]).to_s.strip.presence]
+      contained = envelope_forms(submission)
+
+      return [CONSENT_FORM, value_for(submission, FRM108_FIELDS[:form_version]).to_s.strip.presence] if
+        contained.include?(CONSENT_FORM)
+
+      base = ENVELOPE_BIRTH_FORMS.find { |f| contained.include?(f) }
+
+      [audience_key(base, submission), nil] if base
+    end
+
+    # Policy Library packets: "<family>@<digest>" since the sync of November 26, 2026, and the earlier uploads
+    # ("first-time-enrollment-m-2026-10-01"), whose completed envelopes are still records.
+    def packet?(submission)
+      id = submission.template&.external_id.to_s
+      id.match?(PACKET_EXTERNAL_ID) || id.match?(PolicySync::LEGACY_PACKET_EXTERNAL_ID)
     end
 
     def frm108_envelope?(submission)
-      submission.template&.external_id.to_s.match?(PACKET_EXTERNAL_ID) &&
-        fields(submission).any? { |f| f['name'].to_s.match?(ENVELOPE_FRM108_FIELD) }
+      packet?(submission) && envelope_forms(submission).include?(CONSENT_FORM)
     end
 
-    # Templates whose completed envelopes the reconcile lists: managed family forms and envelopes holding FRM-108.
+    # The forms a packet holds, from its field prefixes ("106-U13 2. ..." is FRM-106), in field order.
+    def envelope_forms(submission)
+      forms_in(fields(submission))
+    end
+
+    def forms_in(template_fields)
+      template_fields.to_a.filter_map { |f| f['name'].to_s[ENVELOPE_FORM_FIELD, :number] }.uniq.map { |n| "FRM-#{n}" }
+    end
+
+    def audience_key(base, submission)
+      id = submission.template.external_id.to_s
+      adult = id.split('@').first.end_with?('-A') || id.start_with?('first-time-enrollment-a-')
+      "#{base}#{adult ? '-A' : '-M'}"
+    end
+
+    # Templates whose completed envelopes the reconcile lists: managed family forms, and packets holding FRM-108,
+    # FRM-103 or FRM-105.
     def managed_external_ids
       forms = Template.where('external_id ~ ?', FAMILY_EXTERNAL_IDS).pluck(:external_id)
-      packets = Template.where('external_id ~ ?', PACKET_EXTERNAL_IDS)
-                        .select { |t| t.fields.to_a.any? { |f| f['name'].to_s.match?(ENVELOPE_FRM108_FIELD) } }
+      reported = [CONSENT_FORM, *ENVELOPE_BIRTH_FORMS]
+      packets = Template.where('external_id ~ ? OR external_id ~ ?', PACKET_EXTERNAL_IDS, LEGACY_PACKET_EXTERNAL_IDS)
+                        .select { |t| forms_in(t.fields).intersect?(reported) }
 
       forms + packets.map(&:external_id)
     end
@@ -204,6 +245,7 @@ module Stevensed
         'form' => form_base(key),
         'form_version' => version&.to_s,
         'title' => submission.template&.name.to_s.sub(/\s*\(from [^)]*\)\z/, '').presence,
+        'contains' => (envelope_forms(submission) if packet?(submission)),
         'template_id' => submission.template_id,
         'document_id' => Digest::MD5.hexdigest(submission.slug).upcase,
         'pdf_sha256' => pdf_hashes(submission),
@@ -300,10 +342,30 @@ module Stevensed
     end
 
     def birth_year_facts(submission)
+      return envelope_birth_facts(submission) if packet?(submission)
+
       dob = value_for(submission, DOB_FIELD)
 
       { 'student_name' => value_for(submission, STUDENT_NAME_FIELD).to_s.squish.presence,
         'birth_date' => birth_date(dob), 'birth_year' => year_only(dob) }.compact
+    end
+
+    # FRM-103 and FRM-105 inside a packet. When both give a date of birth and they differ, neither is sent as the
+    # date: both go to identity as a discrepancy for staff to resolve (decision of December 2, 2026), and identity
+    # applies neither.
+    def envelope_birth_facts(submission)
+      name = ENVELOPE_NAME_FIELDS.lazy.filter_map { |re| value_for(submission, re).to_s.squish.presence }.first
+      dates = ENVELOPE_DOB_FIELDS.transform_values { |re| birth_date(value_for(submission, re)) }.compact
+      facts = { 'student_name' => name }
+
+      if dates.values.uniq.size > 1
+        facts['birth_date_discrepancy'] = dates
+      elsif dates.any?
+        facts['birth_date'] = dates.values.first
+        facts['birth_year'] = year_only(dates.values.first)
+      end
+
+      facts.compact
     end
 
     def frm301_facts(submission)
