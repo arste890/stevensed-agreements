@@ -1,0 +1,47 @@
+# SIS and Agreements contract, version 1
+
+This folder is committed byte-identical in `stevensed-sis` (at `apps/sis/contracts/sis-agreements/v1/`) and `stevensed-agreements` (at `contracts/sis-agreements/v1/`). Each repository's tests read the examples and the HMAC vectors from its own copy, and check every file against `SHA256SUMS`. Change it only by a new version folder, or by the same change in both repositories, with `SHA256SUMS` regenerated (`shasum -a 256 README.md examples/*.json schemas/*.json hmac-vectors.json > SHA256SUMS`).
+
+Design: `forms-signing-design-2026-12-03.md` (shared notes), sections 3 and 5.
+
+## 1. SIS to Agreements: requests
+
+All requests carry:
+
+- `X-StevensED-Timestamp`: Unix seconds.
+- `X-StevensED-Signature`: `v1=` and the lowercase hex HMAC-SHA256, keyed with `STEVENSED_SIS_SECRET`, of `"<timestamp>.<METHOD>.<path with query>.<raw body>"`. For a GET the body is empty. This is the scheme of Agreements' identity reconcile.
+- Agreements refuses a timestamp more than 300 seconds from its clock (401 `stale_timestamp`) and a bad signature (401 `bad_signature`).
+
+| Method and path | Body | Answer |
+|---|---|---|
+| `POST /stevensed/sis/requests` | `schemas/request.schema.json` | 201 (or 200 for a repeat), `schemas/request-response.schema.json` |
+| `POST /stevensed/sis/submitters/:id/embed` | `{}` | 200 `{ "embed_url": "https://…/s/<slug>", "expires_at": "<ISO>" }` |
+| `POST /stevensed/sis/submitters/:id/email` | `{}` | 200 `{ "submitter_id": 9021, "sent_at": "<ISO>" }` |
+| `POST /stevensed/sis/submissions/:id/void` | `{ "reason": "…" }` | 200 `{ "submission_id": 812, "archived_at": "<ISO>" }` |
+| `GET /stevensed/sis/events?since=<Unix s>&limit=<1..100>` | none | 200 `schemas/events-page.schema.json` |
+
+Rules for `POST /stevensed/sis/requests`:
+
+- `request_id` is idempotent. The same id with the same body returns the first answer with `"repeated": true` (200). The same id with a different body returns 409 `request_conflict`.
+- Agreements picks the template by `form_key` and `version`. It refuses (422) a version it has no active template for (`unknown_version`), an archived template (`archived_template`), a version not yet issuable (`not_issuable`), a band that does not match the student's age (`wrong_band`), and an unknown role (`unknown_role`).
+- `delivery: "embed"` creates the submitters with no email. `delivery: "email"` sends Agreements' normal invitation.
+- The StevensED countersignature is added by Agreements, not named in the request. Values for fields that StevensED fills (FRM-201 and FRM-202 Section 1) come in `forms[].stevensed_values`.
+- The answer never contains a slug or a signing URL. Those come only from the `embed` endpoint, one at a time, after the SIS has checked who is signing.
+
+## 2. Agreements to SIS: events
+
+`POST <STEVENSED_SIS_EVENTS_URL>`, for example `https://sis.stevensed.org/api/integrations/agreements/events`, with:
+
+- `X-StevensED-Timestamp`: Unix seconds.
+- `X-StevensED-Event-Id`: equal to the body's `id`.
+- `X-StevensED-Signature`: `v1=` and the hex HMAC-SHA256, keyed with `STEVENSED_SIS_EVENTS_SECRET`, of `"<timestamp>.<raw body>"`. This is the scheme of Agreements' identity events.
+
+The SIS answers 200 for a new or a repeated event id, 401 for a bad signature or a timestamp more than 300 seconds off, and 422 for a body that fails the schema. Agreements retries any other answer, and any 401 or 422, with backoff for 72 hours. It never drops an event.
+
+Types: `submitter.completed`, `submission.completed`, `submitter.declined`, `submission.expired`, `submission.archived`. Body: `schemas/event.schema.json`. `items` carries only the facts the SIS records (`examples/event-*.json`), never health detail, never a court order's text, and never a PDF.
+
+`GET /stevensed/sis/events` returns the same events in order of `created_at`, oldest first, after `since`. It pages with `more` and `next_since` and keeps events for 400 days.
+
+## 3. Test vectors
+
+`hmac-vectors.json` holds a test secret (not a real one), the inputs, the exact string signed, and the expected header for each scheme. Both sides must reproduce every vector.

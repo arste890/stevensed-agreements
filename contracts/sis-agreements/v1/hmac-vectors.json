@@ -1,0 +1,34 @@
+{
+  "secret": "whsec_test_sis_agreements_v1_not_a_real_secret",
+  "vectors": [
+    {
+      "name": "request POST",
+      "scheme": "ts.METHOD.path.body",
+      "timestamp": "1847386931",
+      "method": "POST",
+      "path": "/stevensed/sis/requests",
+      "body": "{\"request_id\":\"sisreq_01JF3K9W2M7Q\",\"student\":{\"sis_id\":\"S0001001\",\"name\":\"Test Student\",\"birth_date\":\"2012-05-02\",\"age\":14},\"application_id\":null,\"household_id\":\"H000123\",\"step\":\"annual-renewal\",\"academic_year\":\"2027-28\",\"term\":null,\"delivery\":\"embed\",\"expire_at\":\"2027-08-31T23:59:59-06:00\",\"forms\":[{\"form_key\":\"FRM-105-M\",\"version\":\"5.0\",\"signers\":[{\"role\":\"Parent\",\"person_id\":\"P0002002\",\"name\":\"Test Parent\",\"email\":\"parent@example.org\"}],\"values\":{\"1. Student legal name\":\"Test Student\"}},{\"form_key\":\"FRM-106-M\",\"version\":\"7.0\",\"signers\":[{\"role\":\"Parent\",\"person_id\":\"P0002002\",\"name\":\"Test Parent\",\"email\":\"parent@example.org\"},{\"role\":\"Student\",\"person_id\":\"S0001001\",\"name\":\"Test Student\",\"email\":\"student@example.org\"}]}]}",
+      "signed": "1847386931.POST./stevensed/sis/requests.{\"request_id\":\"sisreq_01JF3K9W2M7Q\",\"student\":{\"sis_id\":\"S0001001\",\"name\":\"Test Student\",\"birth_date\":\"2012-05-02\",\"age\":14},\"application_id\":null,\"household_id\":\"H000123\",\"step\":\"annual-renewal\",\"academic_year\":\"2027-28\",\"term\":null,\"delivery\":\"embed\",\"expire_at\":\"2027-08-31T23:59:59-06:00\",\"forms\":[{\"form_key\":\"FRM-105-M\",\"version\":\"5.0\",\"signers\":[{\"role\":\"Parent\",\"person_id\":\"P0002002\",\"name\":\"Test Parent\",\"email\":\"parent@example.org\"}],\"values\":{\"1. Student legal name\":\"Test Student\"}},{\"form_key\":\"FRM-106-M\",\"version\":\"7.0\",\"signers\":[{\"role\":\"Parent\",\"person_id\":\"P0002002\",\"name\":\"Test Parent\",\"email\":\"parent@example.org\"},{\"role\":\"Student\",\"person_id\":\"S0001001\",\"name\":\"Test Student\",\"email\":\"student@example.org\"}]}]}",
+      "header": "v1=9bb31a46cea89474f450f925deb74c89cede36a207cefeda7536d7a1a8415159"
+    },
+    {
+      "name": "events GET with query",
+      "scheme": "ts.METHOD.path.body",
+      "timestamp": "1847386931",
+      "method": "GET",
+      "path": "/stevensed/sis/events?since=1847300000&limit=100",
+      "body": "",
+      "signed": "1847386931.GET./stevensed/sis/events?since=1847300000&limit=100.",
+      "header": "v1=e786cd4dd2cb04928364d2aee3c30d950752aaf81375e5fc05c9445e7d962b7b"
+    },
+    {
+      "name": "event POST to the SIS",
+      "scheme": "ts.body",
+      "timestamp": "1847386931",
+      "event_id": "agr_812_completed",
+      "body": "{\"schema\":1,\"id\":\"agr_812_completed\",\"type\":\"submission.completed\",\"created_at\":\"2027-07-15T17:02:11Z\",\"request_id\":\"sisreq_01JF3K9W2M7Q\",\"submission\":{\"id\":812,\"form_key\":\"FRM-106-M\",\"form_version\":\"7.0\",\"template_id\":140,\"document_id\":\"9F2C11AA03\",\"pdf_sha256\":[\"9c5d1f0e9c5d1f0e9c5d1f0e9c5d1f0e9c5d1f0e9c5d1f0e9c5d1f0e9c5d1f0e\"],\"completed_at\":\"2027-07-15T17:02:10Z\",\"archived_at\":null},\"student\":{\"sis_id\":\"S0001001\"},\"signers\":[{\"role\":\"Parent\",\"person_id\":\"P0002002\",\"submitter_id\":9021,\"completed_at\":\"2027-07-15T16:58:40Z\",\"declined_at\":null},{\"role\":\"Student\",\"person_id\":\"S0001001\",\"submitter_id\":9022,\"completed_at\":\"2027-07-15T17:02:10Z\",\"declined_at\":null}],\"items\":{}}",
+      "signed": "1847386931.{\"schema\":1,\"id\":\"agr_812_completed\",\"type\":\"submission.completed\",\"created_at\":\"2027-07-15T17:02:11Z\",\"request_id\":\"sisreq_01JF3K9W2M7Q\",\"submission\":{\"id\":812,\"form_key\":\"FRM-106-M\",\"form_version\":\"7.0\",\"template_id\":140,\"document_id\":\"9F2C11AA03\",\"pdf_sha256\":[\"9c5d1f0e9c5d1f0e9c5d1f0e9c5d1f0e9c5d1f0e9c5d1f0e9c5d1f0e9c5d1f0e\"],\"completed_at\":\"2027-07-15T17:02:10Z\",\"archived_at\":null},\"student\":{\"sis_id\":\"S0001001\"},\"signers\":[{\"role\":\"Parent\",\"person_id\":\"P0002002\",\"submitter_id\":9021,\"completed_at\":\"2027-07-15T16:58:40Z\",\"declined_at\":null},{\"role\":\"Student\",\"person_id\":\"S0001001\",\"submitter_id\":9022,\"completed_at\":\"2027-07-15T17:02:10Z\",\"declined_at\":null}],\"items\":{}}",
+      "header": "v1=4dc8df83687dc7f46bfd46d78697f8085d321d48a672fb6db5b1b4b86b766bc4"
+    }
+  ]
+}

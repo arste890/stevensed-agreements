@@ -1,0 +1,182 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://stevensed.org/contracts/sis-agreements/v1/request.schema.json",
+  "title": "SIS signing request",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "request_id",
+    "student",
+    "household_id",
+    "step",
+    "delivery",
+    "forms"
+  ],
+  "properties": {
+    "request_id": {
+      "type": "string",
+      "pattern": "^sisreq_[A-Za-z0-9]{10,40}$"
+    },
+    "student": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sis_id",
+        "name",
+        "age"
+      ],
+      "properties": {
+        "sis_id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "birth_date": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "age": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 120
+        }
+      }
+    },
+    "application_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "household_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "step": {
+      "enum": [
+        "application",
+        "e-records-consent",
+        "enrollment",
+        "first-registration",
+        "term-registration",
+        "payment-plan",
+        "annual-renewal",
+        "turns-18",
+        "under-13-consent",
+        "cosigner",
+        "as-needed",
+        "co-parent-invite"
+      ]
+    },
+    "academic_year": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^\\d{4}-\\d{2}$"
+    },
+    "term": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "delivery": {
+      "enum": [
+        "embed",
+        "email"
+      ]
+    },
+    "expire_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "forms": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "form_key",
+          "version",
+          "signers"
+        ],
+        "properties": {
+          "form_key": {
+            "type": "string",
+            "pattern": "^FRM-\\d{3}(-(A|M|U13))?$"
+          },
+          "version": {
+            "type": "string",
+            "pattern": "^\\d+\\.\\d+$"
+          },
+          "signers": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "role",
+                "person_id",
+                "name",
+                "email"
+              ],
+              "properties": {
+                "role": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "person_id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "email": {
+                  "type": "string",
+                  "format": "email",
+                  "maxLength": 254
+                }
+              }
+            }
+          },
+          "values": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "boolean",
+                "number"
+              ]
+            }
+          },
+          "stevensed_values": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "boolean",
+                "number"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

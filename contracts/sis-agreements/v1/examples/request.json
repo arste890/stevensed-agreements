@@ -1,0 +1,51 @@
+{
+  "request_id": "sisreq_01JF3K9W2M7Q",
+  "student": {
+    "sis_id": "S0001001",
+    "name": "Test Student",
+    "birth_date": "2012-05-02",
+    "age": 14
+  },
+  "application_id": null,
+  "household_id": "H000123",
+  "step": "annual-renewal",
+  "academic_year": "2027-28",
+  "term": null,
+  "delivery": "embed",
+  "expire_at": "2027-08-31T23:59:59-06:00",
+  "forms": [
+    {
+      "form_key": "FRM-105-M",
+      "version": "5.0",
+      "signers": [
+        {
+          "role": "Parent",
+          "person_id": "P0002002",
+          "name": "Test Parent",
+          "email": "parent@example.org"
+        }
+      ],
+      "values": {
+        "1. Student legal name": "Test Student"
+      }
+    },
+    {
+      "form_key": "FRM-106-M",
+      "version": "7.0",
+      "signers": [
+        {
+          "role": "Parent",
+          "person_id": "P0002002",
+          "name": "Test Parent",
+          "email": "parent@example.org"
+        },
+        {
+          "role": "Student",
+          "person_id": "S0001001",
+          "name": "Test Student",
+          "email": "student@example.org"
+        }
+      ]
+    }
+  ]
+}

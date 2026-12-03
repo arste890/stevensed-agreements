@@ -1,0 +1,360 @@
+# frozen_string_literal: true
+
+describe 'StevensED SIS request endpoints' do
+  let(:account) { create(:account) }
+  let(:staff) { create(:user, account:, role: User::ADMIN_ROLE, email: 'registrar@example.org', first_name: 'Reg') }
+  let(:secret) { 'test-sis-secret' }
+  let(:contract) { Rails.root.join(Stevensed::Sis::CONTRACT_PATH) }
+  let(:vectors) { JSON.parse(contract.join('hmac-vectors.json').read) }
+
+  around do |example|
+    with_env(Stevensed::Sis::SECRET_ENV => secret) { example.run }
+  end
+
+  before do
+    create(:encrypted_config, key: EncryptedConfig::ESIGN_CERTS_KEY,
+                              value: GenerateCertificate.call.transform_values(&:to_pem))
+  end
+
+  def frm105(version: '5.0', effective: nil)
+    stevensed_form_template(account:, author: staff, external_id: "FRM-105-M_v#{version}", roles: %w[Parent],
+                            effective:,
+                            fields: [['Parent', 'text', '1. Legal name'], ['Parent', 'radio', '3. Court orders']])
+  end
+
+  def frm106(key: 'FRM-106-M', version: '7.0')
+    stevensed_form_template(account:, author: staff, external_id: "#{key}_v#{version}", roles: %w[Parent Student],
+                            fields: [['Parent', 'text', '1. Student legal name'], ['Student', 'text', '2. Initials']])
+  end
+
+  def frm201
+    stevensed_form_template(account:, author: staff, external_id: 'FRM-201-M_v6.0', roles: ['Payer 1', 'StevensED'],
+                            fields: [['Payer 1', 'text', '3. Payer name'],
+                                     ['StevensED', 'text', '1. Student legal name'],
+                                     ['StevensED', 'text', '1. Academic term'],
+                                     ['StevensED', 'text', 'StevensED — Printed name']])
+  end
+
+  def signed_headers(method, path, body = '', key: secret, at: Time.current)
+    ts = at.to_i.to_s
+
+    { 'X-StevensED-Timestamp' => ts, 'Content-Type' => 'application/json',
+      'X-StevensED-Signature' => Stevensed::Sis.signature(key, Stevensed::Sis.request_message(ts, method, path, body)) }
+  end
+
+  def post_signed(path, body = '{}', **)
+    post path, params: body, headers: signed_headers('POST', path, body, **)
+  end
+
+  def example_body(name = 'request.json')
+    contract.join('examples', name).read
+  end
+
+  def request_body(**overrides)
+    JSON.parse(example_body).merge(overrides.stringify_keys).to_json
+  end
+
+  describe 'signature' do
+    let(:body) { example_body }
+
+    it 'refuses an unsigned, wrongly signed, or stale request, and answers 503 without a secret' do
+      post '/stevensed/sis/requests', params: body, headers: { 'Content-Type' => 'application/json' }
+      expect(response).to have_http_status(:unauthorized)
+      expect(response.parsed_body['error']).to eq('bad_signature')
+
+      post_signed('/stevensed/sis/requests', body, key: 'wrong')
+      expect(response.parsed_body['error']).to eq('bad_signature')
+
+      post_signed('/stevensed/sis/requests', body, at: 301.seconds.ago)
+      expect(response).to have_http_status(:unauthorized)
+      expect(response.parsed_body['error']).to eq('stale_timestamp')
+
+      signed = signed_headers('POST', '/stevensed/sis/requests', body)
+      post '/stevensed/sis/requests', params: body.sub('Test Parent', 'Someone Else'), headers: signed
+      expect(response.parsed_body['error']).to eq('bad_signature')
+
+      with_env(Stevensed::Sis::SECRET_ENV => '') do
+        post_signed('/stevensed/sis/requests', body)
+        expect(response).to have_http_status(:service_unavailable)
+      end
+
+      expect(Submission.count).to eq(0)
+    end
+
+    it 'accepts the contract vector exactly as signed' do
+      v = vectors['vectors'].find { |e| e['name'] == 'request POST' }
+
+      travel_to(Time.zone.at(v['timestamp'].to_i)) do
+        frm105
+        frm106
+
+        with_env(Stevensed::Sis::SECRET_ENV => vectors['secret']) do
+          post v['path'], params: v['body'], headers: { 'Content-Type' => 'application/json',
+                                                        'X-StevensED-Timestamp' => v['timestamp'],
+                                                        'X-StevensED-Signature' => v['header'] }
+        end
+      end
+
+      expect(response).to have_http_status(:created)
+      expect(response.parsed_body['forms'].pluck('form_key')).to eq(%w[FRM-105-M FRM-106-M])
+    end
+  end
+
+  describe 'POST /stevensed/sis/requests' do
+    let!(:frm105_template) { frm105 }
+
+    before { frm106 }
+
+    it 'accepts examples/request.json and answers per schemas/request-response.schema.json' do
+      expect { post_signed('/stevensed/sis/requests', example_body) }.to change(Submission, :count).by(2)
+
+      expect(response).to have_http_status(:created)
+      answer = response.parsed_body
+      expect(answer.keys).to contain_exactly('request_id', 'repeated', 'forms')
+      expect(answer).to include('request_id' => 'sisreq_01JF3K9W2M7Q', 'repeated' => false)
+
+      answer['forms'].each do |form|
+        expect(form.keys).to contain_exactly('form_key', 'form_version', 'submission_id', 'template_id',
+                                             'document_id', 'submitters')
+        form['submitters'].each { |s| expect(s.keys).to contain_exactly('submitter_id', 'role', 'person_id') }
+      end
+
+      first, second = answer['forms']
+      expect(first).to include('form_key' => 'FRM-105-M', 'form_version' => '5.0',
+                               'template_id' => frm105_template.id)
+      expect(second['submitters'].map { |s| s.values_at('role', 'person_id') })
+        .to eq([%w[Parent P0002002], %w[Student S0001001]])
+
+      submissions = Submission.where(id: answer['forms'].pluck('submission_id')).to_a
+      expect(response.body).not_to include('/s/')
+      submissions.flat_map(&:submitters).each { |s| expect(response.body).not_to include(s.slug) }
+    end
+
+    it 'puts the links and the age band on every submitter, sends no email for embed, and keeps the order' do
+      post_signed('/stevensed/sis/requests', example_body)
+
+      submission = Submission.find(response.parsed_body['forms'].second['submission_id'])
+      parent, student = submission.submitters.sort_by(&:id)
+
+      expect(submission.submitters_order).to eq('preserved')
+      expect(submission.template_submitters.pluck('name')).to eq(%w[Parent Student])
+      expect(parent.metadata).to include('stevensed_sis' => true, 'stevensed_student_id' => 'S0001001',
+                                         'stevensed_household_id' => 'H000123',
+                                         'stevensed_request_id' => 'sisreq_01JF3K9W2M7Q',
+                                         'stevensed_student_age' => 'under_18', 'stevensed_person_id' => 'P0002002')
+      expect(student.metadata['stevensed_person_id']).to eq('S0001001')
+      expect(parent.email).to eq('parent@example.org')
+      expect(submission.submitters.map { |s| s.preferences['send_email'] }).to all(be(false))
+      expect(submission.expire_at).to eq(Time.zone.parse('2027-08-31T23:59:59-06:00'))
+      expect(SendSubmitterInvitationEmailJob.jobs).to be_empty
+    end
+
+    it 'leaves out values that name no field of the signers (the example names "1. Student legal name")' do
+      post_signed('/stevensed/sis/requests', example_body)
+
+      submission = Submission.find(response.parsed_body['forms'].first['submission_id'])
+      expect(submission.submitters.first.values).to be_empty
+
+      body = JSON.parse(example_body)
+      body['request_id'] = 'sisreq_PREFILL00001'
+      body['forms'][0]['values'] = { '1. Legal name' => 'Test Student' }
+      post_signed('/stevensed/sis/requests', body.to_json)
+
+      submission = Submission.find(response.parsed_body['forms'].first['submission_id'])
+      parent = submission.submitters.first
+      expect(parent.preferences['default_values'].presence || parent.values)
+        .to eq(field_uuid(frm105_template, '1. Legal name') => 'Test Student')
+    end
+
+    it 'adds the StevensED role last with stevensed_values, and emails the first signer for delivery "email"' do
+      template = frm201
+      body = JSON.parse(example_body('request-term.json')).merge('delivery' => 'email')
+
+      post_signed('/stevensed/sis/requests', body.to_json)
+
+      expect(response).to have_http_status(:created)
+      submission = Submission.find(response.parsed_body['forms'].first['submission_id'])
+      payer, office = submission.submitters.sort_by(&:id)
+
+      expect(response.parsed_body['forms'].first['submitters'].pluck('role')).to eq(['Payer 1', 'StevensED'])
+      expect(submission.template_submitters.pluck('name')).to eq(['Payer 1', 'StevensED'])
+      expect(office.email).to eq(staff.email)
+      expect(office.metadata).to include('stevensed_sis' => true)
+      expect(office.metadata).not_to have_key('stevensed_person_id')
+      expect(office.preferences['default_values'].presence || office.values)
+        .to include(field_uuid(template, '1. Student legal name') => 'Test Student',
+                    field_uuid(template, '1. Academic term') => 'Spring 2027')
+      expect(payer.preferences['send_email']).to be(true)
+      expect(SendSubmitterInvitationEmailJob.jobs.pluck('args').flatten.pluck('submitter_id')).to eq([payer.id])
+    end
+
+    it 'returns the first answer for a repeat, and refuses the same request_id with a different body' do
+      post_signed('/stevensed/sis/requests', example_body)
+      first = response.parsed_body
+
+      expect { post_signed('/stevensed/sis/requests', example_body) }.not_to change(Submission, :count)
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body).to eq(first.merge('repeated' => true))
+
+      changed = request_body(household_id: 'H000999')
+      expect { post_signed('/stevensed/sis/requests', changed) }.not_to change(Submission, :count)
+      expect(response).to have_http_status(:conflict)
+      expect(response.parsed_body['error']).to eq('request_conflict')
+    end
+
+    it 'refuses a body that does not match the schema' do
+      post_signed('/stevensed/sis/requests', request_body(request_id: 'req_1'))
+      expect(response).to have_http_status(:bad_request)
+      expect(response.parsed_body['error']).to eq('invalid_request')
+
+      post_signed('/stevensed/sis/requests', request_body(delivery: 'fax'))
+      expect(response.parsed_body['message']).to include('delivery')
+
+      post_signed('/stevensed/sis/requests', 'not json')
+      expect(response).to have_http_status(:bad_request)
+    end
+
+    describe 'refusals' do
+      def refusal(body)
+        expect { post_signed('/stevensed/sis/requests', body) }.not_to change(Submission, :count)
+        expect(response).to have_http_status(:unprocessable_content)
+
+        response.parsed_body
+      end
+
+      def one_form(form_key:, version:, age: 14, role: 'Parent')
+        request_body(student: { 'sis_id' => 'S0001001', 'name' => 'Test Student', 'birth_date' => nil, 'age' => age },
+                     forms: [{ 'form_key' => form_key, 'version' => version,
+                               'signers' => [{ 'role' => role, 'person_id' => 'P1', 'name' => 'Test Parent',
+                                               'email' => 'parent@example.org' }] }])
+      end
+
+      it 'unknown_version' do
+        expect(refusal(one_form(form_key: 'FRM-105-M', version: '9.0'))).to include('error' => 'unknown_version',
+                                                                                    'form_index' => 0)
+      end
+
+      it 'archived_template' do
+        frm105(version: '4.0').update!(archived_at: Time.current)
+
+        expect(refusal(one_form(form_key: 'FRM-105-M', version: '4.0'))['error']).to eq('archived_template')
+      end
+
+      it 'not_issuable: a future version that a newer future version replaced; the newest future one is issuable' do
+        frm105(version: '5.1', effective: 1.month.from_now.to_date)
+        frm105(version: '5.2', effective: 2.months.from_now.to_date)
+
+        expect(refusal(one_form(form_key: 'FRM-105-M', version: '5.1'))['error']).to eq('not_issuable')
+
+        post_signed('/stevensed/sis/requests', one_form(form_key: 'FRM-105-M', version: '5.2'))
+        expect(response).to have_http_status(:created)
+      end
+
+      it 'wrong_band, with a -M form allowed under 13 only when the form has no -U13 version' do
+        frm106(key: 'FRM-106-U13', version: '7.0')
+        stevensed_form_template(account:, author: staff, external_id: 'FRM-105-A_v5.0', roles: %w[Parent],
+                                fields: [['Parent', 'text', '1. Legal name']])
+
+        expect(refusal(one_form(form_key: 'FRM-105-A', version: '5.0'))['error']).to eq('wrong_band')
+        expect(refusal(one_form(form_key: 'FRM-106-M', version: '7.0', age: 10))['error']).to eq('wrong_band')
+        expect(refusal(one_form(form_key: 'FRM-106-U13', version: '7.0', age: 13))['error']).to eq('wrong_band')
+        expect(refusal(one_form(form_key: 'FRM-105-M', version: '5.0', age: 18))['error']).to eq('wrong_band')
+
+        post_signed('/stevensed/sis/requests', one_form(form_key: 'FRM-105-M', version: '5.0', age: 10))
+        expect(response).to have_http_status(:created)
+      end
+
+      it 'unknown_role, including the StevensED role and a role named twice' do
+        frm201
+
+        expect(refusal(one_form(form_key: 'FRM-105-M', version: '5.0', role: 'Teacher'))['error'])
+          .to eq('unknown_role')
+        expect(refusal(one_form(form_key: 'FRM-201-M', version: '6.0', role: 'StevensED'))['error'])
+          .to eq('unknown_role')
+
+        twice = JSON.parse(example_body)
+        twice['forms'][1]['signers'][1]['role'] = 'Parent'
+        expect(refusal(twice.to_json)['error']).to eq('unknown_role')
+      end
+
+      it 'checks every form before creating any' do
+        body = JSON.parse(example_body)
+        body['forms'][1]['version'] = '9.9'
+
+        expect(refusal(body.to_json)).to include('error' => 'unknown_version', 'form_index' => 1,
+                                                 'form_key' => 'FRM-106-M')
+        expect(StevensedSisRequest.count).to eq(0)
+      end
+    end
+  end
+
+  describe 'submitter and submission endpoints' do
+    let!(:template) { frm201 }
+    let(:answer) do
+      frm105
+      frm106
+      post_signed('/stevensed/sis/requests', example_body('request-term.json'))
+      response.parsed_body['forms'].first
+    end
+    let(:payer) { Submitter.find(answer['submitters'].first['submitter_id']) }
+    let(:office) { Submitter.find(answer['submitters'].last['submitter_id']) }
+
+    it 'embed: the signing URL of one family signer, valid for five minutes' do
+      freeze_time do
+        post_signed("/stevensed/sis/submitters/#{payer.id}/embed")
+
+        expect(response).to have_http_status(:ok)
+        expect(response.parsed_body['embed_url']).to end_with("/s/#{payer.slug}")
+        expect(response.parsed_body['expires_at']).to eq(5.minutes.from_now.utc.iso8601)
+      end
+    end
+
+    it 'embed: never for the StevensED slot, a signer not created by the SIS, or a finished signer' do
+      post_signed("/stevensed/sis/submitters/#{office.id}/embed")
+      expect(response).to have_http_status(:unprocessable_content)
+
+      other = create(:submission, template:, created_by_user: staff)
+      outsider = create(:submitter, submission: other, account:, uuid: template.submitters.first['uuid'])
+      post_signed("/stevensed/sis/submitters/#{outsider.id}/embed")
+      expect(response).to have_http_status(:not_found)
+
+      payer.update!(completed_at: Time.current)
+      post_signed("/stevensed/sis/submitters/#{payer.id}/embed")
+      expect(response.parsed_body['error']).to eq('not_signable')
+    end
+
+    it 'email: sends the normal invitation to a signer created for embed', sidekiq: :inline do
+      expect(payer.preferences['send_email']).to be(false)
+
+      expect { post_signed("/stevensed/sis/submitters/#{payer.id}/email") }
+        .to change { ActionMailer::Base.deliveries.count }.by(1)
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body['submitter_id']).to eq(payer.id)
+      expect(response.parsed_body['sent_at']).to be_present
+      expect(ActionMailer::Base.deliveries.last.to).to eq(['parent@example.org'])
+      expect(payer.reload.sent_at).to be_present
+    end
+
+    it 'void: archives the submission with the reason, once' do
+      submission = Submission.find(answer['submission_id'])
+
+      post_signed("/stevensed/sis/submissions/#{submission.id}/void", { reason: 'Replaced by a new request.' }.to_json)
+
+      expect(response).to have_http_status(:ok)
+      expect(submission.reload.archived_at).to be_present
+      expect(response.parsed_body).to eq('submission_id' => submission.id,
+                                         'archived_at' => submission.archived_at.utc.iso8601)
+      expect(Stevensed::Records.archive_info(submission)).to include('kind' => 'sis',
+                                                                     'note' => 'Replaced by a new request.')
+      expect(submission.submission_events.where(event_type: 'stevensed_archived').count).to eq(1)
+
+      post_signed("/stevensed/sis/submissions/#{submission.id}/void", { reason: 'again' }.to_json)
+      expect(response.parsed_body['archived_at']).to eq(submission.archived_at.utc.iso8601)
+      expect(submission.submission_events.where(event_type: 'stevensed_archived').count).to eq(1)
+
+      post_signed("/stevensed/sis/submitters/#{payer.id}/embed")
+      expect(response.parsed_body['error']).to eq('not_signable')
+    end
+  end
+end
