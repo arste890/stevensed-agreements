@@ -10,7 +10,8 @@ All requests carry:
 
 - `X-StevensED-Timestamp`: Unix seconds.
 - `X-StevensED-Signature`: `v1=` and the lowercase hex HMAC-SHA256, keyed with `STEVENSED_SIS_SECRET`, of `"<timestamp>.<METHOD>.<path with query>.<raw body>"`. For a GET the body is empty. This is the scheme of Agreements' identity reconcile.
-- Agreements refuses a timestamp more than 300 seconds from its clock (401 `stale_timestamp`) and a bad signature (401 `bad_signature`).
+- Agreements refuses a timestamp more than 300 seconds from its clock (401 `stale_timestamp`), a bad signature (401 `bad_signature`), and a body that does not match the request schema (400 `invalid_request`).
+- Field names in `values` and `stevensed_values` are the Policy Library's DocuSeal field names for that form version. A name the template does not have is dropped, and Agreements logs only the name.
 
 | Method and path | Body | Answer |
 |---|---|---|

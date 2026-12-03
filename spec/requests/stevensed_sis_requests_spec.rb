@@ -149,21 +149,22 @@ describe 'StevensED SIS request endpoints' do
       expect(SendSubmitterInvitationEmailJob.jobs).to be_empty
     end
 
-    it 'leaves out values that name no field of the signers (the example names "1. Student legal name")' do
+    it 'prefills the example "1. Legal name", and leaves out a value that names no field of the signers' do
       post_signed('/stevensed/sis/requests', example_body)
-
-      submission = Submission.find(response.parsed_body['forms'].first['submission_id'])
-      expect(submission.submitters.first.values).to be_empty
-
-      body = JSON.parse(example_body)
-      body['request_id'] = 'sisreq_PREFILL00001'
-      body['forms'][0]['values'] = { '1. Legal name' => 'Test Student' }
-      post_signed('/stevensed/sis/requests', body.to_json)
 
       submission = Submission.find(response.parsed_body['forms'].first['submission_id'])
       parent = submission.submitters.first
       expect(parent.preferences['default_values'].presence || parent.values)
         .to eq(field_uuid(frm105_template, '1. Legal name') => 'Test Student')
+
+      body = JSON.parse(example_body)
+      body['request_id'] = 'sisreq_PREFILL00001'
+      body['forms'][0]['values'] = { '1. Student legal name' => 'Test Student' }
+      post_signed('/stevensed/sis/requests', body.to_json)
+
+      submission = Submission.find(response.parsed_body['forms'].first['submission_id'])
+      parent = submission.submitters.first
+      expect(parent.preferences['default_values'].presence || parent.values).to be_blank
     end
 
     it 'adds the StevensED role last with stevensed_values, and emails the first signer for delivery "email"' do
