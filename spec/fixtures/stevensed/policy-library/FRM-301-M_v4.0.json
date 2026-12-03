@@ -1,0 +1,299 @@
+{
+  "name": "Media Release Consent Form (FRM-301-M, Version 4.0)",
+  "pdf": "forms/pdf/FRM-301-M_v4.0.pdf",
+  "pdfSha256": "5fd5d3e2b93ee413a20d085f475e345100bcd520dc2934a624d75c73be337d80",
+  "fields": [
+    {
+      "name": "1. Student name",
+      "type": "text",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 1,
+          "x": 248.09,
+          "y": 373.69,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "1. Academic year",
+      "type": "text",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 1,
+          "x": 248.09,
+          "y": 395.41,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "2. (Recommended by StevensED) All uses. StevensED may use",
+      "type": "checkbox",
+      "role": "Parent",
+      "required": false,
+      "areas": [
+        {
+          "page": 1,
+          "x": 63.94,
+          "y": 646.62,
+          "w": 7,
+          "h": 7
+        }
+      ]
+    },
+    {
+      "name": "2. (a) Internal instructional use of photos and media",
+      "type": "checkbox",
+      "role": "Parent",
+      "required": false,
+      "areas": [
+        {
+          "page": 2,
+          "x": 63.94,
+          "y": 191.48,
+          "w": 7,
+          "h": 7
+        }
+      ]
+    },
+    {
+      "name": "2. (b) Recital and performance programs. My student's name",
+      "type": "checkbox",
+      "role": "Parent",
+      "required": false,
+      "areas": [
+        {
+          "page": 2,
+          "x": 63.94,
+          "y": 231.8,
+          "w": 7,
+          "h": 7
+        }
+      ]
+    },
+    {
+      "name": "2. (c) StevensED and Music Academy websites (StevensED.org, music.StevensED.org",
+      "type": "checkbox",
+      "role": "Parent",
+      "required": false,
+      "areas": [
+        {
+          "page": 2,
+          "x": 63.94,
+          "y": 268.84,
+          "w": 7,
+          "h": 7
+        }
+      ]
+    },
+    {
+      "name": "2. (d) StevensED social media accounts",
+      "type": "checkbox",
+      "role": "Parent",
+      "required": false,
+      "areas": [
+        {
+          "page": 2,
+          "x": 63.94,
+          "y": 283.61,
+          "w": 7,
+          "h": 7
+        }
+      ]
+    },
+    {
+      "name": "2. (e) News and press. Sharing media with, or",
+      "type": "checkbox",
+      "role": "Parent",
+      "required": false,
+      "areas": [
+        {
+          "page": 2,
+          "x": 63.94,
+          "y": 298.37,
+          "w": 7,
+          "h": 7
+        }
+      ]
+    },
+    {
+      "name": "2. (f) Audio and video of performances. Publishing recordings",
+      "type": "checkbox",
+      "role": "Parent",
+      "required": false,
+      "areas": [
+        {
+          "page": 2,
+          "x": 63.94,
+          "y": 313.14,
+          "w": 7,
+          "h": 7
+        }
+      ]
+    },
+    {
+      "name": "2. (g) Live-streaming of recitals. Including my student in",
+      "type": "checkbox",
+      "role": "Parent",
+      "required": false,
+      "areas": [
+        {
+          "page": 2,
+          "x": 63.94,
+          "y": 340.68,
+          "w": 7,
+          "h": 7
+        }
+      ]
+    },
+    {
+      "name": "2. Name with images",
+      "type": "radio",
+      "role": "Parent",
+      "required": false,
+      "options": [
+        "No name",
+        "First name only",
+        "First name and last initial",
+        "Full name"
+      ],
+      "areas": [
+        {
+          "page": 2,
+          "x": 63.94,
+          "y": 377.72,
+          "w": 7,
+          "h": 7,
+          "option": "No name"
+        },
+        {
+          "page": 2,
+          "x": 63.94,
+          "y": 392.48,
+          "w": 7,
+          "h": 7,
+          "option": "First name only"
+        },
+        {
+          "page": 2,
+          "x": 63.94,
+          "y": 407.25,
+          "w": 7,
+          "h": 7,
+          "option": "First name and last initial"
+        },
+        {
+          "page": 2,
+          "x": 63.94,
+          "y": 422.02,
+          "w": 7,
+          "h": 7,
+          "option": "Full name"
+        }
+      ]
+    },
+    {
+      "name": "Parent — Signature",
+      "type": "signature",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 4,
+          "x": 61.2,
+          "y": 303.63,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    },
+    {
+      "name": "Parent — Date",
+      "type": "date",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 4,
+          "x": 372.83,
+          "y": 303.63,
+          "w": 177.96,
+          "h": 22
+        }
+      ],
+      "preferences": {
+        "format": "MM/DD/YYYY"
+      }
+    },
+    {
+      "name": "Parent — Printed name",
+      "type": "text",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 4,
+          "x": 61.2,
+          "y": 341.38,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    },
+    {
+      "name": "Student — Signature",
+      "type": "signature",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 4,
+          "x": 61.2,
+          "y": 414.23,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    },
+    {
+      "name": "Student — Date",
+      "type": "date",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 4,
+          "x": 372.83,
+          "y": 414.23,
+          "w": 177.96,
+          "h": 22
+        }
+      ],
+      "preferences": {
+        "format": "MM/DD/YYYY"
+      }
+    },
+    {
+      "name": "Student — Printed name",
+      "type": "text",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 4,
+          "x": 61.2,
+          "y": 451.98,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    }
+  ]
+}

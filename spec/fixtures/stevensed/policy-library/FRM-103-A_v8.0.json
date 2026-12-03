@@ -1,0 +1,181 @@
+{
+  "name": "Enrollment Agreement (FRM-103-A, Version 8.0)",
+  "pdf": "forms/pdf/FRM-103-A_v8.0.pdf",
+  "pdfSha256": "c3a7689312dd68bf25ef6026607fabb7b297532667918ef58c30ba8b45c4c6fb",
+  "fields": [
+    {
+      "name": "1. Student legal name",
+      "type": "text",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 1,
+          "x": 248.09,
+          "y": 364.46,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "1. Student date of birth",
+      "type": "date",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 1,
+          "x": 248.09,
+          "y": 386.19,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ],
+      "preferences": {
+        "format": "MM/DD/YYYY"
+      }
+    },
+    {
+      "name": "1. Student mailing address",
+      "type": "text",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 1,
+          "x": 248.09,
+          "y": 407.92,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "1. Student email",
+      "type": "text",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 1,
+          "x": 248.09,
+          "y": 429.64,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "1. Student phone",
+      "type": "text",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 1,
+          "x": 248.09,
+          "y": 451.37,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "Student — Signature",
+      "type": "signature",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 7,
+          "x": 61.2,
+          "y": 345.09,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    },
+    {
+      "name": "Student — Date",
+      "type": "date",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 7,
+          "x": 372.83,
+          "y": 345.09,
+          "w": 177.96,
+          "h": 22
+        }
+      ],
+      "preferences": {
+        "format": "MM/DD/YYYY"
+      }
+    },
+    {
+      "name": "Student — Printed name",
+      "type": "text",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 7,
+          "x": 61.2,
+          "y": 382.84,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    },
+    {
+      "name": "StevensED — Signature",
+      "type": "signature",
+      "role": "StevensED",
+      "required": true,
+      "areas": [
+        {
+          "page": 7,
+          "x": 61.2,
+          "y": 442.35,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    },
+    {
+      "name": "StevensED — Date",
+      "type": "date",
+      "role": "StevensED",
+      "required": true,
+      "areas": [
+        {
+          "page": 7,
+          "x": 372.83,
+          "y": 442.35,
+          "w": 177.96,
+          "h": 22
+        }
+      ],
+      "preferences": {
+        "format": "MM/DD/YYYY"
+      }
+    },
+    {
+      "name": "StevensED — Printed name",
+      "type": "text",
+      "role": "StevensED",
+      "required": true,
+      "areas": [
+        {
+          "page": 7,
+          "x": 61.2,
+          "y": 480.09,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    }
+  ]
+}

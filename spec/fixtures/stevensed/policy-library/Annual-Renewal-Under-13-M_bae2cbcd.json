@@ -1,0 +1,1554 @@
+{
+  "name": "Annual Renewal, Student Under 13",
+  "pdf": "Annual-Renewal-Under-13-M_bae2cbcd.pdf",
+  "pdfSha256": "2bf06aaa031be3183776e25e57f30bf5d0d2eca4697fbf33b2f742b84d95e5b9",
+  "fields": [
+    {
+      "name": "105 1. Legal name",
+      "type": "text",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 1,
+          "x": 248.09,
+          "y": 332.34,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "105 1. Preferred name (if different)",
+      "type": "text",
+      "role": "Parent",
+      "required": false,
+      "areas": [
+        {
+          "page": 1,
+          "x": 248.09,
+          "y": 354.07,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "105 1. Date of birth",
+      "type": "date",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 1,
+          "x": 248.09,
+          "y": 375.8,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ],
+      "preferences": {
+        "format": "MM/DD/YYYY"
+      }
+    },
+    {
+      "name": "105 1. School of record, if any (or \"home school\")",
+      "type": "text",
+      "role": "Parent",
+      "required": false,
+      "areas": [
+        {
+          "page": 1,
+          "x": 248.09,
+          "y": 397.52,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "105 1. Lesson location type (online / in-home / studio or other in-person)",
+      "type": "text",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 1,
+          "x": 248.09,
+          "y": 419.25,
+          "w": 301.59,
+          "h": 28.73
+        }
+      ]
+    },
+    {
+      "name": "105 1. Lesson address for online or in-home lessons (the street address where the student usua",
+      "type": "text",
+      "role": "Parent",
+      "required": false,
+      "areas": [
+        {
+          "page": 1,
+          "x": 248.09,
+          "y": 449.48,
+          "w": 301.59,
+          "h": 51.23
+        }
+      ]
+    },
+    {
+      "name": "105 1. Other regular lesson address, if any (for online or in-home lessons)",
+      "type": "text",
+      "role": "Parent",
+      "required": false,
+      "areas": [
+        {
+          "page": 1,
+          "x": 248.09,
+          "y": 502.22,
+          "w": 301.59,
+          "h": 28.73
+        }
+      ]
+    },
+    {
+      "name": "105 2. Full name — Parent/Guardian 1",
+      "type": "text",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 2,
+          "x": 337.05,
+          "y": 98.52,
+          "w": 105.55,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "105 2. Full name — Parent/Guardian 2",
+      "type": "text",
+      "role": "Parent",
+      "required": false,
+      "areas": [
+        {
+          "page": 2,
+          "x": 444.11,
+          "y": 98.52,
+          "w": 105.57,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "105 2. Relationship to student — Parent/Guardian 1",
+      "type": "text",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 2,
+          "x": 337.05,
+          "y": 120.25,
+          "w": 105.55,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "105 2. Relationship to student — Parent/Guardian 2",
+      "type": "text",
+      "role": "Parent",
+      "required": false,
+      "areas": [
+        {
+          "page": 2,
+          "x": 444.11,
+          "y": 120.25,
+          "w": 105.57,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "105 2. Mobile phone — Parent/Guardian 1",
+      "type": "text",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 2,
+          "x": 337.05,
+          "y": 141.97,
+          "w": 105.55,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "105 2. Mobile phone — Parent/Guardian 2",
+      "type": "text",
+      "role": "Parent",
+      "required": false,
+      "areas": [
+        {
+          "page": 2,
+          "x": 444.11,
+          "y": 141.97,
+          "w": 105.57,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "105 2. Email — Parent/Guardian 1",
+      "type": "text",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 2,
+          "x": 337.05,
+          "y": 163.7,
+          "w": 105.55,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "105 2. Email — Parent/Guardian 2",
+      "type": "text",
+      "role": "Parent",
+      "required": false,
+      "areas": [
+        {
+          "page": 2,
+          "x": 444.11,
+          "y": 163.7,
+          "w": 105.57,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "105 2. Mailing address (if different from the student's home address) — Parent/Guardian 1",
+      "type": "text",
+      "role": "Parent",
+      "required": false,
+      "areas": [
+        {
+          "page": 2,
+          "x": 337.05,
+          "y": 185.43,
+          "w": 105.55,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "105 2. Mailing address (if different from the student's home address) — Parent/Guardian 2",
+      "type": "text",
+      "role": "Parent",
+      "required": false,
+      "areas": [
+        {
+          "page": 2,
+          "x": 444.11,
+          "y": 185.43,
+          "w": 105.57,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "105 2. Has legal custody or decision-making authority? (yes/no) — Parent/Guardian 1",
+      "type": "text",
+      "role": "Parent",
+      "required": false,
+      "areas": [
+        {
+          "page": 2,
+          "x": 337.05,
+          "y": 207.15,
+          "w": 105.55,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "105 2. Has legal custody or decision-making authority? (yes/no) — Parent/Guardian 2",
+      "type": "text",
+      "role": "Parent",
+      "required": false,
+      "areas": [
+        {
+          "page": 2,
+          "x": 444.11,
+          "y": 207.15,
+          "w": 105.57,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "105 2. Receives lesson and account communications? (yes/no) — Parent/Guardian 1",
+      "type": "text",
+      "role": "Parent",
+      "required": false,
+      "areas": [
+        {
+          "page": 2,
+          "x": 337.05,
+          "y": 228.88,
+          "w": 105.55,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "105 2. Receives lesson and account communications? (yes/no) — Parent/Guardian 2",
+      "type": "text",
+      "role": "Parent",
+      "required": false,
+      "areas": [
+        {
+          "page": 2,
+          "x": 444.11,
+          "y": 228.88,
+          "w": 105.57,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "105 3. Court orders",
+      "type": "radio",
+      "role": "Parent",
+      "required": true,
+      "options": [
+        "There is no court order that limits either",
+        "There is a court order (custody, parenting-time, protective"
+      ],
+      "areas": [
+        {
+          "page": 2,
+          "x": 63.94,
+          "y": 286.85,
+          "w": 7,
+          "h": 7,
+          "option": "There is no court order that limits either"
+        },
+        {
+          "page": 2,
+          "x": 63.94,
+          "y": 314.39,
+          "w": 7,
+          "h": 7,
+          "option": "There is a court order (custody, parenting-time, protective"
+        }
+      ]
+    },
+    {
+      "name": "105 4. Row 1 — Name",
+      "type": "text",
+      "role": "Parent",
+      "required": false,
+      "areas": [
+        {
+          "page": 2,
+          "x": 62.32,
+          "y": 554.89,
+          "w": 73.99,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "105 4. Row 1 — Relationship to student",
+      "type": "text",
+      "role": "Parent",
+      "required": false,
+      "areas": [
+        {
+          "page": 2,
+          "x": 137.81,
+          "y": 554.89,
+          "w": 259.02,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "105 4. Row 1 — Mobile phone",
+      "type": "text",
+      "role": "Parent",
+      "required": false,
+      "areas": [
+        {
+          "page": 2,
+          "x": 398.33,
+          "y": 554.89,
+          "w": 151.35,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "105 4. Row 2 — Name",
+      "type": "text",
+      "role": "Parent",
+      "required": false,
+      "areas": [
+        {
+          "page": 2,
+          "x": 62.32,
+          "y": 576.62,
+          "w": 73.99,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "105 4. Row 2 — Relationship to student",
+      "type": "text",
+      "role": "Parent",
+      "required": false,
+      "areas": [
+        {
+          "page": 2,
+          "x": 137.81,
+          "y": 576.62,
+          "w": 259.02,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "105 4. Row 2 — Mobile phone",
+      "type": "text",
+      "role": "Parent",
+      "required": false,
+      "areas": [
+        {
+          "page": 2,
+          "x": 398.33,
+          "y": 576.62,
+          "w": 151.35,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "105 4. Row 3 — Name",
+      "type": "text",
+      "role": "Parent",
+      "required": false,
+      "areas": [
+        {
+          "page": 2,
+          "x": 62.32,
+          "y": 598.35,
+          "w": 73.99,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "105 4. Row 3 — Relationship to student",
+      "type": "text",
+      "role": "Parent",
+      "required": false,
+      "areas": [
+        {
+          "page": 2,
+          "x": 137.81,
+          "y": 598.35,
+          "w": 259.02,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "105 4. Row 3 — Mobile phone",
+      "type": "text",
+      "role": "Parent",
+      "required": false,
+      "areas": [
+        {
+          "page": 2,
+          "x": 398.33,
+          "y": 598.35,
+          "w": 151.35,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "105 4A. Arrival and departure",
+      "type": "radio",
+      "role": "Parent",
+      "required": true,
+      "options": [
+        "A parent or an adult listed below will drop off and pick up the student",
+        "I authorize my student to arrive at and leave lessons on their own"
+      ],
+      "areas": [
+        {
+          "page": 3,
+          "x": 63.94,
+          "y": 100.49,
+          "w": 7,
+          "h": 7,
+          "option": "A parent or an adult listed below will drop off and pick up the student"
+        },
+        {
+          "page": 3,
+          "x": 63.94,
+          "y": 115.25,
+          "w": 7,
+          "h": 7,
+          "option": "I authorize my student to arrive at and leave lessons on their own"
+        }
+      ]
+    },
+    {
+      "name": "105 4A. Row 1 — Name",
+      "type": "text",
+      "role": "Parent",
+      "required": false,
+      "areas": [
+        {
+          "page": 3,
+          "x": 62.32,
+          "y": 181.37,
+          "w": 73.99,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "105 4A. Row 1 — Relationship to student",
+      "type": "text",
+      "role": "Parent",
+      "required": false,
+      "areas": [
+        {
+          "page": 3,
+          "x": 137.81,
+          "y": 181.37,
+          "w": 259.02,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "105 4A. Row 1 — Mobile phone",
+      "type": "text",
+      "role": "Parent",
+      "required": false,
+      "areas": [
+        {
+          "page": 3,
+          "x": 398.33,
+          "y": 181.37,
+          "w": 151.35,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "105 4A. Row 2 — Name",
+      "type": "text",
+      "role": "Parent",
+      "required": false,
+      "areas": [
+        {
+          "page": 3,
+          "x": 62.32,
+          "y": 203.1,
+          "w": 73.99,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "105 4A. Row 2 — Relationship to student",
+      "type": "text",
+      "role": "Parent",
+      "required": false,
+      "areas": [
+        {
+          "page": 3,
+          "x": 137.81,
+          "y": 203.1,
+          "w": 259.02,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "105 4A. Row 2 — Mobile phone",
+      "type": "text",
+      "role": "Parent",
+      "required": false,
+      "areas": [
+        {
+          "page": 3,
+          "x": 398.33,
+          "y": 203.1,
+          "w": 151.35,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "105 Parent — Signature",
+      "type": "signature",
+      "role": "Parent",
+      "required": false,
+      "areas": [
+        {
+          "page": 3,
+          "x": 61.2,
+          "y": 427.69,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    },
+    {
+      "name": "105 Parent — Date",
+      "type": "date",
+      "role": "Parent",
+      "required": false,
+      "areas": [
+        {
+          "page": 3,
+          "x": 372.83,
+          "y": 427.69,
+          "w": 177.96,
+          "h": 22
+        }
+      ],
+      "preferences": {
+        "format": "MM/DD/YYYY"
+      }
+    },
+    {
+      "name": "105 Parent — Printed name",
+      "type": "text",
+      "role": "Parent",
+      "required": false,
+      "areas": [
+        {
+          "page": 3,
+          "x": 61.2,
+          "y": 465.43,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    },
+    {
+      "name": "105 5. Full name — Emergency contact 1",
+      "type": "text",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 3,
+          "x": 212.74,
+          "y": 584.14,
+          "w": 167.71,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "105 5. Full name — Emergency contact 2",
+      "type": "text",
+      "role": "Parent",
+      "required": false,
+      "areas": [
+        {
+          "page": 3,
+          "x": 381.95,
+          "y": 584.14,
+          "w": 167.73,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "105 5. Relationship to student — Emergency contact 1",
+      "type": "text",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 3,
+          "x": 212.74,
+          "y": 605.87,
+          "w": 167.71,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "105 5. Relationship to student — Emergency contact 2",
+      "type": "text",
+      "role": "Parent",
+      "required": false,
+      "areas": [
+        {
+          "page": 3,
+          "x": 381.95,
+          "y": 605.87,
+          "w": 167.73,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "105 5. Mobile phone — Emergency contact 1",
+      "type": "text",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 3,
+          "x": 212.74,
+          "y": 627.6,
+          "w": 167.71,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "105 5. Mobile phone — Emergency contact 2",
+      "type": "text",
+      "role": "Parent",
+      "required": false,
+      "areas": [
+        {
+          "page": 3,
+          "x": 381.95,
+          "y": 627.6,
+          "w": 167.73,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "105 5. Other phone — Emergency contact 1",
+      "type": "text",
+      "role": "Parent",
+      "required": false,
+      "areas": [
+        {
+          "page": 3,
+          "x": 212.74,
+          "y": 649.32,
+          "w": 167.71,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "105 5. Other phone — Emergency contact 2",
+      "type": "text",
+      "role": "Parent",
+      "required": false,
+      "areas": [
+        {
+          "page": 3,
+          "x": 381.95,
+          "y": 649.32,
+          "w": 167.73,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "105 6. Allergies (food, medication, insect, latex, other) and reaction",
+      "type": "text",
+      "role": "Parent",
+      "required": false,
+      "areas": [
+        {
+          "page": 4,
+          "x": 248.09,
+          "y": 218.98,
+          "w": 301.59,
+          "h": 28.73
+        }
+      ]
+    },
+    {
+      "name": "105 6. Medical conditions an instructor should know about (for example, asthma, seizures, diab",
+      "type": "text",
+      "role": "Parent",
+      "required": false,
+      "areas": [
+        {
+          "page": 4,
+          "x": 248.09,
+          "y": 249.21,
+          "w": 301.59,
+          "h": 39.98
+        }
+      ]
+    },
+    {
+      "name": "105 6. What to do if symptoms appear",
+      "type": "text",
+      "role": "Parent",
+      "required": false,
+      "areas": [
+        {
+          "page": 4,
+          "x": 248.09,
+          "y": 290.7,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "105 6. Emergency medication the student carries (see Section 8)",
+      "type": "text",
+      "role": "Parent",
+      "required": false,
+      "areas": [
+        {
+          "page": 4,
+          "x": 248.09,
+          "y": 312.42,
+          "w": 301.59,
+          "h": 28.73
+        }
+      ]
+    },
+    {
+      "name": "105 6. Physician name (optional)",
+      "type": "text",
+      "role": "Parent",
+      "required": false,
+      "areas": [
+        {
+          "page": 4,
+          "x": 248.09,
+          "y": 342.66,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "105 6. Physician phone (optional)",
+      "type": "text",
+      "role": "Parent",
+      "required": false,
+      "areas": [
+        {
+          "page": 4,
+          "x": 248.09,
+          "y": 364.38,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "105 6. Accommodations or learning needs you would like StevensED to know about (optional)",
+      "type": "text",
+      "role": "Parent",
+      "required": false,
+      "areas": [
+        {
+          "page": 4,
+          "x": 248.09,
+          "y": 386.11,
+          "w": 301.59,
+          "h": 39.98
+        }
+      ]
+    },
+    {
+      "name": "105 7. I authorize StevensED LLC to call 911 or",
+      "type": "checkbox",
+      "role": "Parent",
+      "required": false,
+      "areas": [
+        {
+          "page": 4,
+          "x": 63.94,
+          "y": 541.2,
+          "w": 7,
+          "h": 7
+        }
+      ]
+    },
+    {
+      "name": "105 8. I do not authorize StevensED to assist with",
+      "type": "checkbox",
+      "role": "Parent",
+      "required": false,
+      "areas": [
+        {
+          "page": 5,
+          "x": 63.94,
+          "y": 138.81,
+          "w": 7,
+          "h": 7
+        }
+      ]
+    },
+    {
+      "name": "105 8. I authorize the instructor to assist with my",
+      "type": "checkbox",
+      "role": "Parent",
+      "required": false,
+      "areas": [
+        {
+          "page": 5,
+          "x": 63.94,
+          "y": 153.57,
+          "w": 7,
+          "h": 7
+        }
+      ]
+    },
+    {
+      "name": "105 8. I authorize the instructor to assist with my (2)",
+      "type": "checkbox",
+      "role": "Parent",
+      "required": false,
+      "areas": [
+        {
+          "page": 5,
+          "x": 63.94,
+          "y": 181.11,
+          "w": 7,
+          "h": 7
+        }
+      ]
+    },
+    {
+      "name": "105 8. Medication name",
+      "type": "text",
+      "role": "Parent",
+      "required": false,
+      "areas": [
+        {
+          "page": 5,
+          "x": 248.09,
+          "y": 216.19,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "105 8. Dose",
+      "type": "text",
+      "role": "Parent",
+      "required": false,
+      "areas": [
+        {
+          "page": 5,
+          "x": 248.09,
+          "y": 237.91,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "105 8. Signs that mean it should be used",
+      "type": "text",
+      "role": "Parent",
+      "required": false,
+      "areas": [
+        {
+          "page": 5,
+          "x": 248.09,
+          "y": 259.64,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "105 8. Where the medication will be kept during lessons (for example, in the student's bag, or",
+      "type": "text",
+      "role": "Parent",
+      "required": false,
+      "areas": [
+        {
+          "page": 5,
+          "x": 248.09,
+          "y": 281.37,
+          "w": 301.59,
+          "h": 51.23
+        }
+      ]
+    },
+    {
+      "name": "105 Parent — Signature (2)",
+      "type": "signature",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 6,
+          "x": 61.2,
+          "y": 152.13,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    },
+    {
+      "name": "105 Parent — Date (2)",
+      "type": "date",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 6,
+          "x": 372.83,
+          "y": 152.13,
+          "w": 177.96,
+          "h": 22
+        }
+      ],
+      "preferences": {
+        "format": "MM/DD/YYYY"
+      }
+    },
+    {
+      "name": "105 Parent — Printed name (2)",
+      "type": "text",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 6,
+          "x": 61.2,
+          "y": 189.88,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    },
+    {
+      "name": "105 Parent 2 — Signature",
+      "type": "signature",
+      "role": "Parent 2",
+      "required": false,
+      "areas": [
+        {
+          "page": 6,
+          "x": 61.2,
+          "y": 262.73,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    },
+    {
+      "name": "105 Parent 2 — Date",
+      "type": "date",
+      "role": "Parent 2",
+      "required": false,
+      "areas": [
+        {
+          "page": 6,
+          "x": 372.83,
+          "y": 262.73,
+          "w": 177.96,
+          "h": 22
+        }
+      ],
+      "preferences": {
+        "format": "MM/DD/YYYY"
+      }
+    },
+    {
+      "name": "105 Parent 2 — Printed name",
+      "type": "text",
+      "role": "Parent 2",
+      "required": false,
+      "areas": [
+        {
+          "page": 6,
+          "x": 61.2,
+          "y": 300.48,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    },
+    {
+      "name": "106-U13 1. Student legal name",
+      "type": "text",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 7,
+          "x": 248.09,
+          "y": 373.69,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "106-U13 1. Student age",
+      "type": "text",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 7,
+          "x": 248.09,
+          "y": 395.41,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "106-U13 1. Lesson format (online / in-home / studio or other in-person)",
+      "type": "text",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 7,
+          "x": 248.09,
+          "y": 417.14,
+          "w": 301.59,
+          "h": 28.73
+        }
+      ]
+    },
+    {
+      "name": "106-U13 1. Academic year",
+      "type": "text",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 7,
+          "x": 248.09,
+          "y": 447.38,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "106-U13 1. Parent/guardian name(s) (student under 18 only)",
+      "type": "text",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 7,
+          "x": 248.09,
+          "y": 469.1,
+          "w": 301.59,
+          "h": 28.73
+        }
+      ]
+    },
+    {
+      "name": "106-U13 3. 1 — Initials",
+      "type": "initials",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 8,
+          "x": 502.92,
+          "y": 326.04,
+          "w": 46.76,
+          "h": 174.98
+        }
+      ]
+    },
+    {
+      "name": "106-U13 3. 2 — Initials",
+      "type": "initials",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 8,
+          "x": 502.92,
+          "y": 502.52,
+          "w": 46.76,
+          "h": 28.73
+        }
+      ]
+    },
+    {
+      "name": "106-U13 3. 3 — Initials",
+      "type": "initials",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 8,
+          "x": 502.92,
+          "y": 532.76,
+          "w": 46.76,
+          "h": 163.73
+        }
+      ]
+    },
+    {
+      "name": "106-U13 3. 4 — Initials",
+      "type": "initials",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 9,
+          "x": 502.92,
+          "y": 76.64,
+          "w": 46.76,
+          "h": 51.23
+        }
+      ]
+    },
+    {
+      "name": "106-U13 3. 5 — Initials",
+      "type": "initials",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 9,
+          "x": 502.92,
+          "y": 129.38,
+          "w": 46.76,
+          "h": 197.48
+        }
+      ]
+    },
+    {
+      "name": "106-U13 3. 6 — Initials",
+      "type": "initials",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 9,
+          "x": 502.92,
+          "y": 328.36,
+          "w": 46.76,
+          "h": 51.23
+        }
+      ]
+    },
+    {
+      "name": "106-U13 3. 7 — Initials",
+      "type": "initials",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 9,
+          "x": 502.92,
+          "y": 381.09,
+          "w": 46.76,
+          "h": 118.73
+        }
+      ]
+    },
+    {
+      "name": "106-U13 3. 8 — Initials",
+      "type": "initials",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 9,
+          "x": 502.92,
+          "y": 501.33,
+          "w": 46.76,
+          "h": 39.98
+        }
+      ]
+    },
+    {
+      "name": "106-U13 3. 9 — Initials",
+      "type": "initials",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 9,
+          "x": 502.92,
+          "y": 542.81,
+          "w": 46.76,
+          "h": 51.23
+        }
+      ]
+    },
+    {
+      "name": "106-U13 3. 10 — Initials",
+      "type": "initials",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 9,
+          "x": 502.92,
+          "y": 595.55,
+          "w": 46.76,
+          "h": 39.98
+        }
+      ]
+    },
+    {
+      "name": "106-U13 3. 11 — Initials",
+      "type": "initials",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 9,
+          "x": 502.92,
+          "y": 637.03,
+          "w": 46.76,
+          "h": 39.98
+        }
+      ]
+    },
+    {
+      "name": "106-U13 6. I, the parent or guardian, reviewed the key",
+      "type": "checkbox",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 11,
+          "x": 63.94,
+          "y": 150.81,
+          "w": 7,
+          "h": 7
+        }
+      ]
+    },
+    {
+      "name": "106-U13 Parent — Signature",
+      "type": "signature",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 11,
+          "x": 61.2,
+          "y": 195.95,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    },
+    {
+      "name": "106-U13 Parent — Date",
+      "type": "date",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 11,
+          "x": 372.83,
+          "y": 195.95,
+          "w": 177.96,
+          "h": 22
+        }
+      ],
+      "preferences": {
+        "format": "MM/DD/YYYY"
+      }
+    },
+    {
+      "name": "106-U13 Parent — Printed name",
+      "type": "text",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 11,
+          "x": 61.2,
+          "y": 233.7,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    },
+    {
+      "name": "106-U13 Parent 2 — Signature",
+      "type": "signature",
+      "role": "Parent 2",
+      "required": false,
+      "areas": [
+        {
+          "page": 11,
+          "x": 61.2,
+          "y": 306.55,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    },
+    {
+      "name": "106-U13 Parent 2 — Date",
+      "type": "date",
+      "role": "Parent 2",
+      "required": false,
+      "areas": [
+        {
+          "page": 11,
+          "x": 372.83,
+          "y": 306.55,
+          "w": 177.96,
+          "h": 22
+        }
+      ],
+      "preferences": {
+        "format": "MM/DD/YYYY"
+      }
+    },
+    {
+      "name": "106-U13 Parent 2 — Printed name",
+      "type": "text",
+      "role": "Parent 2",
+      "required": false,
+      "areas": [
+        {
+          "page": 11,
+          "x": 61.2,
+          "y": 344.3,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    },
+    {
+      "name": "107-U13 Student name",
+      "type": "text",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 12,
+          "x": 248.09,
+          "y": 335.31,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "107-U13 Student age",
+      "type": "text",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 12,
+          "x": 248.09,
+          "y": 357.04,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "107-U13 Academic year",
+      "type": "text",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 12,
+          "x": 248.09,
+          "y": 378.76,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "107-U13 4. I, the parent or guardian, read this form",
+      "type": "checkbox",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 14,
+          "x": 63.94,
+          "y": 176.36,
+          "w": 7,
+          "h": 7
+        }
+      ]
+    },
+    {
+      "name": "107-U13 Parent — Signature",
+      "type": "signature",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 14,
+          "x": 61.2,
+          "y": 221.5,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    },
+    {
+      "name": "107-U13 Parent — Date",
+      "type": "date",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 14,
+          "x": 372.83,
+          "y": 221.5,
+          "w": 177.96,
+          "h": 22
+        }
+      ],
+      "preferences": {
+        "format": "MM/DD/YYYY"
+      }
+    },
+    {
+      "name": "107-U13 Parent — Printed name",
+      "type": "text",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 14,
+          "x": 61.2,
+          "y": 259.24,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    }
+  ]
+}

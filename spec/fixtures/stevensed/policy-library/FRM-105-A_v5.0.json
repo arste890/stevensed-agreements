@@ -1,0 +1,508 @@
+{
+  "name": "Student Information, Emergency Contact, and Medical Authorization (FRM-105-A, Version 5.0)",
+  "pdf": "forms/pdf/FRM-105-A_v5.0.pdf",
+  "pdfSha256": "7b829f4f6a9443799c1069fadae6d5a2b5fb46903a4c016715d22b7a9771ac28",
+  "fields": [
+    {
+      "name": "1. Legal name",
+      "type": "text",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 1,
+          "x": 248.09,
+          "y": 332.34,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "1. Preferred name (if different)",
+      "type": "text",
+      "role": "Student",
+      "required": false,
+      "areas": [
+        {
+          "page": 1,
+          "x": 248.09,
+          "y": 354.07,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "1. Date of birth",
+      "type": "date",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 1,
+          "x": 248.09,
+          "y": 375.8,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ],
+      "preferences": {
+        "format": "MM/DD/YYYY"
+      }
+    },
+    {
+      "name": "1. School of record, if any (or \"home school\")",
+      "type": "text",
+      "role": "Student",
+      "required": false,
+      "areas": [
+        {
+          "page": 1,
+          "x": 248.09,
+          "y": 397.52,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "1. Lesson location type (online / in-home / studio or other in-person)",
+      "type": "text",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 1,
+          "x": 248.09,
+          "y": 419.25,
+          "w": 301.59,
+          "h": 28.73
+        }
+      ]
+    },
+    {
+      "name": "1. Lesson address for online or in-home lessons (the street address where the student usua",
+      "type": "text",
+      "role": "Student",
+      "required": false,
+      "areas": [
+        {
+          "page": 1,
+          "x": 248.09,
+          "y": 449.48,
+          "w": 301.59,
+          "h": 51.23
+        }
+      ]
+    },
+    {
+      "name": "1. Other regular lesson address, if any (for online or in-home lessons)",
+      "type": "text",
+      "role": "Student",
+      "required": false,
+      "areas": [
+        {
+          "page": 1,
+          "x": 248.09,
+          "y": 502.22,
+          "w": 301.59,
+          "h": 28.73
+        }
+      ]
+    },
+    {
+      "name": "2. Full name — Emergency contact 1",
+      "type": "text",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 2,
+          "x": 212.74,
+          "y": 116.79,
+          "w": 167.71,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "2. Full name — Emergency contact 2",
+      "type": "text",
+      "role": "Student",
+      "required": false,
+      "areas": [
+        {
+          "page": 2,
+          "x": 381.95,
+          "y": 116.79,
+          "w": 167.73,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "2. Relationship to student — Emergency contact 1",
+      "type": "text",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 2,
+          "x": 212.74,
+          "y": 138.52,
+          "w": 167.71,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "2. Relationship to student — Emergency contact 2",
+      "type": "text",
+      "role": "Student",
+      "required": false,
+      "areas": [
+        {
+          "page": 2,
+          "x": 381.95,
+          "y": 138.52,
+          "w": 167.73,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "2. Mobile phone — Emergency contact 1",
+      "type": "text",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 2,
+          "x": 212.74,
+          "y": 160.24,
+          "w": 167.71,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "2. Mobile phone — Emergency contact 2",
+      "type": "text",
+      "role": "Student",
+      "required": false,
+      "areas": [
+        {
+          "page": 2,
+          "x": 381.95,
+          "y": 160.24,
+          "w": 167.73,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "2. Other phone — Emergency contact 1",
+      "type": "text",
+      "role": "Student",
+      "required": false,
+      "areas": [
+        {
+          "page": 2,
+          "x": 212.74,
+          "y": 181.97,
+          "w": 167.71,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "2. Other phone — Emergency contact 2",
+      "type": "text",
+      "role": "Student",
+      "required": false,
+      "areas": [
+        {
+          "page": 2,
+          "x": 381.95,
+          "y": 181.97,
+          "w": 167.73,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "3. Allergies (food, medication, insect, latex, other) and reaction",
+      "type": "text",
+      "role": "Student",
+      "required": false,
+      "areas": [
+        {
+          "page": 2,
+          "x": 248.09,
+          "y": 376.7,
+          "w": 301.59,
+          "h": 28.73
+        }
+      ]
+    },
+    {
+      "name": "3. Medical conditions an instructor should know about (for example, asthma, seizures, diab",
+      "type": "text",
+      "role": "Student",
+      "required": false,
+      "areas": [
+        {
+          "page": 2,
+          "x": 248.09,
+          "y": 406.93,
+          "w": 301.59,
+          "h": 39.98
+        }
+      ]
+    },
+    {
+      "name": "3. What to do if symptoms appear",
+      "type": "text",
+      "role": "Student",
+      "required": false,
+      "areas": [
+        {
+          "page": 2,
+          "x": 248.09,
+          "y": 448.42,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "3. Emergency medication the student carries (see Section 5)",
+      "type": "text",
+      "role": "Student",
+      "required": false,
+      "areas": [
+        {
+          "page": 2,
+          "x": 248.09,
+          "y": 470.14,
+          "w": 301.59,
+          "h": 28.73
+        }
+      ]
+    },
+    {
+      "name": "3. Physician name (optional)",
+      "type": "text",
+      "role": "Student",
+      "required": false,
+      "areas": [
+        {
+          "page": 2,
+          "x": 248.09,
+          "y": 500.38,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "3. Physician phone (optional)",
+      "type": "text",
+      "role": "Student",
+      "required": false,
+      "areas": [
+        {
+          "page": 2,
+          "x": 248.09,
+          "y": 522.11,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "3. Accommodations or learning needs you would like StevensED to know about (optional)",
+      "type": "text",
+      "role": "Student",
+      "required": false,
+      "areas": [
+        {
+          "page": 2,
+          "x": 248.09,
+          "y": 543.83,
+          "w": 301.59,
+          "h": 39.98
+        }
+      ]
+    },
+    {
+      "name": "4. I authorize StevensED LLC to call 911 or",
+      "type": "checkbox",
+      "role": "Student",
+      "required": false,
+      "areas": [
+        {
+          "page": 3,
+          "x": 63.94,
+          "y": 126.04,
+          "w": 7,
+          "h": 7
+        }
+      ]
+    },
+    {
+      "name": "5. I do not authorize StevensED to assist with",
+      "type": "checkbox",
+      "role": "Student",
+      "required": false,
+      "areas": [
+        {
+          "page": 3,
+          "x": 63.94,
+          "y": 286.37,
+          "w": 7,
+          "h": 7
+        }
+      ]
+    },
+    {
+      "name": "5. I authorize the instructor to assist with my",
+      "type": "checkbox",
+      "role": "Student",
+      "required": false,
+      "areas": [
+        {
+          "page": 3,
+          "x": 63.94,
+          "y": 301.14,
+          "w": 7,
+          "h": 7
+        }
+      ]
+    },
+    {
+      "name": "5. I authorize the instructor to assist with my (2)",
+      "type": "checkbox",
+      "role": "Student",
+      "required": false,
+      "areas": [
+        {
+          "page": 3,
+          "x": 63.94,
+          "y": 315.9,
+          "w": 7,
+          "h": 7
+        }
+      ]
+    },
+    {
+      "name": "5. Medication name",
+      "type": "text",
+      "role": "Student",
+      "required": false,
+      "areas": [
+        {
+          "page": 3,
+          "x": 248.09,
+          "y": 350.98,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "5. Dose",
+      "type": "text",
+      "role": "Student",
+      "required": false,
+      "areas": [
+        {
+          "page": 3,
+          "x": 248.09,
+          "y": 372.7,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "5. Signs that mean it should be used",
+      "type": "text",
+      "role": "Student",
+      "required": false,
+      "areas": [
+        {
+          "page": 3,
+          "x": 248.09,
+          "y": 394.43,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "5. Where the medication will be kept during lessons (for example, in the student's bag, or",
+      "type": "text",
+      "role": "Student",
+      "required": false,
+      "areas": [
+        {
+          "page": 3,
+          "x": 248.09,
+          "y": 416.16,
+          "w": 301.59,
+          "h": 51.23
+        }
+      ]
+    },
+    {
+      "name": "Student — Signature",
+      "type": "signature",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 4,
+          "x": 61.2,
+          "y": 152.13,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    },
+    {
+      "name": "Student — Date",
+      "type": "date",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 4,
+          "x": 372.83,
+          "y": 152.13,
+          "w": 177.96,
+          "h": 22
+        }
+      ],
+      "preferences": {
+        "format": "MM/DD/YYYY"
+      }
+    },
+    {
+      "name": "Student — Printed name",
+      "type": "text",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 4,
+          "x": 61.2,
+          "y": 189.88,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    }
+  ]
+}

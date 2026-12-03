@@ -1,0 +1,347 @@
+{
+  "name": "Parental Consent for Online Services (FRM-108, Version 5.0)",
+  "pdf": "forms/pdf/FRM-108_v5.0.pdf",
+  "pdfSha256": "14b5e7f25635563129b870f0d2388b23e450f9cce0fe3d438a99ee3cfdc01022",
+  "fields": [
+    {
+      "name": "1. Student legal name",
+      "type": "text",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 1,
+          "x": 248.09,
+          "y": 290.66,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "1. Student date of birth",
+      "type": "date",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 1,
+          "x": 248.09,
+          "y": 312.39,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ],
+      "preferences": {
+        "format": "MM/DD/YYYY"
+      }
+    },
+    {
+      "name": "1. Parent/guardian full name",
+      "type": "text",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 1,
+          "x": 248.09,
+          "y": 334.11,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "1. Parent/guardian email on file",
+      "type": "text",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 1,
+          "x": 248.09,
+          "y": 355.84,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "1. Parent/guardian phone on file",
+      "type": "text",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 1,
+          "x": 248.09,
+          "y": 377.57,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "9. Your Choice",
+      "type": "radio",
+      "role": "Parent",
+      "required": true,
+      "options": [
+        "I consent",
+        "I do not consent"
+      ],
+      "areas": [
+        {
+          "page": 9,
+          "x": 63.94,
+          "y": 150.81,
+          "w": 7,
+          "h": 7,
+          "option": "I consent"
+        },
+        {
+          "page": 9,
+          "x": 63.94,
+          "y": 178.35,
+          "w": 7,
+          "h": 7,
+          "option": "I do not consent"
+        }
+      ]
+    },
+    {
+      "name": "9. Recording of online lessons (optional)",
+      "type": "radio",
+      "role": "Parent",
+      "required": true,
+      "options": [
+        "I also consent",
+        "I do not consent"
+      ],
+      "areas": [
+        {
+          "page": 9,
+          "x": 63.94,
+          "y": 240.94,
+          "w": 7,
+          "h": 7,
+          "option": "I also consent"
+        },
+        {
+          "page": 9,
+          "x": 63.94,
+          "y": 268.48,
+          "w": 7,
+          "h": 7,
+          "option": "I do not consent"
+        }
+      ]
+    },
+    {
+      "name": "9. Copies of SIS email to my child (optional)",
+      "type": "radio",
+      "role": "Parent",
+      "required": false,
+      "options": [
+        "Yes",
+        "No"
+      ],
+      "areas": [
+        {
+          "page": 9,
+          "x": 63.94,
+          "y": 331.07,
+          "w": 7,
+          "h": 7,
+          "option": "Yes"
+        },
+        {
+          "page": 9,
+          "x": 63.94,
+          "y": 345.83,
+          "w": 7,
+          "h": 7,
+          "option": "No"
+        }
+      ]
+    },
+    {
+      "name": "Parent — Signature",
+      "type": "signature",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 9,
+          "x": 61.2,
+          "y": 437.05,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    },
+    {
+      "name": "Parent — Date",
+      "type": "date",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 9,
+          "x": 372.83,
+          "y": 437.05,
+          "w": 177.96,
+          "h": 22
+        }
+      ],
+      "preferences": {
+        "format": "MM/DD/YYYY"
+      }
+    },
+    {
+      "name": "Parent — Printed name",
+      "type": "text",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 9,
+          "x": 61.2,
+          "y": 474.8,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    },
+    {
+      "name": "11. Parent consent verified by StevensED staff on (date)",
+      "type": "date",
+      "role": "StevensED",
+      "required": true,
+      "areas": [
+        {
+          "page": 10,
+          "x": 248.09,
+          "y": 142.34,
+          "w": 301.59,
+          "h": 28.73
+        }
+      ],
+      "preferences": {
+        "format": "MM/DD/YYYY"
+      }
+    },
+    {
+      "name": "11. StevensED staff member",
+      "type": "text",
+      "role": "StevensED",
+      "required": true,
+      "areas": [
+        {
+          "page": 10,
+          "x": 248.09,
+          "y": 172.57,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "11. Form version",
+      "type": "text",
+      "role": "StevensED",
+      "required": true,
+      "areas": [
+        {
+          "page": 10,
+          "x": 248.09,
+          "y": 194.3,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "11. If identity check or government ID check: ID information and images deleted from Steve",
+      "type": "date",
+      "role": "StevensED",
+      "required": false,
+      "areas": [
+        {
+          "page": 10,
+          "x": 248.09,
+          "y": 216.02,
+          "w": 301.59,
+          "h": 51.23
+        }
+      ],
+      "preferences": {
+        "format": "MM/DD/YYYY"
+      }
+    },
+    {
+      "name": "11. StevensED use only",
+      "type": "radio",
+      "role": "StevensED",
+      "required": true,
+      "options": [
+        "Identity check",
+        "Payment",
+        "Video call",
+        "In person",
+        "Signed form returned",
+        "Government ID check"
+      ],
+      "areas": [
+        {
+          "page": 10,
+          "x": 63.94,
+          "y": 297.39,
+          "w": 7,
+          "h": 7,
+          "option": "Identity check"
+        },
+        {
+          "page": 10,
+          "x": 63.94,
+          "y": 324.93,
+          "w": 7,
+          "h": 7,
+          "option": "Payment"
+        },
+        {
+          "page": 10,
+          "x": 63.94,
+          "y": 339.69,
+          "w": 7,
+          "h": 7,
+          "option": "Video call"
+        },
+        {
+          "page": 10,
+          "x": 63.94,
+          "y": 354.46,
+          "w": 7,
+          "h": 7,
+          "option": "In person"
+        },
+        {
+          "page": 10,
+          "x": 63.94,
+          "y": 369.22,
+          "w": 7,
+          "h": 7,
+          "option": "Signed form returned"
+        },
+        {
+          "page": 10,
+          "x": 63.94,
+          "y": 383.99,
+          "w": 7,
+          "h": 7,
+          "option": "Government ID check"
+        }
+      ]
+    }
+  ]
+}
