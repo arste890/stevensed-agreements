@@ -7,7 +7,7 @@
             else 'pending'
             end %>
 <% timezone = submission.account.timezone %>
-<% document_id = Digest::MD5.hexdigest(submission.slug).upcase %>
+<% document_id = Stevensed::Records.document_id(submission) %>
 <section class="se-record" aria-label="<%= t('stevensed.record_panel.label') %>">
   <div class="se-record__head">
     <span class="se-status se-status--<%= status %>"><span class="se-status__dot" aria-hidden="true"></span><%= t("stevensed.record_panel.status.#{status}") %></span>
