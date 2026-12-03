@@ -38,6 +38,8 @@ class SubmitFormDeclineController < ApplicationController
 
     Stevensed::IdentityEvents.enqueue_declined(@submitter) # StevensED: event for auth.stevensed.org
 
+    Stevensed::SisEvents.enqueue_declined(@submitter) # StevensED: event for the SIS
+
     redirect_to submit_form_path(@submitter.slug)
   end
 

@@ -24,6 +24,7 @@ Rails.application.routes.draw do
   post '/stevensed/sis/submitters/:id/embed', to: 'stevensed_sis#embed'
   post '/stevensed/sis/submitters/:id/email', to: 'stevensed_sis#email'
   post '/stevensed/sis/submissions/:id/void', to: 'stevensed_sis#void'
+  get '/stevensed/sis/events', to: 'stevensed_sis#events'
 
   get 'up' => 'rails/health#show'
   get 'manifest.json' => 'pwa#manifest', format: false, defaults: { format: :json }

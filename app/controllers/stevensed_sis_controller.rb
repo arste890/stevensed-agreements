@@ -8,6 +8,7 @@
 #   POST /stevensed/sis/submitters/:id/embed     { embed_url, expires_at } for one family signer
 #   POST /stevensed/sis/submitters/:id/email     sends the normal invitation; { submitter_id, sent_at }
 #   POST /stevensed/sis/submissions/:id/void     { reason }: archives the submission; { submission_id, archived_at }
+#   GET  /stevensed/sis/events?since=&limit=     stored events after `since`, oldest first (the SIS's reconcile)
 #
 # Only submitters and submissions created through POST /stevensed/sis/requests can be reached. Errors are
 # { "error": "<code>", "message": "..." }: 401 stale_timestamp or bad_signature, 503 not_configured when
@@ -15,6 +16,7 @@
 # 422 with the codes of Stevensed::SisRequests, 404 not_found, and 422 not_signable.
 class StevensedSisController < ActionController::API
   EMBED_LIFETIME = 5.minutes
+  EVENTS_LIMIT = 100
   VOID_REASON_LIMIT = 500
 
   before_action :verify_signature
@@ -80,9 +82,33 @@ class StevensedSisController < ActionController::API
                                                       'user_name' => 'the SIS' })
 
       WebhookUrls.enqueue_events(submission, 'submission.archived')
+
+      Stevensed::SisEvents.enqueue_archived(submission, by: 'sis', reason:)
     end
 
     render json: { submission_id: submission.id, archived_at: submission.archived_at.utc.iso8601 }
+  end
+
+  # Events created after `since` (Unix seconds), oldest first. A page never ends partway through a second: when the
+  # limit falls inside one, the rest of that second's events come too, so next_since (the last event's second) never
+  # skips or repeats an event.
+  def events
+    since = params[:since].to_s.match?(/\A\d{1,12}\z/) ? params[:since].to_i : 0
+    limit = params[:limit].present? ? params[:limit].to_i.clamp(1, EVENTS_LIMIT) : EVENTS_LIMIT
+    scope = StevensedSisEvent.where(created_at: Time.zone.at(since + 1)..).order(:created_at, :id)
+
+    page = scope.limit(limit).to_a
+
+    if page.size == limit
+      last_second = page.last.created_at.to_i
+      page += scope.where(created_at: page.last.created_at...Time.zone.at(last_second + 1))
+                   .where.not(id: page.map(&:id)).to_a
+    end
+
+    next_since = page.last&.created_at&.to_i || since
+
+    render json: { events: page.map(&:payload), more: scope.exists?(['created_at >= ?', Time.zone.at(next_since + 1)]),
+                   next_since: }
   end
 
   private
