@@ -87,11 +87,11 @@ module Stevensed
 
     # -- Age check -----------------------------------------------------------------------------------------------
 
-    def age_in_years(dob, today: Time.current.in_time_zone(PolicySync::TIME_ZONE).to_date)
+    def age_in_years(dob, today: Stevensed.today)
       today.year - dob.year - (today < dob.next_year(today.year - dob.year) ? 1 : 0)
     end
 
-    def age_band(dob, today: Time.current.in_time_zone(PolicySync::TIME_ZONE).to_date)
+    def age_band(dob, today: Stevensed.today)
       age = age_in_years(dob, today:)
 
       if age < 13 then 'under_13'
@@ -121,7 +121,7 @@ module Stevensed
 
     # Keeps the age band (not the date) and fills the signer's own date-of-birth and student age fields, if the
     # document has them. The age is the student's age in years on the day it is entered.
-    def store_age!(submitter, dob, band, today: Time.current.in_time_zone(PolicySync::TIME_ZONE).to_date)
+    def store_age!(submitter, dob, band, today: Stevensed.today)
       fields = fields_for(submitter.submission).select { |f| f['submitter_uuid'] == submitter.uuid }
       dob_field = fields.find do |f|
         f['type'] == 'date' && f['name'].to_s.match?(DOB_FIELD) &&
@@ -212,7 +212,7 @@ module Stevensed
                                     signed_at: submitter.completed_at)
     end
 
-    def current_template(account, kind, today: Time.current.in_time_zone(PolicySync::TIME_ZONE).to_date)
+    def current_template(account, kind, today: Stevensed.today)
       key = CONSENT_FORMS.fetch(kind)
 
       candidates = Template.where(account:, archived_at: nil).where('external_id LIKE ?', "#{key}\\_v%").to_a
