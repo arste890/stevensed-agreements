@@ -131,6 +131,7 @@ module Stevensed
 
         I18n.t('submission_event_names.stevensed_unsigned_copy_downloaded_html',
                submitter_name:, files: files.join('; '))
+      when 'stevensed_countersigned_automatically' then SisCountersign.event_text(data, submitter_name)
       when 'stevensed_signed_as_official'
         I18n.t('submission_event_names.stevensed_signed_as_official_html',
                name: ERB::Util.html_escape(data['official_name'].presence || submitter_name),
