@@ -140,12 +140,28 @@ module Stevensed
 
       contained = envelope_forms(submission)
 
-      return [CONSENT_FORM, value_for(submission, FRM108_FIELDS[:form_version]).to_s.strip.presence] if
-        contained.include?(CONSENT_FORM)
+      if contained.include?(CONSENT_FORM)
+        return [CONSENT_FORM, frm108_template_version(submission) ||
+                              value_for(submission, FRM108_FIELDS[:form_version]).to_s.strip.presence]
+      end
 
       base = ENVELOPE_BIRTH_FORMS.find { |f| contained.include?(f) }
 
       [audience_key(base, submission), nil] if base
+    end
+
+    # The FRM-108 version of the template that was signed: from a form's external ID ("FRM-108_v5.0"), or for a
+    # packet from the forms PolicySync recorded in its preferences. Nil for a packet synced before those were recorded
+    # and not yet described by a later sync. Section 11's "Form version" is typed by staff, so identity takes this
+    # one when it is known (integration map F2: a 4.10 packet with "5.0" typed must not count as 5.0).
+    def frm108_template_version(submission)
+      key, version = Records.form_key_and_version(submission)
+
+      return version.to_s if form_base(key) == CONSENT_FORM && version
+      return unless packet?(submission)
+
+      forms = submission.template.preferences.to_h.dig(PolicySync::PREFERENCE_KEY, 'forms').to_h
+      forms.find { |variant, _| form_base(variant) == CONSENT_FORM }&.last.presence
     end
 
     # Policy Library packets: "<family>@<digest>" since the sync of November 26, 2026, and the earlier uploads
@@ -324,6 +340,7 @@ module Stevensed
         'verified_on' => date_only(v[:verified_on]),
         'staff' => v[:staff].to_s.squish.presence,
         'form_version' => v[:form_version].to_s.strip.presence,
+        'template_version' => frm108_template_version(submission),
         'method_label' => method_label.presence,
         'method' => METHODS[method_label.downcase]
       }

@@ -23,7 +23,7 @@ module Stevensed
     AUDIENCE_LABELS = { 'minor' => 'Minor Student', 'adult' => 'Adult Student', 'child' => 'Student Under 13' }.freeze
 
     Item = Struct.new(:external_id, :key, :version, :effective, :name, :folder, :pdf_path, :pdf_sha256,
-                      :fields, :roles, keyword_init: true)
+                      :fields, :roles, :forms, keyword_init: true)
 
     module_function
 
@@ -38,14 +38,18 @@ module Stevensed
       to_create = wanted.reject { |item| by_external_id[item.external_id] }
       to_archive = managed(existing).reject { |t| t.archived_at? || wanted.any? { |i| i.external_id == t.external_id } }
 
+      to_describe = undescribed_packets(wanted, by_external_id)
+
       if apply
         author = account.users.where(role: User::ADMIN_ROLE).order(:id).first
         to_create.each { |item| create_template(account, author, item, http) }
         to_archive.each { |template| template.update!(archived_at: Time.current) }
+        to_describe.each { |template, item| describe_forms(template, item) }
       end
 
       { kept: wanted.size - to_create.size, created: to_create.map(&:external_id),
-        archived: to_archive.map { |t| [t.id, t.external_id, t.name] } }
+        archived: to_archive.map { |t| [t.id, t.external_id, t.name] },
+        described: to_describe.map { |template, _| template.external_id } }
     end
 
     def fetch(path)
@@ -99,9 +103,35 @@ module Stevensed
 
           Item.new(external_id: "#{family}@#{digest[0, 12]}", key: family, version: digest[0, 12], effective:,
                    name: dated(env.fetch('title'), effective, today), folder: 'StevensED Enrollment',
-                   pdf_path: env.fetch('file'), pdf_sha256: digest, fields: map.fetch('fields'), roles: env['roles'])
+                   pdf_path: env.fetch('file'), pdf_sha256: digest, fields: map.fetch('fields'), roles: env['roles'],
+                   forms: packet_forms(env))
         end
       end
+    end
+
+    # The forms a packet holds and their versions, as Policy Library lists them ({ "FRM-108" => "5.0", ... }). Kept in
+    # the template's preferences so the identity events can name the FRM-108 version actually signed.
+    def packet_forms(env)
+      env['forms'].to_a.filter_map { |f| [f['variantId'], f['version'].to_s] if f['variantId'] && f['version'] }.to_h
+    end
+
+    # Packet templates created before their forms were recorded, whose PDF is the one Policy Library lists. Only the
+    # sync preferences gain a "forms" entry; the template's document and fields are not touched.
+    def undescribed_packets(wanted, by_external_id)
+      wanted.filter_map do |item|
+        template = by_external_id[item.external_id]
+        prefs = template&.preferences.to_h[PREFERENCE_KEY].to_h
+
+        next unless template && item.forms.present? && prefs['forms'].blank? && prefs['sha256'] == item.pdf_sha256
+
+        [template, item]
+      end
+    end
+
+    def describe_forms(template, item)
+      prefs = template.preferences.to_h
+
+      template.update!(preferences: prefs.merge(PREFERENCE_KEY => prefs[PREFERENCE_KEY].merge('forms' => item.forms)))
     end
 
     def form_name(form, number, effective, today)
@@ -143,7 +173,8 @@ module Stevensed
                                     preferences: { PREFERENCE_KEY => { 'key' => item.key, 'version' => item.version,
                                                                        'effective' => item.effective.iso8601,
                                                                        'pdf' => item.pdf_path,
-                                                                       'sha256' => item.pdf_sha256 } })
+                                                                       'sha256' => item.pdf_sha256,
+                                                                       'forms' => item.forms.presence }.compact })
 
         documents, = Templates::CreateAttachments.call(template, { files: [uploaded_file(pdf, item.pdf_path)] })
         document = documents.first

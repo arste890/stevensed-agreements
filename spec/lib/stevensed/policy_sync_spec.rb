@@ -103,4 +103,52 @@ describe Stevensed::PolicySync do
 
     expect { described_class.call(apply: true, today:, http:) }.to raise_error(/SHA-256/)
   end
+
+  describe 'packets' do
+    let(:sha) { Digest::SHA256.hexdigest(pdf) }
+    let(:envelopes) do
+      { 'First-Time-Enrollment-Under-13-M' => {
+        'title' => 'First-Time Enrollment, Student Under 13', 'onDate' => '2026-11-05',
+        'file' => 'forms/docuseal/envelopes/packet.pdf', 'sha256' => sha,
+        'forms' => [{ 'variantId' => 'FRM-103-M', 'version' => '7.0' },
+                    { 'variantId' => 'FRM-108', 'version' => '4.10' }]
+      } }
+    end
+
+    before do
+      responses[described_class::ENVELOPES_PATH] = envelopes.to_json
+      responses['forms/docuseal/envelopes/packet.pdf'] = pdf
+      responses['forms/docuseal/envelopes/packet.json'] = field_map.to_json
+    end
+
+    def sync_prefs
+      Template.find_by!(external_id: "First-Time-Enrollment-Under-13-M@#{sha[0, 12]}")
+              .preferences[described_class::PREFERENCE_KEY]
+    end
+
+    it 'records the forms a new packet holds, with their versions' do
+      described_class.call(apply: true, today:, http:)
+
+      expect(sync_prefs['forms']).to eq('FRM-103-M' => '7.0', 'FRM-108' => '4.10')
+    end
+
+    it 'describes a packet synced before its forms were recorded, leaving its document and fields alone' do
+      described_class.call(apply: true, today:, http:)
+      template = Template.find_by!(external_id: "First-Time-Enrollment-Under-13-M@#{sha[0, 12]}")
+      prefs = template.preferences.to_h
+      template.update!(preferences: prefs.merge(described_class::PREFERENCE_KEY =>
+                                                  prefs[described_class::PREFERENCE_KEY].except('forms')))
+      fields = template.reload.fields
+
+      expect(described_class.call(apply: false, today:, http:)[:described]).to eq([template.external_id])
+      expect(template.reload.preferences[described_class::PREFERENCE_KEY]).not_to have_key('forms')
+
+      plan = described_class.call(apply: true, today:, http:)
+
+      expect(plan[:created]).to be_empty
+      expect(sync_prefs['forms']).to include('FRM-108' => '4.10')
+      expect(template.reload.fields).to eq(fields)
+      expect(described_class.call(apply: true, today:, http:)[:described]).to be_empty
+    end
+  end
 end
