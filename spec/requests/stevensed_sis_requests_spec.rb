@@ -188,6 +188,25 @@ describe 'StevensED SIS request endpoints' do
       expect(SendSubmitterInvitationEmailJob.jobs.pluck('args').flatten.pluck('submitter_id')).to eq([payer.id])
     end
 
+    it 'shows the StevensED Section 1 terms, read-only, to the Payer who signs first' do
+      template = frm201
+      post_signed('/stevensed/sis/requests', example_body('request-term.json'))
+
+      submission = Submission.find(response.parsed_body['forms'].first['submission_id'])
+      payer = submission.submitters.min_by(&:id)
+      term_field = submission.template_fields.find { |f| f['name'] == '1. Academic term' }
+
+      expect(term_field['readonly']).to be(true)
+      expect(submission.template_fields.find { |f| f['name'] == 'StevensED — Printed name' }['readonly']).to be_nil
+      expect(template.reload.fields.find { |f| f['name'] == '1. Academic term' }['readonly']).to be_nil
+
+      get "/s/#{payer.slug}"
+
+      expect(response).to have_http_status(:ok)
+      # Drawn on the page as a value of another signer's field, not as an input of the Payer's own.
+      expect(response.body).to match(%r{<field-value[^>]*>(?:(?!</field-value>).)*>Spring 2027<}m)
+    end
+
     it 'returns the first answer for a repeat, and refuses the same request_id with a different body' do
       post_signed('/stevensed/sis/requests', example_body)
       first = response.parsed_body

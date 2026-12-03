@@ -354,8 +354,13 @@ module Stevensed
 
       return family unless staff
 
+      # Section 1 of FRM-201 and FRM-202 (term, course, lesson, withdrawal date, tuition, payment schedule) is the
+      # StevensED role's, and the Payer agrees to it. The values are stored on the StevensED submitter now, so the
+      # signing page draws them for every earlier signer (it merges all submitters' values), and they are read-only
+      # in this submission, so nobody can change the terms after the family has signed.
       family + [{ uuid: staff['uuid'], role: staff['name'], email: official_email(user), name: STAFF_NAME,
-                  metadata: metadata(body, nil), values: plan.stevensed_values.presence }.compact]
+                  metadata: metadata(body, nil), values: plan.stevensed_values.presence,
+                  readonly_fields: plan.stevensed_values.keys.presence }.compact]
     end
 
     def metadata(body, person_id)
