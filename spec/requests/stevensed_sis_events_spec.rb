@@ -1,0 +1,154 @@
+# frozen_string_literal: true
+
+describe 'StevensED SIS events' do
+  let(:account) { create(:account) }
+  let(:staff) { create(:user, account:, role: User::ADMIN_ROLE, email: 'registrar@example.org') }
+  let(:secret) { 'test-sis-secret' }
+  let(:frm105) do
+    stevensed_form_template(account:, author: staff, external_id: 'FRM-105-M_v5.0', roles: %w[Parent],
+                            fields: [['Parent', 'text', '1. Legal name'], ['Parent', 'radio', '3. Court orders']])
+  end
+
+  around do |example|
+    with_env(Stevensed::Sis::SECRET_ENV => secret,
+             Stevensed::SisEvents::URL_ENV => 'https://sis.test/events',
+             Stevensed::SisEvents::SECRET_ENV => 'test-events-secret') { example.run }
+  end
+
+  before do
+    create(:encrypted_config, key: EncryptedConfig::ESIGN_CERTS_KEY,
+                              value: GenerateCertificate.call.transform_values(&:to_pem))
+  end
+
+  def get_signed(path, key: secret)
+    get path, headers: sis_signed_headers('GET', path, key:)
+  end
+
+  def event_at(id, at)
+    StevensedSisEvent.create!(id:, event_type: 'submission.expired', payload: { 'id' => id }, created_at: at)
+  end
+
+  describe 'GET /stevensed/sis/events' do
+    it 'accepts the contract vector exactly as signed' do
+      v = sis_vector('events GET with query')
+
+      travel_to(Time.zone.at(v['timestamp'].to_i)) do
+        with_env(Stevensed::Sis::SECRET_ENV => v['secret']) do
+          get v['path'], headers: { 'X-StevensED-Timestamp' => v['timestamp'], 'X-StevensED-Signature' => v['header'] }
+        end
+      end
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body).to eq('events' => [], 'more' => false, 'next_since' => 1_847_300_000)
+    end
+
+    it 'refuses an unsigned or stale request' do
+      get '/stevensed/sis/events?since=0'
+      expect(response).to have_http_status(:unauthorized)
+
+      get '/stevensed/sis/events?since=0',
+          headers: sis_signed_headers('GET', '/stevensed/sis/events?since=0', key: secret, at: 10.minutes.ago)
+      expect(response.parsed_body['error']).to eq('stale_timestamp')
+    end
+
+    it 'pages oldest first, after since, without splitting a second' do
+      base = Time.zone.at(1_800_000_000)
+      event_at('agr_1_expired', base)
+      event_at('agr_2_expired', base + 10.1)
+      event_at('agr_3_expired', base + 10.2)
+      event_at('agr_4_expired', base + 10.3)
+      event_at('agr_5_expired', base + 20)
+
+      get_signed("/stevensed/sis/events?since=#{base.to_i}&limit=2")
+      first = response.parsed_body
+
+      expect(first['events'].pluck('id')).to eq(%w[agr_2_expired agr_3_expired agr_4_expired])
+      expect(first).to include('more' => true, 'next_since' => base.to_i + 10)
+
+      get_signed("/stevensed/sis/events?since=#{first['next_since']}&limit=2")
+      expect(response.parsed_body).to eq('events' => [{ 'id' => 'agr_5_expired' }], 'more' => false,
+                                         'next_since' => base.to_i + 20)
+
+      get_signed("/stevensed/sis/events?since=#{base.to_i + 20}")
+      expect(response.parsed_body).to eq('events' => [], 'more' => false, 'next_since' => base.to_i + 20)
+    end
+
+    it 'serves every event, with no cap, across pages of 100' do
+      base = Time.zone.at(1_800_000_000)
+      250.times { |i| event_at("agr_#{i}_expired", base + i + 1) }
+
+      since = base.to_i
+      ids = []
+
+      loop do
+        get_signed("/stevensed/sis/events?since=#{since}&limit=100")
+        ids += response.parsed_body['events'].pluck('id')
+        since = response.parsed_body['next_since']
+        break unless response.parsed_body['more']
+      end
+
+      expect(ids.size).to eq(250)
+      expect(ids.uniq.size).to eq(250)
+    end
+  end
+
+  describe 'hooks' do
+    let(:submission) { sis_submissions(sis_request(form_key: 'FRM-105-M', version: '5.0')).first }
+
+    before { frm105 }
+
+    it 'records submitter.completed and submission.completed when the last signer completes' do
+      parent = submission.submitters.first
+      parent.update!(completed_at: Time.current,
+                     values: { field_uuid(frm105, '3. Court orders') => 'There is no court order that limits either' })
+      submission.update!(completed_at: parent.completed_at)
+
+      # The documents and the audit trail are not what this checks.
+      allow(Submissions::EnsureResultGenerated).to receive(:call)
+      allow(Submissions::EnsureCombinedGenerated).to receive(:call)
+      allow(Submissions::EnsureAuditGenerated).to receive(:call)
+
+      ProcessSubmitterCompletionJob.new.perform('submitter_id' => parent.id, 'is_last' => true)
+
+      events = StevensedSisEvent.order(:created_at).to_a
+      expect(events.map(&:id)).to eq(["agr_#{submission.id}_submitter_#{parent.id}_completed",
+                                      "agr_#{submission.id}_completed"])
+      expect(events.last.payload['items']).to eq('court_order' => 'none')
+      expect(StevensedSisEventJob.jobs.size).to eq(2)
+    end
+
+    it 'records submitter.declined with the role and reason' do
+      parent = submission.submitters.first
+
+      post submit_form_decline_index_path(parent.slug), params: { reason: 'Not now.' }
+
+      event = StevensedSisEvent.find("agr_#{submission.id}_declined_#{parent.id}")
+      expect(event.payload['declined']).to eq('role' => 'Parent', 'reason' => 'Not now.')
+    end
+
+    it 'records submission.archived by staff and by the SIS void' do
+      sign_in(staff)
+      delete submission_path(submission), params: { archive_reason: 'duplicate', archive_note: 'Sent twice' }
+
+      event = StevensedSisEvent.find("agr_#{submission.id}_archived")
+      expect(event.payload['archived']['by']).to eq('staff')
+      expect(event.payload['submission']['archived_at']).to be_present
+
+      other = sis_submissions(sis_request(form_key: 'FRM-105-M', version: '5.0')).first
+      body = { reason: 'Replaced by a new request.' }.to_json
+      path = "/stevensed/sis/submissions/#{other.id}/void"
+      post path, params: body, headers: sis_signed_headers('POST', path, body, key: secret)
+
+      expect(StevensedSisEvent.find("agr_#{other.id}_archived").payload['archived'])
+        .to eq('by' => 'sis', 'reason' => 'Replaced by a new request.')
+    end
+
+    it 'records submission.expired' do
+      submission.update!(expire_at: 1.minute.ago)
+
+      ProcessSubmissionExpiredJob.new.perform('submission_id' => submission.id)
+
+      expect(StevensedSisEvent.find("agr_#{submission.id}_expired").event_type).to eq('submission.expired')
+    end
+  end
+end

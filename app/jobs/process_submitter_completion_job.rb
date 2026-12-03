@@ -29,6 +29,8 @@ class ProcessSubmitterCompletionJob
 
     Submissions::EnsureResultGenerated.call(submitter)
 
+    Stevensed::SisEvents.enqueue_submitter_completed(submitter) # StevensED: event for the SIS
+
     if is_last
       # StevensED: the combined PDF is one of the download choices (Stevensed::Downloads); build it now.
       if Stevensed::Downloads.pregenerate_combined?(submission.reload)
@@ -40,6 +42,8 @@ class ProcessSubmitterCompletionJob
       Stevensed::Records.supersede_earlier!(submission.reload) # StevensED: same signer, newer version of the form
 
       Stevensed::IdentityEvents.enqueue_completed(submission) # StevensED: event for auth.stevensed.org
+
+      Stevensed::SisEvents.enqueue_submission_completed(submission) # StevensED: event for the SIS
 
       enqueue_completed_emails(submitter)
     end
