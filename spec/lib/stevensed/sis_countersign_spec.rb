@@ -28,10 +28,10 @@ describe Stevensed::SisCountersign do
     template
   end
 
-  def sis_submission(form_key, version, role: 'Parent', stevensed_values: nil, age: 14)
+  def sis_submission(form_key, version, role: 'Parent', stevensed_values: nil, age: 14, delivery: 'embed')
     body = { 'request_id' => "sisreq_#{SecureRandom.alphanumeric(16)}",
              'student' => { 'sis_id' => 'S0001001', 'name' => 'Test Student', 'age' => age },
-             'household_id' => 'H000123', 'step' => 'enrollment', 'delivery' => 'embed',
+             'household_id' => 'H000123', 'step' => 'enrollment', 'delivery' => delivery,
              'forms' => [{ 'form_key' => form_key, 'version' => version,
                            'signers' => [{ 'role' => role, 'person_id' => 'P0002002', 'name' => 'Test Parent',
                                            'email' => 'parent@example.org' }],
@@ -64,7 +64,8 @@ describe Stevensed::SisCountersign do
 
   it 'completes the StevensED slot after the last family signer, through the API completion path' do
     template = form('FRM-103-M_v8.0', 'Parent', ['1. Student legal name'])
-    submission = sis_submission('FRM-103-M', '8.0')
+    submission = sis_submission('FRM-103-M', '8.0', delivery: 'email')
+    expect(office(submission).preferences['send_email']).to be(true)
 
     travel_to(Time.zone.parse('2026-12-04T05:30:00Z')) { family_signs!(submission) }
 
@@ -124,6 +125,22 @@ describe Stevensed::SisCountersign do
     family_signs!(given)
     expect(office(given).completed_at).to be_present
     expect(value(given, '1. Course')).to eq('Piano')
+  end
+
+  it 'keeps the FRM-202 Section 1 values, a date included, when it countersigns' do
+    form('FRM-202-M_v7.0', 'Payer 1', ['3. Payer name'],
+         [['StevensED', 'text', '1. Academic Term'], ['StevensED', 'date', '1. Term invoice date']])
+    submission = sis_submission('FRM-202-M', '7.0', role: 'Payer 1',
+                                                    stevensed_values: { '1. Academic Term' => 'Spring 2027',
+                                                                        '1. Term invoice date' => '2027-01-04' })
+
+    expect(value(submission, '1. Term invoice date')).to eq('2027-01-04')
+
+    family_signs!(submission)
+
+    expect(office(submission).completed_at).to be_present
+    expect(value(submission, '1. Term invoice date')).to eq('2027-01-04')
+    expect(value(submission, '1. Academic Term')).to eq('Spring 2027')
   end
 
   it 'never countersigns FRM-108 or a form outside the list, or a submission the SIS did not create' do

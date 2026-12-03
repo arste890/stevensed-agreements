@@ -79,6 +79,8 @@ module Stevensed
     # Two family signers can finish at once: the row lock lets one of them countersign, and the other then finds
     # the slot completed. The completion job is queued after the commit.
     def call_locked(submission)
+      return unless due?(submission)
+
       office = submission.transaction do
         submission.lock!
         call(submission)
