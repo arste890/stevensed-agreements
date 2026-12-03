@@ -1,0 +1,1858 @@
+{
+  "name": "First-Time Enrollment (Adult Student)",
+  "pdf": "First-Time-Enrollment-A_93ae1073.pdf",
+  "pdfSha256": "a0b178fa862ec89a019261120075be624b8b0299e8aa1a919f7926cfaee8baa6",
+  "fields": [
+    {
+      "name": "102 9. I confirm I can open and save this",
+      "type": "checkbox",
+      "role": "Student",
+      "required": false,
+      "areas": [
+        {
+          "page": 2,
+          "x": 63.94,
+          "y": 570.16,
+          "w": 7,
+          "h": 7
+        }
+      ]
+    },
+    {
+      "name": "102 10. Full legal name",
+      "type": "text",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 3,
+          "x": 248.09,
+          "y": 98.52,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "102 10. Email address for records and notices",
+      "type": "text",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 3,
+          "x": 248.09,
+          "y": 120.25,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "102 10. Mobile phone",
+      "type": "text",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 3,
+          "x": 248.09,
+          "y": 141.97,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "102 10. Mailing address (for paper copies, if ever requested)",
+      "type": "text",
+      "role": "Student",
+      "required": false,
+      "areas": [
+        {
+          "page": 3,
+          "x": 248.09,
+          "y": 163.7,
+          "w": 301.59,
+          "h": 28.73
+        }
+      ]
+    },
+    {
+      "name": "102 10. Relationship (adult student or payer)",
+      "type": "text",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 3,
+          "x": 248.09,
+          "y": 193.93,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "102 10. Student name(s) this consent covers",
+      "type": "text",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 3,
+          "x": 248.09,
+          "y": 215.66,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "102 Student — Signature",
+      "type": "signature",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 3,
+          "x": 61.2,
+          "y": 318.2,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    },
+    {
+      "name": "102 Student — Date",
+      "type": "date",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 3,
+          "x": 372.83,
+          "y": 318.2,
+          "w": 177.96,
+          "h": 22
+        }
+      ],
+      "preferences": {
+        "format": "MM/DD/YYYY"
+      }
+    },
+    {
+      "name": "102 Student — Printed name",
+      "type": "text",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 3,
+          "x": 61.2,
+          "y": 355.95,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    },
+    {
+      "name": "103 1. Student legal name",
+      "type": "text",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 4,
+          "x": 248.09,
+          "y": 364.46,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "103 1. Student date of birth",
+      "type": "date",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 4,
+          "x": 248.09,
+          "y": 386.19,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ],
+      "preferences": {
+        "format": "MM/DD/YYYY"
+      }
+    },
+    {
+      "name": "103 1. Student mailing address",
+      "type": "text",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 4,
+          "x": 248.09,
+          "y": 407.92,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "103 1. Student email",
+      "type": "text",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 4,
+          "x": 248.09,
+          "y": 429.64,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "103 1. Student phone",
+      "type": "text",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 4,
+          "x": 248.09,
+          "y": 451.37,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "103 Student — Signature",
+      "type": "signature",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 8,
+          "x": 61.2,
+          "y": 239.67,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    },
+    {
+      "name": "103 Student — Date",
+      "type": "date",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 8,
+          "x": 372.83,
+          "y": 239.67,
+          "w": 177.96,
+          "h": 22
+        }
+      ],
+      "preferences": {
+        "format": "MM/DD/YYYY"
+      }
+    },
+    {
+      "name": "103 Student — Printed name",
+      "type": "text",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 8,
+          "x": 61.2,
+          "y": 277.42,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    },
+    {
+      "name": "103 StevensED — Signature",
+      "type": "signature",
+      "role": "StevensED",
+      "required": true,
+      "areas": [
+        {
+          "page": 8,
+          "x": 61.2,
+          "y": 336.93,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    },
+    {
+      "name": "103 StevensED — Date",
+      "type": "date",
+      "role": "StevensED",
+      "required": true,
+      "areas": [
+        {
+          "page": 8,
+          "x": 372.83,
+          "y": 336.93,
+          "w": 177.96,
+          "h": 22
+        }
+      ],
+      "preferences": {
+        "format": "MM/DD/YYYY"
+      }
+    },
+    {
+      "name": "103 StevensED — Printed name",
+      "type": "text",
+      "role": "StevensED",
+      "required": true,
+      "areas": [
+        {
+          "page": 8,
+          "x": 61.2,
+          "y": 374.67,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    },
+    {
+      "name": "104 1. Student 1 legal name",
+      "type": "text",
+      "role": "Payer 1",
+      "required": true,
+      "areas": [
+        {
+          "page": 9,
+          "x": 248.09,
+          "y": 364.46,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "104 1. Student 2 legal name (if any)",
+      "type": "text",
+      "role": "Payer 1",
+      "required": false,
+      "areas": [
+        {
+          "page": 9,
+          "x": 248.09,
+          "y": 386.19,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "104 1. Payer 1 full name",
+      "type": "text",
+      "role": "Payer 1",
+      "required": true,
+      "areas": [
+        {
+          "page": 9,
+          "x": 248.09,
+          "y": 407.92,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "104 1. Payer 1 mailing address",
+      "type": "text",
+      "role": "Payer 1",
+      "required": true,
+      "areas": [
+        {
+          "page": 9,
+          "x": 248.09,
+          "y": 429.64,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "104 1. Payer 1 email",
+      "type": "text",
+      "role": "Payer 1",
+      "required": true,
+      "areas": [
+        {
+          "page": 9,
+          "x": 248.09,
+          "y": 451.37,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "104 1. Payer 1 phone",
+      "type": "text",
+      "role": "Payer 1",
+      "required": true,
+      "areas": [
+        {
+          "page": 9,
+          "x": 248.09,
+          "y": 473.1,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "104 1. Payer 2 full name (if any)",
+      "type": "text",
+      "role": "Payer 1",
+      "required": false,
+      "areas": [
+        {
+          "page": 9,
+          "x": 248.09,
+          "y": 494.82,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "104 1. Payer 2 mailing address (if any)",
+      "type": "text",
+      "role": "Payer 1",
+      "required": false,
+      "areas": [
+        {
+          "page": 9,
+          "x": 248.09,
+          "y": 516.55,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "104 1. Payer 2 email (if any)",
+      "type": "text",
+      "role": "Payer 1",
+      "required": false,
+      "areas": [
+        {
+          "page": 9,
+          "x": 248.09,
+          "y": 538.28,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "104 1. Payer 2 phone (if any)",
+      "type": "text",
+      "role": "Payer 1",
+      "required": false,
+      "areas": [
+        {
+          "page": 9,
+          "x": 248.09,
+          "y": 560,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "104 1. Payer 1 relationship to the student (for example, self, parent, grandparent, or other)",
+      "type": "text",
+      "role": "Payer 1",
+      "required": true,
+      "areas": [
+        {
+          "page": 9,
+          "x": 248.09,
+          "y": 581.73,
+          "w": 301.59,
+          "h": 39.98
+        }
+      ]
+    },
+    {
+      "name": "104 1. Payer 2 relationship to the student (if any)",
+      "type": "text",
+      "role": "Payer 1",
+      "required": false,
+      "areas": [
+        {
+          "page": 9,
+          "x": 248.09,
+          "y": 623.21,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "104 Payer 1 — Signature",
+      "type": "signature",
+      "role": "Payer 1",
+      "required": true,
+      "areas": [
+        {
+          "page": 14,
+          "x": 61.2,
+          "y": 237.68,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    },
+    {
+      "name": "104 Payer 1 — Date",
+      "type": "date",
+      "role": "Payer 1",
+      "required": true,
+      "areas": [
+        {
+          "page": 14,
+          "x": 372.83,
+          "y": 237.68,
+          "w": 177.96,
+          "h": 22
+        }
+      ],
+      "preferences": {
+        "format": "MM/DD/YYYY"
+      }
+    },
+    {
+      "name": "104 Payer 1 — Printed name",
+      "type": "text",
+      "role": "Payer 1",
+      "required": true,
+      "areas": [
+        {
+          "page": 14,
+          "x": 61.2,
+          "y": 275.43,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    },
+    {
+      "name": "104 Payer 2 — Signature",
+      "type": "signature",
+      "role": "Payer 2",
+      "required": false,
+      "areas": [
+        {
+          "page": 14,
+          "x": 61.2,
+          "y": 348.28,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    },
+    {
+      "name": "104 Payer 2 — Date",
+      "type": "date",
+      "role": "Payer 2",
+      "required": false,
+      "areas": [
+        {
+          "page": 14,
+          "x": 372.83,
+          "y": 348.28,
+          "w": 177.96,
+          "h": 22
+        }
+      ],
+      "preferences": {
+        "format": "MM/DD/YYYY"
+      }
+    },
+    {
+      "name": "104 Payer 2 — Printed name",
+      "type": "text",
+      "role": "Payer 2",
+      "required": false,
+      "areas": [
+        {
+          "page": 14,
+          "x": 61.2,
+          "y": 386.03,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    },
+    {
+      "name": "104 StevensED — Signature",
+      "type": "signature",
+      "role": "StevensED",
+      "required": true,
+      "areas": [
+        {
+          "page": 14,
+          "x": 61.2,
+          "y": 445.54,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    },
+    {
+      "name": "104 StevensED — Date",
+      "type": "date",
+      "role": "StevensED",
+      "required": true,
+      "areas": [
+        {
+          "page": 14,
+          "x": 372.83,
+          "y": 445.54,
+          "w": 177.96,
+          "h": 22
+        }
+      ],
+      "preferences": {
+        "format": "MM/DD/YYYY"
+      }
+    },
+    {
+      "name": "104 StevensED — Printed name",
+      "type": "text",
+      "role": "StevensED",
+      "required": true,
+      "areas": [
+        {
+          "page": 14,
+          "x": 61.2,
+          "y": 483.28,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    },
+    {
+      "name": "104 Cosigner — Signature",
+      "type": "signature",
+      "role": "Cosigner",
+      "required": false,
+      "areas": [
+        {
+          "page": 15,
+          "x": 61.2,
+          "y": 238.18,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    },
+    {
+      "name": "104 Cosigner — Date received",
+      "type": "date",
+      "role": "Cosigner",
+      "required": false,
+      "areas": [
+        {
+          "page": 15,
+          "x": 372.83,
+          "y": 238.18,
+          "w": 177.96,
+          "h": 22
+        }
+      ],
+      "preferences": {
+        "format": "MM/DD/YYYY"
+      }
+    },
+    {
+      "name": "104 Cosigner — Printed name",
+      "type": "text",
+      "role": "Cosigner",
+      "required": false,
+      "areas": [
+        {
+          "page": 15,
+          "x": 61.2,
+          "y": 275.93,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    },
+    {
+      "name": "105 1. Legal name",
+      "type": "text",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 16,
+          "x": 248.09,
+          "y": 314.07,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "105 1. Preferred name (if different)",
+      "type": "text",
+      "role": "Student",
+      "required": false,
+      "areas": [
+        {
+          "page": 16,
+          "x": 248.09,
+          "y": 335.8,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "105 1. Date of birth",
+      "type": "date",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 16,
+          "x": 248.09,
+          "y": 357.53,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ],
+      "preferences": {
+        "format": "MM/DD/YYYY"
+      }
+    },
+    {
+      "name": "105 1. School of record (or \"home school\")",
+      "type": "text",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 16,
+          "x": 248.09,
+          "y": 379.25,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "105 1. Lesson location type (online / in-home / studio or other in-person)",
+      "type": "text",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 16,
+          "x": 248.09,
+          "y": 400.98,
+          "w": 301.59,
+          "h": 28.73
+        }
+      ]
+    },
+    {
+      "name": "105 1. Lesson address (in-home lessons only)",
+      "type": "text",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 16,
+          "x": 248.09,
+          "y": 431.21,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "105 2. Full name — Emergency contact 1",
+      "type": "text",
+      "role": "Student",
+      "required": false,
+      "areas": [
+        {
+          "page": 16,
+          "x": 212.74,
+          "y": 544.52,
+          "w": 167.71,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "105 2. Full name — Emergency contact 2",
+      "type": "text",
+      "role": "Student",
+      "required": false,
+      "areas": [
+        {
+          "page": 16,
+          "x": 381.95,
+          "y": 544.52,
+          "w": 167.73,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "105 2. Relationship to student — Emergency contact 1",
+      "type": "text",
+      "role": "Student",
+      "required": false,
+      "areas": [
+        {
+          "page": 16,
+          "x": 212.74,
+          "y": 566.25,
+          "w": 167.71,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "105 2. Relationship to student — Emergency contact 2",
+      "type": "text",
+      "role": "Student",
+      "required": false,
+      "areas": [
+        {
+          "page": 16,
+          "x": 381.95,
+          "y": 566.25,
+          "w": 167.73,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "105 2. Mobile phone — Emergency contact 1",
+      "type": "text",
+      "role": "Student",
+      "required": false,
+      "areas": [
+        {
+          "page": 16,
+          "x": 212.74,
+          "y": 587.98,
+          "w": 167.71,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "105 2. Mobile phone — Emergency contact 2",
+      "type": "text",
+      "role": "Student",
+      "required": false,
+      "areas": [
+        {
+          "page": 16,
+          "x": 381.95,
+          "y": 587.98,
+          "w": 167.73,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "105 2. Other phone — Emergency contact 1",
+      "type": "text",
+      "role": "Student",
+      "required": false,
+      "areas": [
+        {
+          "page": 16,
+          "x": 212.74,
+          "y": 609.7,
+          "w": 167.71,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "105 2. Other phone — Emergency contact 2",
+      "type": "text",
+      "role": "Student",
+      "required": false,
+      "areas": [
+        {
+          "page": 16,
+          "x": 381.95,
+          "y": 609.7,
+          "w": 167.73,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "105 3. Allergies (food, medication, insect, latex, other) and reaction",
+      "type": "text",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 17,
+          "x": 248.09,
+          "y": 129.56,
+          "w": 301.59,
+          "h": 28.73
+        }
+      ]
+    },
+    {
+      "name": "105 3. Medical conditions an instructor should know about (for example, asthma, seizures, diab",
+      "type": "text",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 17,
+          "x": 248.09,
+          "y": 159.8,
+          "w": 301.59,
+          "h": 39.98
+        }
+      ]
+    },
+    {
+      "name": "105 3. What to do if symptoms appear",
+      "type": "text",
+      "role": "Student",
+      "required": false,
+      "areas": [
+        {
+          "page": 17,
+          "x": 248.09,
+          "y": 201.28,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "105 3. Emergency medication the student carries (see Section 5)",
+      "type": "text",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 17,
+          "x": 248.09,
+          "y": 223.01,
+          "w": 301.59,
+          "h": 28.73
+        }
+      ]
+    },
+    {
+      "name": "105 3. Physician name (optional)",
+      "type": "text",
+      "role": "Student",
+      "required": false,
+      "areas": [
+        {
+          "page": 17,
+          "x": 248.09,
+          "y": 253.24,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "105 3. Physician phone (optional)",
+      "type": "text",
+      "role": "Student",
+      "required": false,
+      "areas": [
+        {
+          "page": 17,
+          "x": 248.09,
+          "y": 274.97,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "105 3. Accommodations or learning needs you would like StevensED to know about (optional)",
+      "type": "text",
+      "role": "Student",
+      "required": false,
+      "areas": [
+        {
+          "page": 17,
+          "x": 248.09,
+          "y": 296.7,
+          "w": 301.59,
+          "h": 39.98
+        }
+      ]
+    },
+    {
+      "name": "105 4. I authorize StevensED LLC to call 911 or",
+      "type": "checkbox",
+      "role": "Student",
+      "required": false,
+      "areas": [
+        {
+          "page": 17,
+          "x": 63.94,
+          "y": 439.01,
+          "w": 7,
+          "h": 7
+        }
+      ]
+    },
+    {
+      "name": "105 5. I do not authorize StevensED to give any",
+      "type": "checkbox",
+      "role": "Student",
+      "required": false,
+      "areas": [
+        {
+          "page": 17,
+          "x": 63.94,
+          "y": 586.57,
+          "w": 7,
+          "h": 7
+        }
+      ]
+    },
+    {
+      "name": "105 5. I authorize StevensED to give or help me",
+      "type": "checkbox",
+      "role": "Student",
+      "required": false,
+      "areas": [
+        {
+          "page": 17,
+          "x": 63.94,
+          "y": 601.34,
+          "w": 7,
+          "h": 7
+        }
+      ]
+    },
+    {
+      "name": "105 5. I authorize StevensED to give or help me (2)",
+      "type": "checkbox",
+      "role": "Student",
+      "required": false,
+      "areas": [
+        {
+          "page": 17,
+          "x": 63.94,
+          "y": 616.1,
+          "w": 7,
+          "h": 7
+        }
+      ]
+    },
+    {
+      "name": "105 5. Medication name",
+      "type": "text",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 18,
+          "x": 248.09,
+          "y": 76.64,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "105 5. Dose",
+      "type": "text",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 18,
+          "x": 248.09,
+          "y": 98.37,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "105 5. Signs that mean it should be used",
+      "type": "text",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 18,
+          "x": 248.09,
+          "y": 120.09,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "105 5. Where the medication will be kept during lessons (for example, in the student's bag, or",
+      "type": "text",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 18,
+          "x": 248.09,
+          "y": 141.82,
+          "w": 301.59,
+          "h": 51.23
+        }
+      ]
+    },
+    {
+      "name": "105 Student — Signature",
+      "type": "signature",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 18,
+          "x": 61.2,
+          "y": 492.2,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    },
+    {
+      "name": "105 Student — Date",
+      "type": "date",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 18,
+          "x": 372.83,
+          "y": 492.2,
+          "w": 177.96,
+          "h": 22
+        }
+      ],
+      "preferences": {
+        "format": "MM/DD/YYYY"
+      }
+    },
+    {
+      "name": "105 Student — Printed name",
+      "type": "text",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 18,
+          "x": 61.2,
+          "y": 529.95,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    },
+    {
+      "name": "106 1. Student legal name",
+      "type": "text",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 19,
+          "x": 248.09,
+          "y": 289.23,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "106 1. Student age",
+      "type": "text",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 19,
+          "x": 248.09,
+          "y": 310.96,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "106 1. Lesson format (online / in-home / studio or other in-person)",
+      "type": "text",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 19,
+          "x": 248.09,
+          "y": 332.68,
+          "w": 301.59,
+          "h": 28.73
+        }
+      ]
+    },
+    {
+      "name": "106 1. Academic year",
+      "type": "text",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 19,
+          "x": 248.09,
+          "y": 362.92,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "106 3. 1 — Initials",
+      "type": "initials",
+      "role": "Student",
+      "required": false,
+      "areas": [
+        {
+          "page": 20,
+          "x": 502.92,
+          "y": 98.52,
+          "w": 46.76,
+          "h": 107.48
+        }
+      ]
+    },
+    {
+      "name": "106 3. 2 — Initials",
+      "type": "initials",
+      "role": "Student",
+      "required": false,
+      "areas": [
+        {
+          "page": 20,
+          "x": 502.92,
+          "y": 207.5,
+          "w": 46.76,
+          "h": 28.73
+        }
+      ]
+    },
+    {
+      "name": "106 3. 3 — Initials",
+      "type": "initials",
+      "role": "Student",
+      "required": false,
+      "areas": [
+        {
+          "page": 20,
+          "x": 502.92,
+          "y": 237.74,
+          "w": 46.76,
+          "h": 107.48
+        }
+      ]
+    },
+    {
+      "name": "106 3. 4 — Initials",
+      "type": "initials",
+      "role": "Student",
+      "required": false,
+      "areas": [
+        {
+          "page": 20,
+          "x": 502.92,
+          "y": 346.72,
+          "w": 46.76,
+          "h": 28.73
+        }
+      ]
+    },
+    {
+      "name": "106 3. 5 — Initials",
+      "type": "initials",
+      "role": "Student",
+      "required": false,
+      "areas": [
+        {
+          "page": 20,
+          "x": 502.92,
+          "y": 376.96,
+          "w": 46.76,
+          "h": 39.98
+        }
+      ]
+    },
+    {
+      "name": "106 3. 6 — Initials",
+      "type": "initials",
+      "role": "Student",
+      "required": false,
+      "areas": [
+        {
+          "page": 20,
+          "x": 502.92,
+          "y": 418.44,
+          "w": 46.76,
+          "h": 51.23
+        }
+      ]
+    },
+    {
+      "name": "106 3. 7 — Initials",
+      "type": "initials",
+      "role": "Student",
+      "required": false,
+      "areas": [
+        {
+          "page": 20,
+          "x": 502.92,
+          "y": 471.18,
+          "w": 46.76,
+          "h": 39.98
+        }
+      ]
+    },
+    {
+      "name": "106 3. 8 — Initials",
+      "type": "initials",
+      "role": "Student",
+      "required": false,
+      "areas": [
+        {
+          "page": 20,
+          "x": 502.92,
+          "y": 512.66,
+          "w": 46.76,
+          "h": 39.98
+        }
+      ]
+    },
+    {
+      "name": "106 3. 9 — Initials",
+      "type": "initials",
+      "role": "Student",
+      "required": false,
+      "areas": [
+        {
+          "page": 20,
+          "x": 502.92,
+          "y": 554.14,
+          "w": 46.76,
+          "h": 39.98
+        }
+      ]
+    },
+    {
+      "name": "106 3. 10 — Initials",
+      "type": "initials",
+      "role": "Student",
+      "required": false,
+      "areas": [
+        {
+          "page": 20,
+          "x": 502.92,
+          "y": 595.63,
+          "w": 46.76,
+          "h": 39.98
+        }
+      ]
+    },
+    {
+      "name": "106 3. 11 — Initials",
+      "type": "initials",
+      "role": "Student",
+      "required": false,
+      "areas": [
+        {
+          "page": 20,
+          "x": 502.92,
+          "y": 637.11,
+          "w": 46.76,
+          "h": 39.98
+        }
+      ]
+    },
+    {
+      "name": "106 5. I am 18 or older, I have read",
+      "type": "checkbox",
+      "role": "Student",
+      "required": false,
+      "areas": [
+        {
+          "page": 22,
+          "x": 63.94,
+          "y": 571.61,
+          "w": 7,
+          "h": 7
+        }
+      ]
+    },
+    {
+      "name": "106 5. I decline this release. (No effect on enrollment",
+      "type": "checkbox",
+      "role": "Student",
+      "required": false,
+      "areas": [
+        {
+          "page": 22,
+          "x": 63.94,
+          "y": 586.37,
+          "w": 7,
+          "h": 7
+        }
+      ]
+    },
+    {
+      "name": "106 Student — Signature",
+      "type": "signature",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 22,
+          "x": 61.2,
+          "y": 631.51,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    },
+    {
+      "name": "106 Student — Date",
+      "type": "date",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 22,
+          "x": 372.83,
+          "y": 631.51,
+          "w": 177.96,
+          "h": 22
+        }
+      ],
+      "preferences": {
+        "format": "MM/DD/YYYY"
+      }
+    },
+    {
+      "name": "106 Student — Printed name",
+      "type": "text",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 22,
+          "x": 61.2,
+          "y": 669.26,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    },
+    {
+      "name": "106 Student — Signature (2)",
+      "type": "signature",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 23,
+          "x": 61.2,
+          "y": 237.88,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    },
+    {
+      "name": "106 Student — Date (2)",
+      "type": "date",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 23,
+          "x": 372.83,
+          "y": 237.88,
+          "w": 177.96,
+          "h": 22
+        }
+      ],
+      "preferences": {
+        "format": "MM/DD/YYYY"
+      }
+    },
+    {
+      "name": "106 Student — Printed name (2)",
+      "type": "text",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 23,
+          "x": 61.2,
+          "y": 275.63,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    },
+    {
+      "name": "107 Student name",
+      "type": "text",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 24,
+          "x": 248.09,
+          "y": 265.35,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "107 Student age",
+      "type": "text",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 24,
+          "x": 248.09,
+          "y": 287.07,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "107 Academic year",
+      "type": "text",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 24,
+          "x": 248.09,
+          "y": 308.8,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "107 Student — Signature",
+      "type": "signature",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 25,
+          "x": 61.2,
+          "y": 405.67,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    },
+    {
+      "name": "107 Student — Date",
+      "type": "date",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 25,
+          "x": 372.83,
+          "y": 405.67,
+          "w": 177.96,
+          "h": 22
+        }
+      ],
+      "preferences": {
+        "format": "MM/DD/YYYY"
+      }
+    },
+    {
+      "name": "107 Student — Printed name",
+      "type": "text",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 25,
+          "x": 61.2,
+          "y": 443.41,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    },
+    {
+      "name": "201 1. Student legal name",
+      "type": "text",
+      "role": "StevensED",
+      "required": true,
+      "areas": [
+        {
+          "page": 26,
+          "x": 248.09,
+          "y": 289.23,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "201 1. Academic term",
+      "type": "text",
+      "role": "StevensED",
+      "required": true,
+      "areas": [
+        {
+          "page": 26,
+          "x": 248.09,
+          "y": 310.96,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "201 Payer 1 — Signature",
+      "type": "signature",
+      "role": "Payer 1",
+      "required": true,
+      "areas": [
+        {
+          "page": 27,
+          "x": 61.2,
+          "y": 253.75,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    },
+    {
+      "name": "201 Payer 1 — Date",
+      "type": "date",
+      "role": "Payer 1",
+      "required": true,
+      "areas": [
+        {
+          "page": 27,
+          "x": 372.83,
+          "y": 253.75,
+          "w": 177.96,
+          "h": 22
+        }
+      ],
+      "preferences": {
+        "format": "MM/DD/YYYY"
+      }
+    },
+    {
+      "name": "201 Payer 1 — Printed name",
+      "type": "text",
+      "role": "Payer 1",
+      "required": true,
+      "areas": [
+        {
+          "page": 27,
+          "x": 61.2,
+          "y": 291.49,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    },
+    {
+      "name": "201 Payer 2 — Signature",
+      "type": "signature",
+      "role": "Payer 2",
+      "required": false,
+      "areas": [
+        {
+          "page": 27,
+          "x": 61.2,
+          "y": 364.35,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    },
+    {
+      "name": "201 Payer 2 — Date",
+      "type": "date",
+      "role": "Payer 2",
+      "required": false,
+      "areas": [
+        {
+          "page": 27,
+          "x": 372.83,
+          "y": 364.35,
+          "w": 177.96,
+          "h": 22
+        }
+      ],
+      "preferences": {
+        "format": "MM/DD/YYYY"
+      }
+    },
+    {
+      "name": "201 Payer 2 — Printed name",
+      "type": "text",
+      "role": "Payer 2",
+      "required": false,
+      "areas": [
+        {
+          "page": 27,
+          "x": 61.2,
+          "y": 402.09,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    },
+    {
+      "name": "201 Student — Signature",
+      "type": "signature",
+      "role": "Student",
+      "required": false,
+      "areas": [
+        {
+          "page": 27,
+          "x": 61.2,
+          "y": 461.6,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    },
+    {
+      "name": "201 Student — Date",
+      "type": "date",
+      "role": "Student",
+      "required": false,
+      "areas": [
+        {
+          "page": 27,
+          "x": 372.83,
+          "y": 461.6,
+          "w": 177.96,
+          "h": 22
+        }
+      ],
+      "preferences": {
+        "format": "MM/DD/YYYY"
+      }
+    },
+    {
+      "name": "201 Student — Printed name",
+      "type": "text",
+      "role": "Student",
+      "required": false,
+      "areas": [
+        {
+          "page": 27,
+          "x": 61.2,
+          "y": 499.35,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    },
+    {
+      "name": "201 StevensED — Signature",
+      "type": "signature",
+      "role": "StevensED",
+      "required": true,
+      "areas": [
+        {
+          "page": 27,
+          "x": 61.2,
+          "y": 558.86,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    },
+    {
+      "name": "201 StevensED — Date",
+      "type": "date",
+      "role": "StevensED",
+      "required": true,
+      "areas": [
+        {
+          "page": 27,
+          "x": 372.83,
+          "y": 558.86,
+          "w": 177.96,
+          "h": 22
+        }
+      ],
+      "preferences": {
+        "format": "MM/DD/YYYY"
+      }
+    },
+    {
+      "name": "201 StevensED — Printed name",
+      "type": "text",
+      "role": "StevensED",
+      "required": true,
+      "areas": [
+        {
+          "page": 27,
+          "x": 61.2,
+          "y": 596.6,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    }
+  ]
+}

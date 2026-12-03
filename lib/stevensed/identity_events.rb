@@ -47,13 +47,21 @@ module Stevensed
       'a' => /\A2\.\s*\(a\)/, 'b' => /\A2\.\s*\(b\)/, 'c' => /\A2\.\s*\(c\)/, 'd' => /\A2\.\s*\(d\)/,
       'e' => /\A2\.\s*\(e\)/, 'f' => /\A2\.\s*\(f\)/, 'g' => /\A2\.\s*\(g\)/
     }.freeze
+    # Name with images: three checkboxes through 3.x; from 4.0 (effective January 1, 2027) one radio, "2. Name with
+    # images", which stores the chosen option's label, and a "2. All uses" box that grants (a) to (g) at once.
     FRM301_NAMES = { 'none' => /\A2\.\s*No name\z/i, 'first' => /\A2\.\s*First name only\z/i,
                      'full' => /\A2\.\s*Full name\z/i }.freeze
+    FRM301_NAME_CHOICE = /\A2\.\s*Name with images\z/i
+    FRM301_NAME_OPTIONS = { 'no name' => 'none', 'first name only' => 'first',
+                            'first name and last initial' => 'first_initial', 'full name' => 'full' }.freeze
+    FRM301_ALL_USES = /\A2\.\s*All uses\b/i
     FRM301_FIELDS = {
       student_name: /\A1\.\s*Student name\z/i, academic_year: /\A1\.\s*Academic year\z/i,
       student_dob: /\A1\.\s*Student date of birth\z/i,
       verified_on: /\A8\.\s*Parent consent verified by StevensED staff on/i, staff: /\A8\.\s*StevensED staff member\z/i,
-      form_version: /\A8\.\s*Form version\z/i, method: /\A8\.\s*StevensED use only\z/i
+      form_version: /\A8\.\s*Form version\z/i,
+      # "StevensED use only" through 3.x; "Verification method" from 4.0.
+      method: /\A8\.\s*(?:StevensED use only|Verification method)\z/i
     }.freeze
 
     # FRM-108 field names (v4.6 and later). Inside a combined envelope (First-Time Enrollment, Student Under 13) the
@@ -371,8 +379,9 @@ module Stevensed
     def frm301_facts(submission)
       v = FRM301_FIELDS.transform_values { |re| value_for(submission, re) }
       under13 = fields(submission).any? { |f| f['name'].to_s.match?(FRM301_FIELDS[:verified_on]) }
-      choices = FRM301_CHOICES.transform_values { |re| checked?(value_for(submission, re)) }
-      name = FRM301_NAMES.find { |_, re| checked?(value_for(submission, re)) }&.first
+      all_uses = checked?(value_for(submission, FRM301_ALL_USES))
+      choices = FRM301_CHOICES.transform_values { |re| all_uses || checked?(value_for(submission, re)) }
+      name = frm301_name(submission)
       facts = { 'student_name' => v[:student_name].to_s.squish.presence,
                 'academic_year' => v[:academic_year].to_s.squish.presence,
                 'choices' => choices, 'name_display' => name, 'under_13' => under13 }
@@ -387,6 +396,15 @@ module Stevensed
       facts.merge('student_birth_date' => birth_date(v[:student_dob]), 'section_8' => section8.compact,
                   'section_8_complete' => section8.values_at('verified_on', 'staff', 'form_version', 'method')
                                                   .all?(&:present?)).compact
+    end
+
+    # 4.0 and later: the radio's stored label. 3.x: the first checked box.
+    def frm301_name(submission)
+      label = value_for(submission, FRM301_NAME_CHOICE)
+
+      return FRM301_NAME_OPTIONS[label.to_s.strip.downcase] unless label.nil?
+
+      FRM301_NAMES.find { |_, re| checked?(value_for(submission, re)) }&.first
     end
 
     # FRM-108 5.0 section 9, "Copies of SIS email to my child (optional)": true only for an explicit Yes (Alec, 1

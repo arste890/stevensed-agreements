@@ -1,0 +1,334 @@
+{
+  "name": "Enrollment Agreement (FRM-103-M, Version 8.0)",
+  "pdf": "forms/pdf/FRM-103-M_v8.0.pdf",
+  "pdfSha256": "891c6c2e393b7952d902dadfc827108801a637674cb5b96ec7eb18a16b041376",
+  "fields": [
+    {
+      "name": "1. Student legal name",
+      "type": "text",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 1,
+          "x": 248.09,
+          "y": 364.46,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "1. Student date of birth",
+      "type": "date",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 1,
+          "x": 248.09,
+          "y": 386.19,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ],
+      "preferences": {
+        "format": "MM/DD/YYYY"
+      }
+    },
+    {
+      "name": "1. Parent/guardian 1 full name",
+      "type": "text",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 1,
+          "x": 248.09,
+          "y": 407.92,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "1. Parent/guardian 1 mailing address",
+      "type": "text",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 1,
+          "x": 248.09,
+          "y": 429.64,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "1. Parent/guardian 1 email",
+      "type": "text",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 1,
+          "x": 248.09,
+          "y": 451.37,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "1. Parent/guardian 1 phone",
+      "type": "text",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 1,
+          "x": 248.09,
+          "y": 473.1,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "1. Parent/guardian 2 full name (if any)",
+      "type": "text",
+      "role": "Parent",
+      "required": false,
+      "areas": [
+        {
+          "page": 1,
+          "x": 248.09,
+          "y": 494.82,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "1. Parent/guardian 2 mailing address (if any)",
+      "type": "text",
+      "role": "Parent",
+      "required": false,
+      "areas": [
+        {
+          "page": 1,
+          "x": 248.09,
+          "y": 516.55,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "1. Parent/guardian 2 email (if any)",
+      "type": "text",
+      "role": "Parent",
+      "required": false,
+      "areas": [
+        {
+          "page": 1,
+          "x": 248.09,
+          "y": 538.28,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "1. Parent/guardian 2 phone (if any)",
+      "type": "text",
+      "role": "Parent",
+      "required": false,
+      "areas": [
+        {
+          "page": 1,
+          "x": 248.09,
+          "y": 560,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "1. Parent/guardian 1 relationship to student (parent or legal guardian)",
+      "type": "text",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 1,
+          "x": 248.09,
+          "y": 581.73,
+          "w": 301.59,
+          "h": 28.73
+        }
+      ]
+    },
+    {
+      "name": "1. Parent/guardian 2 relationship to student (if any)",
+      "type": "text",
+      "role": "Parent",
+      "required": false,
+      "areas": [
+        {
+          "page": 1,
+          "x": 248.09,
+          "y": 611.96,
+          "w": 301.59,
+          "h": 28.73
+        }
+      ]
+    },
+    {
+      "name": "Parent — Signature",
+      "type": "signature",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 8,
+          "x": 61.2,
+          "y": 357.87,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    },
+    {
+      "name": "Parent — Date",
+      "type": "date",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 8,
+          "x": 372.83,
+          "y": 357.87,
+          "w": 177.96,
+          "h": 22
+        }
+      ],
+      "preferences": {
+        "format": "MM/DD/YYYY"
+      }
+    },
+    {
+      "name": "Parent — Printed name",
+      "type": "text",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 8,
+          "x": 61.2,
+          "y": 395.61,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    },
+    {
+      "name": "Parent 2 — Signature",
+      "type": "signature",
+      "role": "Parent 2",
+      "required": false,
+      "areas": [
+        {
+          "page": 8,
+          "x": 61.2,
+          "y": 468.47,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    },
+    {
+      "name": "Parent 2 — Date",
+      "type": "date",
+      "role": "Parent 2",
+      "required": false,
+      "areas": [
+        {
+          "page": 8,
+          "x": 372.83,
+          "y": 468.47,
+          "w": 177.96,
+          "h": 22
+        }
+      ],
+      "preferences": {
+        "format": "MM/DD/YYYY"
+      }
+    },
+    {
+      "name": "Parent 2 — Printed name",
+      "type": "text",
+      "role": "Parent 2",
+      "required": false,
+      "areas": [
+        {
+          "page": 8,
+          "x": 61.2,
+          "y": 506.21,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    },
+    {
+      "name": "StevensED — Signature",
+      "type": "signature",
+      "role": "StevensED",
+      "required": true,
+      "areas": [
+        {
+          "page": 8,
+          "x": 61.2,
+          "y": 565.72,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    },
+    {
+      "name": "StevensED — Date",
+      "type": "date",
+      "role": "StevensED",
+      "required": true,
+      "areas": [
+        {
+          "page": 8,
+          "x": 372.83,
+          "y": 565.72,
+          "w": 177.96,
+          "h": 22
+        }
+      ],
+      "preferences": {
+        "format": "MM/DD/YYYY"
+      }
+    },
+    {
+      "name": "StevensED — Printed name",
+      "type": "text",
+      "role": "StevensED",
+      "required": true,
+      "areas": [
+        {
+          "page": 8,
+          "x": 61.2,
+          "y": 603.47,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    }
+  ]
+}

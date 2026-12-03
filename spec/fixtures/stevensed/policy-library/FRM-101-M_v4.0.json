@@ -1,0 +1,685 @@
+{
+  "name": "Application for Admission (FRM-101-M, Version 4.0)",
+  "pdf": "forms/pdf/FRM-101-M_v4.0.pdf",
+  "pdfSha256": "c4d025eb02bdeb6786bec07b5394243e00a85bd67533ba743d450c6cd7c336e4",
+  "fields": [
+    {
+      "name": "1. Applicant legal name",
+      "type": "text",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 1,
+          "x": 248.09,
+          "y": 345.82,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "1. Name the applicant goes by (if different)",
+      "type": "text",
+      "role": "Parent",
+      "required": false,
+      "areas": [
+        {
+          "page": 1,
+          "x": 248.09,
+          "y": 367.55,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "1. Applicant date of birth",
+      "type": "date",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 1,
+          "x": 248.09,
+          "y": 389.27,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ],
+      "preferences": {
+        "format": "MM/DD/YYYY"
+      }
+    },
+    {
+      "name": "1. Parent/guardian full name",
+      "type": "text",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 1,
+          "x": 248.09,
+          "y": 411,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "1. Parent/guardian relationship to applicant (parent or legal guardian)",
+      "type": "text",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 1,
+          "x": 248.09,
+          "y": 432.73,
+          "w": 301.59,
+          "h": 28.73
+        }
+      ]
+    },
+    {
+      "name": "1. Parent/guardian email",
+      "type": "text",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 1,
+          "x": 248.09,
+          "y": 462.96,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "1. Parent/guardian phone",
+      "type": "text",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 1,
+          "x": 248.09,
+          "y": 484.69,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "1. Home ZIP code",
+      "type": "text",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 1,
+          "x": 248.09,
+          "y": 506.41,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "2. Application type",
+      "type": "radio",
+      "role": "Parent",
+      "required": true,
+      "options": [
+        "No, this is a new applicant",
+        "Yes, a former student whose student status has ended",
+        "Yes, a current student"
+      ],
+      "areas": [
+        {
+          "page": 2,
+          "x": 63.94,
+          "y": 100.49,
+          "w": 7,
+          "h": 7,
+          "option": "No, this is a new applicant"
+        },
+        {
+          "page": 2,
+          "x": 63.94,
+          "y": 115.25,
+          "w": 7,
+          "h": 7,
+          "option": "Yes, a former student whose student status has ended"
+        },
+        {
+          "page": 2,
+          "x": 63.94,
+          "y": 142.79,
+          "w": 7,
+          "h": 7,
+          "option": "Yes, a current student"
+        }
+      ]
+    },
+    {
+      "name": "3. Name used while enrolled (if different)",
+      "type": "text",
+      "role": "Parent",
+      "required": false,
+      "areas": [
+        {
+          "page": 2,
+          "x": 248.09,
+          "y": 301.16,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "3. Last term for which the applicant was registered (for example, Spring 2027)",
+      "type": "text",
+      "role": "Parent",
+      "required": false,
+      "areas": [
+        {
+          "page": 2,
+          "x": 248.09,
+          "y": 322.89,
+          "w": 301.59,
+          "h": 28.73
+        }
+      ]
+    },
+    {
+      "name": "3. How student status ended",
+      "type": "radio",
+      "role": "Parent",
+      "required": false,
+      "options": [
+        "The applicant was not registered for two consecutive",
+        "A parent ended it by written notice, for",
+        "StevensED ended it by written notice",
+        "Not sure"
+      ],
+      "areas": [
+        {
+          "page": 2,
+          "x": 63.94,
+          "y": 381.75,
+          "w": 7,
+          "h": 7,
+          "option": "The applicant was not registered for two consecutive"
+        },
+        {
+          "page": 2,
+          "x": 63.94,
+          "y": 396.52,
+          "w": 7,
+          "h": 7,
+          "option": "A parent ended it by written notice, for"
+        },
+        {
+          "page": 2,
+          "x": 63.94,
+          "y": 411.28,
+          "w": 7,
+          "h": 7,
+          "option": "StevensED ended it by written notice"
+        },
+        {
+          "page": 2,
+          "x": 63.94,
+          "y": 426.05,
+          "w": 7,
+          "h": 7,
+          "option": "Not sure"
+        }
+      ]
+    },
+    {
+      "name": "4. Private lesson admission requested",
+      "type": "radio",
+      "role": "Parent",
+      "required": true,
+      "options": [
+        "Yes",
+        "No"
+      ],
+      "areas": [
+        {
+          "page": 2,
+          "x": 63.94,
+          "y": 535.29,
+          "w": 7,
+          "h": 7,
+          "option": "Yes"
+        },
+        {
+          "page": 2,
+          "x": 63.94,
+          "y": 550.05,
+          "w": 7,
+          "h": 7,
+          "option": "No"
+        }
+      ]
+    },
+    {
+      "name": "4. Private lesson course",
+      "type": "radio",
+      "role": "Parent",
+      "required": false,
+      "options": [
+        "Piano",
+        "Music theory",
+        "Academic subject"
+      ],
+      "areas": [
+        {
+          "page": 2,
+          "x": 63.94,
+          "y": 587.1,
+          "w": 7,
+          "h": 7,
+          "option": "Piano"
+        },
+        {
+          "page": 2,
+          "x": 63.94,
+          "y": 601.86,
+          "w": 7,
+          "h": 7,
+          "option": "Music theory"
+        },
+        {
+          "page": 2,
+          "x": 63.94,
+          "y": 616.63,
+          "w": 7,
+          "h": 7,
+          "option": "Academic subject"
+        }
+      ]
+    },
+    {
+      "name": "4. Where lessons would take place",
+      "type": "radio",
+      "role": "Parent",
+      "required": false,
+      "options": [
+        "StevensED studio",
+        "Online",
+        "In the applicant's home (Salt Lake County only"
+      ],
+      "areas": [
+        {
+          "page": 2,
+          "x": 63.94,
+          "y": 653.67,
+          "w": 7,
+          "h": 7,
+          "option": "StevensED studio"
+        },
+        {
+          "page": 2,
+          "x": 63.94,
+          "y": 668.44,
+          "w": 7,
+          "h": 7,
+          "option": "Online"
+        },
+        {
+          "page": 2,
+          "x": 63.94,
+          "y": 683.2,
+          "w": 7,
+          "h": 7,
+          "option": "In the applicant's home (Salt Lake County only"
+        }
+      ]
+    },
+    {
+      "name": "4. Placement consultation",
+      "type": "radio",
+      "role": "Parent",
+      "required": false,
+      "options": [
+        "In person",
+        "Online"
+      ],
+      "areas": [
+        {
+          "page": 3,
+          "x": 63.94,
+          "y": 78.61,
+          "w": 7,
+          "h": 7,
+          "option": "In person"
+        },
+        {
+          "page": 3,
+          "x": 63.94,
+          "y": 93.38,
+          "w": 7,
+          "h": 7,
+          "option": "Online"
+        }
+      ]
+    },
+    {
+      "name": "4. Instructor requested (optional)",
+      "type": "text",
+      "role": "Parent",
+      "required": false,
+      "areas": [
+        {
+          "page": 3,
+          "x": 248.09,
+          "y": 210.59,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "4. Prior study (for example, two years of piano optional)",
+      "type": "text",
+      "role": "Parent",
+      "required": false,
+      "areas": [
+        {
+          "page": 3,
+          "x": 248.09,
+          "y": 232.31,
+          "w": 301.59,
+          "h": 28.73
+        }
+      ]
+    },
+    {
+      "name": "4. Goals for instruction (optional)",
+      "type": "text",
+      "role": "Parent",
+      "required": false,
+      "areas": [
+        {
+          "page": 3,
+          "x": 248.09,
+          "y": 262.55,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "Parent — Signature",
+      "type": "signature",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 3,
+          "x": 61.2,
+          "y": 561.12,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    },
+    {
+      "name": "Parent — Date",
+      "type": "date",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 3,
+          "x": 372.83,
+          "y": 561.12,
+          "w": 177.96,
+          "h": 22
+        }
+      ],
+      "preferences": {
+        "format": "MM/DD/YYYY"
+      }
+    },
+    {
+      "name": "Parent — Printed name",
+      "type": "text",
+      "role": "Parent",
+      "required": true,
+      "areas": [
+        {
+          "page": 3,
+          "x": 61.2,
+          "y": 598.86,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    },
+    {
+      "name": "6. Date application received",
+      "type": "date",
+      "role": "StevensED",
+      "required": true,
+      "areas": [
+        {
+          "page": 4,
+          "x": 248.09,
+          "y": 186.84,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ],
+      "preferences": {
+        "format": "MM/DD/YYYY"
+      }
+    },
+    {
+      "name": "6. Application type (new / readmission / current student)",
+      "type": "text",
+      "role": "StevensED",
+      "required": true,
+      "areas": [
+        {
+          "page": 4,
+          "x": 248.09,
+          "y": 208.57,
+          "w": 301.59,
+          "h": 28.73
+        }
+      ]
+    },
+    {
+      "name": "6. For readmission, if applicable: prior student status confirmed ended (date ended)",
+      "type": "date",
+      "role": "StevensED",
+      "required": false,
+      "areas": [
+        {
+          "page": 4,
+          "x": 248.09,
+          "y": 238.8,
+          "w": 301.59,
+          "h": 39.98
+        }
+      ],
+      "preferences": {
+        "format": "MM/DD/YYYY"
+      }
+    },
+    {
+      "name": "6. General admission (granted / not granted / already held)",
+      "type": "text",
+      "role": "StevensED",
+      "required": true,
+      "areas": [
+        {
+          "page": 4,
+          "x": 248.09,
+          "y": 280.29,
+          "w": 301.59,
+          "h": 28.73
+        }
+      ]
+    },
+    {
+      "name": "6. Reason, if not granted",
+      "type": "text",
+      "role": "StevensED",
+      "required": false,
+      "areas": [
+        {
+          "page": 4,
+          "x": 248.09,
+          "y": 310.52,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "6. Decided by (Office of the Registrar) and date",
+      "type": "text",
+      "role": "StevensED",
+      "required": true,
+      "areas": [
+        {
+          "page": 4,
+          "x": 248.09,
+          "y": 332.25,
+          "w": 301.59,
+          "h": 28.73
+        }
+      ]
+    },
+    {
+      "name": "6. Course evaluated",
+      "type": "text",
+      "role": "StevensED",
+      "required": false,
+      "areas": [
+        {
+          "page": 4,
+          "x": 248.09,
+          "y": 405.61,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "6. Instructor who conducted the consultation",
+      "type": "text",
+      "role": "StevensED",
+      "required": false,
+      "areas": [
+        {
+          "page": 4,
+          "x": 248.09,
+          "y": 427.34,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "6. Placement consultation date",
+      "type": "date",
+      "role": "StevensED",
+      "required": false,
+      "areas": [
+        {
+          "page": 4,
+          "x": 248.09,
+          "y": 449.06,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ],
+      "preferences": {
+        "format": "MM/DD/YYYY"
+      }
+    },
+    {
+      "name": "6. Consultation length in minutes (free up to 45)",
+      "type": "text",
+      "role": "StevensED",
+      "required": false,
+      "areas": [
+        {
+          "page": 4,
+          "x": 248.09,
+          "y": 470.79,
+          "w": 301.59,
+          "h": 28.73
+        }
+      ]
+    },
+    {
+      "name": "6. Private lesson admission (granted / not granted)",
+      "type": "text",
+      "role": "StevensED",
+      "required": false,
+      "areas": [
+        {
+          "page": 4,
+          "x": 248.09,
+          "y": 501.02,
+          "w": 301.59,
+          "h": 28.73
+        }
+      ]
+    },
+    {
+      "name": "6. Reason, if not granted (2)",
+      "type": "text",
+      "role": "StevensED",
+      "required": false,
+      "areas": [
+        {
+          "page": 4,
+          "x": 248.09,
+          "y": 531.26,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "6. Admission valid through (term), if not used",
+      "type": "text",
+      "role": "StevensED",
+      "required": false,
+      "areas": [
+        {
+          "page": 4,
+          "x": 248.09,
+          "y": 552.98,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "6. Recorded by (Office of the Registrar) and date",
+      "type": "text",
+      "role": "StevensED",
+      "required": false,
+      "areas": [
+        {
+          "page": 4,
+          "x": 248.09,
+          "y": 574.71,
+          "w": 301.59,
+          "h": 28.73
+        }
+      ]
+    }
+  ]
+}

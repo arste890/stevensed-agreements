@@ -1,0 +1,251 @@
+{
+  "name": "Media Release Consent Form (FRM-301-A, Version 4.0)",
+  "pdf": "forms/pdf/FRM-301-A_v4.0.pdf",
+  "pdfSha256": "46bc2294fc1a3b71d054f10b31f09de29951e7a5445b0f307194acd7b13e4db6",
+  "fields": [
+    {
+      "name": "1. Student name",
+      "type": "text",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 1,
+          "x": 248.09,
+          "y": 373.69,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "1. Academic year",
+      "type": "text",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 1,
+          "x": 248.09,
+          "y": 395.41,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "2. (Recommended by StevensED) All uses. StevensED may use",
+      "type": "checkbox",
+      "role": "Student",
+      "required": false,
+      "areas": [
+        {
+          "page": 1,
+          "x": 63.94,
+          "y": 646.62,
+          "w": 7,
+          "h": 7
+        }
+      ]
+    },
+    {
+      "name": "2. (a) Internal instructional use of photos and media",
+      "type": "checkbox",
+      "role": "Student",
+      "required": false,
+      "areas": [
+        {
+          "page": 2,
+          "x": 63.94,
+          "y": 191.48,
+          "w": 7,
+          "h": 7
+        }
+      ]
+    },
+    {
+      "name": "2. (b) Recital and performance programs. My name printed",
+      "type": "checkbox",
+      "role": "Student",
+      "required": false,
+      "areas": [
+        {
+          "page": 2,
+          "x": 63.94,
+          "y": 231.8,
+          "w": 7,
+          "h": 7
+        }
+      ]
+    },
+    {
+      "name": "2. (c) StevensED and Music Academy websites (StevensED.org, music.StevensED.org",
+      "type": "checkbox",
+      "role": "Student",
+      "required": false,
+      "areas": [
+        {
+          "page": 2,
+          "x": 63.94,
+          "y": 268.84,
+          "w": 7,
+          "h": 7
+        }
+      ]
+    },
+    {
+      "name": "2. (d) StevensED social media accounts",
+      "type": "checkbox",
+      "role": "Student",
+      "required": false,
+      "areas": [
+        {
+          "page": 2,
+          "x": 63.94,
+          "y": 283.61,
+          "w": 7,
+          "h": 7
+        }
+      ]
+    },
+    {
+      "name": "2. (e) News and press. Sharing media with, or",
+      "type": "checkbox",
+      "role": "Student",
+      "required": false,
+      "areas": [
+        {
+          "page": 2,
+          "x": 63.94,
+          "y": 298.37,
+          "w": 7,
+          "h": 7
+        }
+      ]
+    },
+    {
+      "name": "2. (f) Audio and video of performances. Publishing recordings",
+      "type": "checkbox",
+      "role": "Student",
+      "required": false,
+      "areas": [
+        {
+          "page": 2,
+          "x": 63.94,
+          "y": 313.14,
+          "w": 7,
+          "h": 7
+        }
+      ]
+    },
+    {
+      "name": "2. (g) Live-streaming of recitals. Including me in a",
+      "type": "checkbox",
+      "role": "Student",
+      "required": false,
+      "areas": [
+        {
+          "page": 2,
+          "x": 63.94,
+          "y": 340.68,
+          "w": 7,
+          "h": 7
+        }
+      ]
+    },
+    {
+      "name": "2. Name with images",
+      "type": "radio",
+      "role": "Student",
+      "required": false,
+      "options": [
+        "No name",
+        "First name only",
+        "First name and last initial",
+        "Full name"
+      ],
+      "areas": [
+        {
+          "page": 2,
+          "x": 63.94,
+          "y": 377.72,
+          "w": 7,
+          "h": 7,
+          "option": "No name"
+        },
+        {
+          "page": 2,
+          "x": 63.94,
+          "y": 392.48,
+          "w": 7,
+          "h": 7,
+          "option": "First name only"
+        },
+        {
+          "page": 2,
+          "x": 63.94,
+          "y": 407.25,
+          "w": 7,
+          "h": 7,
+          "option": "First name and last initial"
+        },
+        {
+          "page": 2,
+          "x": 63.94,
+          "y": 422.02,
+          "w": 7,
+          "h": 7,
+          "option": "Full name"
+        }
+      ]
+    },
+    {
+      "name": "Student — Signature",
+      "type": "signature",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 4,
+          "x": 61.2,
+          "y": 234.27,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    },
+    {
+      "name": "Student — Date",
+      "type": "date",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 4,
+          "x": 372.83,
+          "y": 234.27,
+          "w": 177.96,
+          "h": 22
+        }
+      ],
+      "preferences": {
+        "format": "MM/DD/YYYY"
+      }
+    },
+    {
+      "name": "Student — Printed name",
+      "type": "text",
+      "role": "Student",
+      "required": true,
+      "areas": [
+        {
+          "page": 4,
+          "x": 61.2,
+          "y": 272.02,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    }
+  ]
+}
