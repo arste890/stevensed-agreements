@@ -3,5 +3,8 @@
 <div class="form-control">
   <%= f.label :role, class: 'label' %>
   <%= f.select :role, User::ROLES.map { |role| [t(role, default: role.humanize), role] }, {}, class: 'base-select' %>
+  <% if f.object.errors[:role].any? %>
+    <label class="label"><span class="label-text-alt text-red-500"><%= f.object.errors[:role].first %></span></label>
+  <% end %>
   <label class="label"><span class="label-text-alt"><%= t('stevensed.roles_hint') %></span></label>
 </div>

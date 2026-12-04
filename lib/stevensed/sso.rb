@@ -15,6 +15,7 @@ module Stevensed
     # config/initializers/stevensed_sso_session.rb).
     SESSION_KEY = 'stevensed_sso'
     OIDC_PROVIDER = 'stevensed'
+    SAML_PROVIDER = 'saml'
 
     module_function
 
@@ -126,13 +127,21 @@ module Stevensed
       email = info['email'].to_s.downcase.strip
       raise Error, 'Your account has no email address.' if email.blank?
 
-      verified = raw.key?('email_verified') ? ActiveModel::Type::Boolean.new.cast(raw['email_verified']) : true
-      raise Error, 'Your email address is not verified.' unless verified
+      raise Error, 'Your email address is not verified.' unless email_verified?(auth, raw)
 
       role = map_role(raw['role'] || saml_role(auth))
       raise Error, 'Your account does not have access to this service.' if role.nil?
 
       [email, role]
+    end
+
+    # Only an explicit email_verified of true counts; a missing claim is not verified. (Identity always sends it
+    # with the email scope, which Agreements requests, so this changes nothing for StevensED accounts.) SAML has no
+    # such claim: the signed assertion of the identity provider set up in Settings vouches for the email.
+    def email_verified?(auth, raw)
+      return true if auth.provider.to_s == SAML_PROVIDER
+
+      ActiveModel::Type::Boolean.new.cast(raw['email_verified']) == true
     end
 
     def saml_role(auth)
