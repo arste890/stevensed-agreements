@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily StevensED Agreements list of SIS forms waiting for an official
+
+[Timer]
+OnCalendar=*-*-* 14:00:00 UTC
+RandomizedDelaySec=600
+Persistent=true
+
+[Install]
+WantedBy=timers.target
