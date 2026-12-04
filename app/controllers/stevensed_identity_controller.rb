@@ -148,11 +148,11 @@ class StevensedIdentityController < ActionController::API
     return yield unless conn.adapter_name.match?(/postg/i)
 
     key = Zlib.crc32("stevensed-identity-envelope:#{request_id}")
-    conn.execute("SELECT pg_advisory_lock(#{key})")
+    conn.select_value(ActiveRecord::Base.sanitize_sql_array(['SELECT pg_advisory_lock(?)', key]))
     begin
       yield
     ensure
-      conn.execute("SELECT pg_advisory_unlock(#{key})")
+      conn.select_value(ActiveRecord::Base.sanitize_sql_array(['SELECT pg_advisory_unlock(?)', key]))
     end
   end
 
