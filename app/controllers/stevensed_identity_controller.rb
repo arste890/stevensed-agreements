@@ -78,7 +78,9 @@ class StevensedIdentityController < ActionController::API
 
     return [page, true, boundary] if page.any?
 
-    [completed_since(Time.zone.at(boundary)).where(completed_at: ...Time.zone.at(boundary + 1)).to_a, true, boundary + 1]
+    whole_second = completed_since(Time.zone.at(boundary)).where(completed_at: ...Time.zone.at(boundary + 1))
+
+    [whole_second.to_a, true, boundary + 1]
   end
 
   def envelope_request_problem(body)
