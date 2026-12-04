@@ -23,19 +23,13 @@ class StevensedIdentityController < ActionController::API
     limit = params[:limit].to_i.clamp(1, MAX_EVENTS)
     limit = 100 if params[:limit].blank?
 
-    submissions = Submission.where.not(completed_at: nil).where(completed_at: since..)
-                            .joins(:template).where(templates: { external_id: managed_external_ids })
-                            .preload(:template, submitters: { documents_attachments: :blob })
-                            .order(:completed_at, :id).limit(limit + 1).to_a
-
-    more = submissions.size > limit
-    submissions = submissions.first(limit)
+    submissions, more, next_since = events_page(completed_since(since).limit(limit + 1).to_a, limit)
 
     events = submissions.map do |s|
       Stevensed::IdentityEvents.build('envelope.completed', s, event_id: "agr_#{s.id}_completed", at: s.completed_at)
     end
 
-    render json: { events:, more:, next_since: submissions.last&.completed_at&.to_i }
+    render json: { events:, more:, next_since: }
   end
 
   def create_envelope
@@ -64,6 +58,28 @@ class StevensedIdentityController < ActionController::API
   end
 
   private
+
+  def completed_since(since)
+    Submission.where.not(completed_at: nil).where(completed_at: since..)
+              .joins(:template).where(templates: { external_id: managed_external_ids })
+              .preload(:template, submitters: { documents_attachments: :blob })
+              .order(:completed_at, :id)
+  end
+
+  # `since` is inclusive and `next_since` is whole seconds, so a page must end on a second boundary: otherwise the
+  # rest of the last second came back on the next page, and more than `limit` completions in one second looped
+  # forever. When there is more, the completions of the page's last second move to the next page; when that second
+  # holds the whole page, all of its completions are returned and the next page starts at the second after it.
+  def events_page(rows, limit)
+    return [rows, false, rows.last&.completed_at&.to_i] if rows.size <= limit
+
+    boundary = rows[limit - 1].completed_at.to_i
+    page = rows.first(limit).reject { |s| s.completed_at.to_i == boundary }
+
+    return [page, true, boundary] if page.any?
+
+    [completed_since(Time.zone.at(boundary)).where(completed_at: ...Time.zone.at(boundary + 1)).to_a, true, boundary + 1]
+  end
 
   def envelope_request_problem(body)
     household_id = body[:household_id].to_s
