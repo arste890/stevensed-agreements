@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_140000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "btree_gin"
   enable_extension "pg_catalog.plpgsql"
@@ -369,6 +369,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_120000) do
     t.bigint "withdrawn_by_user_id"
     t.index ["account_id", "email"], name: "index_stevensed_esign_consents_on_account_id_and_email"
     t.index ["submitter_id"], name: "index_stevensed_esign_consents_on_submitter_id", unique: true, where: "(submitter_id IS NOT NULL)"
+  end
+
+  create_table "stevensed_official_digests", force: :cascade do |t|
+    t.date "sent_on", null: false
+    t.datetime "sent_at", null: false
+    t.jsonb "counts", default: {}, null: false
+    t.jsonb "submission_ids", default: [], null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["sent_on"], name: "index_stevensed_official_digests_on_sent_on", unique: true
   end
 
   create_table "stevensed_retention_disposals", force: :cascade do |t|

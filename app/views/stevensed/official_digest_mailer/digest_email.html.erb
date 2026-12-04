@@ -1,0 +1,17 @@
+<% content_for(:preheader, "#{@total} SIS #{@total == 1 ? 'form waits' : 'forms wait'} for a StevensED official.") %>
+<%= render 'shared/email_heading', eyebrow: 'Daily list', title: 'Forms waiting for a StevensED official' %>
+<p>The family has signed each form below, and the StevensED signature is still open. Open a form in StevensED Agreements to complete it.</p>
+<ul>
+  <% Stevensed::OfficialDigest::KINDS.each do |kind| %>
+    <li><%= Stevensed::OfficialDigestMailer::KIND_LABELS[kind] %>: <%= @counts[kind] %></li>
+  <% end %>
+</ul>
+<% Stevensed::OfficialDigest::KINDS.each do |kind| %>
+  <% next if @items[kind].blank? %>
+  <p><b><%= Stevensed::OfficialDigestMailer::KIND_LABELS[kind] %></b></p>
+  <ul>
+    <% @items[kind].each do |item| %>
+      <li><%= item.form_key %>, student <%= item.student_id.presence || 'without a SIS ID' %>, waiting <%= Stevensed::OfficialDigest.waited(item.waiting_since, @now) %>: <%= link_to "envelope #{item.submission_id}", item.url %></li>
+    <% end %>
+  </ul>
+<% end %>

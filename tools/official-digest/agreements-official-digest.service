@@ -1,0 +1,7 @@
+[Unit]
+Description=StevensED Agreements: daily list of SIS forms waiting for a StevensED official
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/agreements-official-digest

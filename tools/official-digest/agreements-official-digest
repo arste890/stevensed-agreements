@@ -1,0 +1,12 @@
+#!/bin/bash
+# StevensED Agreements: daily email of SIS forms waiting for a StevensED official (Stevensed::OfficialDigest).
+# Installed at /usr/local/sbin/agreements-official-digest and run by agreements-official-digest.timer. The app sends
+# at most one email a day and nothing unless STEVENSED_SIS_SIGNING_ENABLED is "true" and STEVENSED_SIS_OFFICIAL_EMAIL
+# is set in the app's environment. Logs the outcome with counts only.
+set -o pipefail
+out=$(docker exec -w /app docuseal bin/rails runner "puts Stevensed::OfficialDigest.call.to_json" 2>&1 | grep -v -e "Unable to run" -e "called from" -e emulated -e DEPRECATION)
+rc=$?
+logger -t agreements-official-digest "rc=$rc $(echo "$out" | tail -1 | cut -c1-900)"
+if [ $rc -ne 0 ] || ! echo "$out" | tail -1 | grep -q '"sent"'; then
+  exit 1
+fi
