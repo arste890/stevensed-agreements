@@ -27,6 +27,7 @@
 #  reset_password_token   :string
 #  role                   :string           not null
 #  sign_in_count          :integer          default(0), not null
+#  stevensed_session_version :integer       default(0), not null
 #  unconfirmed_email      :string
 #  unlock_token           :string
 #  uuid                   :string           not null
@@ -93,8 +94,27 @@ class User < ApplicationRecord
     super && !archived_at? && !account.archived_at?
   end
 
+  # StevensED: set for a sign-in through single sign-on, whose session must end when identity ends it.
+  attr_accessor :stevensed_skip_remember
+
+  # Password sign-ins are always remembered. A single sign-on session is not: identity decides how long it lasts.
   def remember_me
-    true
+    !stevensed_skip_remember
+  end
+
+  # StevensED: Devise checks this salt for the session on every request and in the remember-me cookie, so raising
+  # stevensed_session_version ends them all. At zero (or before the column exists) the salt is Devise's own, so
+  # deploying this signs no one out.
+  def authenticatable_salt
+    version = has_attribute?(:stevensed_session_version) ? stevensed_session_version.to_i : 0
+
+    version.zero? ? super : "#{super}.#{version}"
+  end
+
+  # Ends every session and remember-me cookie of this user, in every browser.
+  def end_all_sessions!
+    self.class.where(id:).update_all('stevensed_session_version = stevensed_session_version + 1')
+    reload
   end
 
   def sidekiq?

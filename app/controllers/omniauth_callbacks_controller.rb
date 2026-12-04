@@ -9,6 +9,11 @@ class OmniauthCallbacksController < ApplicationController
   def callback
     user = Stevensed::Sso.find_or_create_user(request.env['omniauth.auth'])
 
+    # StevensED: no remember-me cookie for a single sign-on session, and none left from an earlier password sign-in
+    # in this browser, so identity's back-channel logout ends the session here.
+    user.stevensed_skip_remember = true
+    cookies.delete('remember_user_token', Rails.configuration.session_options.slice(:path, :domain, :secure)
+                                                                           .merge(user.rememberable_options))
     sign_in(:user, user)
 
     # StevensED: record that this session came through auth.stevensed.org (staff countersigning relies on it).
