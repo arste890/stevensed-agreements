@@ -39,8 +39,8 @@ describe Stevensed::IdentityEvents do
                                         'parent_email' => 'pat@family.test', 'choice' => 'consent',
                                         'section_11_complete' => true)
       expect(event['facts']['section_11']).to eq('verified_on' => '2026-11-20', 'staff' => 'Alec Stevens',
-                                                 'form_version' => '4.9', 'method_label' => 'Video call or in person',
-                                                 'method' => 'in_person')
+                                                 'form_version' => '4.9', 'template_version' => '4.9',
+                                                 'method_label' => 'Video call or in person', 'method' => 'in_person')
       expect(event['signers'].map { |s| s.slice('role', 'staff') })
         .to eq([{ 'role' => 'Parent', 'staff' => false }, { 'role' => 'StevensED', 'staff' => true }])
       expect(event['facts']['student_birth_date']).to eq('2016-04-03')
