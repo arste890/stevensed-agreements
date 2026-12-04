@@ -44,21 +44,23 @@ class StevensedIdentityController < ActionController::API
 
     return error(problem) if problem
 
-    if (existing = existing_for(body[:request_id].to_s))
-      return render json: envelope_json(existing.submission, repeated: true)
+    with_request_lock(body[:request_id].to_s) do
+      if (existing = existing_for(body[:request_id].to_s))
+        return render json: envelope_json(existing.submission, repeated: true)
+      end
+
+      template = current_template(body[:form_key].to_s)
+
+      return error("no version of #{body[:form_key]} is in effect", status: :not_found) unless template
+
+      user = sender(template, body[:sent_by])
+
+      return error('no Agreements user can send this envelope', status: :unprocessable_content) unless user
+
+      submissions = create_submissions(template, user, body)
+
+      render json: envelope_json(submissions.first), status: :created
     end
-
-    template = current_template(body[:form_key].to_s)
-
-    return error("no version of #{body[:form_key]} is in effect", status: :not_found) unless template
-
-    user = sender(template, body[:sent_by])
-
-    return error('no Agreements user can send this envelope', status: :unprocessable_content) unless user
-
-    submissions = create_submissions(template, user, body)
-
-    render json: envelope_json(submissions.first), status: :created
   rescue Submissions::CreateFromSubmitters::BaseError, Submitters::NormalizeValues::BaseError => e
     error(e.message, status: :unprocessable_content)
   end
@@ -135,6 +137,23 @@ class StevensedIdentityController < ActionController::API
 
   def managed_external_ids
     Stevensed::IdentityEvents.managed_external_ids
+  end
+
+  # Two requests with the same request_id at once both found no envelope and both created one. A PostgreSQL
+  # advisory lock per request_id makes the check and the creation one step for that ID; other IDs are not held up.
+  # The lock is per session and released in `ensure`, so it never outlives the request. On another database (the
+  # SQLite fallback) there is no lock, as before.
+  def with_request_lock(request_id)
+    conn = ActiveRecord::Base.connection
+    return yield unless conn.adapter_name.match?(/postg/i)
+
+    key = Zlib.crc32("stevensed-identity-envelope:#{request_id}")
+    conn.execute("SELECT pg_advisory_lock(#{key})")
+    begin
+      yield
+    ensure
+      conn.execute("SELECT pg_advisory_unlock(#{key})")
+    end
   end
 
   def existing_for(request_id)
