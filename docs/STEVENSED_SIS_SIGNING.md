@@ -6,7 +6,7 @@ The SIS (sis.stevensed.org) asks Agreements for the forms a step needs, opens ea
 |---|---|---|
 | `STEVENSED_SIS_SECRET` | Shared secret for requests from the SIS (`/stevensed/sis/*`). Unset: every SIS endpoint answers 503. | Secret store, the same value as the SIS's. |
 | `STEVENSED_SIS_SENDER_EMAIL` | The Agreements user the SIS's submissions are created by. Unset or not a user: the template's author. | The registrar's Agreements user. |
-| `STEVENSED_SIS_OFFICIAL_EMAIL` | The address on the StevensED slot of SIS forms (the office that countersigns when a person must). Unset: the sender's address. | The countersigning office's Agreements user. |
+| `STEVENSED_SIS_OFFICIAL_EMAIL` | The address on the StevensED slot of SIS forms (the office that countersigns when a person must). Unset: the sender's address. | `admin@stevensed.org` (Alec Stevens's decision; set by the production operator, docuseal-oracle, at deploy). |
 | `STEVENSED_SIS_EVENTS_URL` | Where events are posted, for example `https://sis.stevensed.org/api/integrations/agreements/events`. Unset: events are stored and served by `GET /stevensed/sis/events`, not posted. | The SIS's events URL. |
 | `STEVENSED_SIS_EVENTS_SECRET` | Shared secret for events posted to the SIS. | Secret store, the same value as the SIS's. |
 | `STEVENSED_COUNTERSIGN_NAME` | Printed name on the automatic StevensED countersignature (FRM-103, FRM-104, FRM-201, FRM-202). It has no default: unset, nothing is countersigned automatically and the slot waits for an official. | `Alec Stevens` (Alec Stevens's decision of December 3, 2026: "Just print by name. Alec Stevens"). The name only, with no title. |
