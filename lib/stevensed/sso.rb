@@ -8,6 +8,11 @@ module Stevensed
     ROLE_MAP = JSON.parse(ENV.fetch('SSO_ROLE_MAP', '{"admin":"admin","staff":"editor","teacher":"editor"}'))
     CLIENT_ROLES = ENV.fetch('SSO_CLIENT_ROLES', 'guardian,parent,client').split(',').map(&:strip)
 
+    # Identity's Agreements entitlements (the `entitlements` claim at /userinfo, sent once identity turns on
+    # RBAC_CLAIMS), strongest first. Each is the User role of the same name. President and Administrator receive
+    # every key, so the strongest one present wins.
+    ENTITLEMENT_ROLES = [User::ADMIN_ROLE, User::EDITOR_ROLE, User::VIEWER_ROLE, User::CLIENT_ROLE].freeze
+
     Error = Class.new(StandardError)
 
     # The browser session records a sign-in through auth.stevensed.org (OpenID Connect provider "stevensed"), so
@@ -67,6 +72,16 @@ module Stevensed
       }.compact
     end
 
+    # The User role for an `entitlements` claim: the strongest Agreements key present, or nil when there is none (an
+    # empty array, unknown keys only, or a value that is not an array).
+    def entitlement_role(entitlements)
+      return unless entitlements.is_a?(Array)
+
+      keys = entitlements.map { |key| key.to_s.downcase.strip }
+
+      ENTITLEMENT_ROLES.find { |role| keys.include?(role) }
+    end
+
     def map_role(idp_role)
       idp_role = idp_role.to_s.downcase
 
@@ -116,9 +131,43 @@ module Stevensed
       account = Account.order(:id).first
       raise Error, 'This service is not set up yet.' unless account
 
-      user = User.find_by(email:)
+      user = linked_user(auth) || user_by_email(email, auth)
 
-      user ? update_user(user, auth, info, role) : create_user(account, auth, info, email, role)
+      user ? update_user(user, auth, info, email, role) : create_user(account, auth, info, email, role)
+    end
+
+    # The user linked to this identity account. The link (UserConfig CONFIG_KEY) keeps the provider and the
+    # permanent account id (`sub`), so a change of email address at identity still finds the same user.
+    def linked_user(auth)
+      link_for(auth.provider, auth.uid)&.user
+    end
+
+    def link_for(provider, sub)
+      return if provider.blank? || sub.blank?
+
+      sub = sub.to_s
+      pattern = "%#{UserConfig.sanitize_sql_like(sub.to_json)}%"
+
+      UserConfig.where(key: CONFIG_KEY).where('value LIKE ?', pattern).preload(:user).find do |config|
+        config.value.is_a?(Hash) && config.value['sub'] == sub && config.value['provider'] == provider.to_s
+      end
+    end
+
+    # A user not yet linked is matched once by email address and then linked. A user already linked to another
+    # account at the same provider is refused rather than taken over.
+    def user_by_email(email, auth)
+      user = User.find_by(email:)
+      return unless user
+
+      value = user.user_configs.find_by(key: CONFIG_KEY)&.value
+      linked_elsewhere = value.is_a?(Hash) && value['provider'] == auth.provider.to_s &&
+                         value['sub'].present? && value['sub'] != auth.uid.to_s
+
+      if linked_elsewhere
+        raise Error, 'Your email address belongs to another account here. Contact legal@stevensed.org.'
+      end
+
+      user
     end
 
     def validate!(auth, info)
@@ -129,7 +178,9 @@ module Stevensed
 
       raise Error, 'Your email address is not verified.' unless email_verified?(auth, raw)
 
-      role = map_role(raw['role'] || saml_role(auth))
+      # Identity's entitlements decide when the claim is present; without it (RBAC_CLAIMS off, or SAML) the
+      # identity role goes through SSO_ROLE_MAP and SSO_CLIENT_ROLES as before.
+      role = raw.key?('entitlements') ? entitlement_role(raw['entitlements']) : map_role(raw['role'] || saml_role(auth))
       raise Error, 'Your account does not have access to this service.' if role.nil?
 
       [email, role]
@@ -151,14 +202,20 @@ module Stevensed
       Array(response.attributes.multi(:role)).first
     end
 
-    def update_user(user, auth, info, role)
+    def update_user(user, auth, info, email, role)
       raise Error, 'Your account is not active.' if user.archived_at?
 
       link = user.user_configs.find_or_initialize_by(key: CONFIG_KEY)
-      # A local account signing in by SSO for the first time is linked and keeps its role.
-      managed = link.persisted? && link.value.is_a?(Hash) && link.value['managed'] == true
-      link.value = { 'provider' => auth.provider, 'sub' => auth.uid, 'managed' => managed }
-      user.role = role if managed
+      value = link.value.is_a?(Hash) ? link.value : {}
+      # A local account signing in by SSO for the first time is linked and keeps its role (break-glass).
+      managed = link.persisted? && value['managed'] == true
+      link.value = value.merge('provider' => auth.provider, 'sub' => auth.uid, 'managed' => managed)
+
+      if managed
+        user.role = role
+        # Identity is authoritative for a managed user's email address, unless another user here already has it.
+        user.email = email if user.email != email && !User.where.not(id: user.id).exists?(email:)
+      end
 
       user.first_name = info['first_name'].presence || user.first_name
       user.last_name = info['last_name'].presence || user.last_name
