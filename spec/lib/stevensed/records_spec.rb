@@ -23,6 +23,15 @@ describe Stevensed::Records do
     submission
   end
 
+  describe '.document_id' do
+    it 'is the upper-case MD5 of the slug, as the audit trail and identity have it' do
+      submission = signed(new_template, 'parent@example.org')
+      submission.update!(slug: 'abc123')
+      expect(described_class.document_id(submission)).to eq('E99A18C428CB38D5F260853678922E03')
+      expect(described_class.document_id(submission)).to eq(Digest::MD5.hexdigest(submission.slug).upcase)
+    end
+  end
+
   describe '.supersede_earlier!' do
     it 'archives the same family\'s earlier version, links it and records an event' do
       earlier = signed(old_template, 'family@example.org', completed_at: 2.days.ago)
