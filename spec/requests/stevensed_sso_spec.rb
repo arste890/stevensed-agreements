@@ -45,6 +45,20 @@ describe 'StevensED single sign-on callback' do
     expect(User.exists?(email: 'teacher@example.org')).to be(false)
   end
 
+  it 'refuses a person identity gives no Agreements entitlement' do
+    callback(oidc_auth(raw: { 'role' => 'staff', 'entitlements' => [] }))
+
+    expect(flash[:alert]).to eq('Your account does not have access to this service.')
+    expect(User.exists?(email: 'teacher@example.org')).to be(false)
+  end
+
+  it 'gives the role from the entitlements claim when identity sends it' do
+    callback(oidc_auth(raw: { 'role' => 'teacher', 'entitlements' => ['viewer'] }))
+
+    expect(response).to redirect_to(root_path)
+    expect(User.find_by!(email: 'teacher@example.org').role).to eq(User::VIEWER_ROLE)
+  end
+
   it 'refuses an unverified email address' do
     auth = oidc_auth
     auth.extra.raw_info.delete('email_verified')
