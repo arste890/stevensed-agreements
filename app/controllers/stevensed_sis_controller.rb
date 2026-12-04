@@ -1,0 +1,161 @@
+# frozen_string_literal: true
+
+# StevensED: requests from the SIS, signed with STEVENSED_SIS_SECRET (Stevensed::Sis.verify_request). Contract:
+# contracts/sis-agreements/v1, README section 1.
+#
+#   POST /stevensed/sis/requests                 one submission per form (Stevensed::SisRequests); 201, or 200 with
+#                                                "repeated": true for the same request_id and body
+#   POST /stevensed/sis/submitters/:id/embed     { embed_url, expires_at } for one family signer
+#   POST /stevensed/sis/submitters/:id/email     sends the normal invitation; { submitter_id, sent_at }
+#   POST /stevensed/sis/submissions/:id/void     { reason }: archives the submission; { submission_id, archived_at }
+#
+# Only submitters and submissions created through POST /stevensed/sis/requests can be reached. Errors are
+# { "error": "<code>", "message": "..." }: 401 stale_timestamp or bad_signature, 503 not_configured when
+# STEVENSED_SIS_SECRET is unset, 400 invalid_request for a body that does not match the schema, 409 request_conflict,
+# 422 with the codes of Stevensed::SisRequests, 404 not_found, and 422 not_signable.
+class StevensedSisController < ActionController::API
+  EMBED_LIFETIME = 5.minutes
+  VOID_REASON_LIMIT = 500
+
+  before_action :verify_signature
+
+  def create_request
+    body = parsed_body
+
+    return error('invalid_request', 'the body is not JSON', :bad_request) if body.nil?
+
+    problem = Stevensed::SisRequests.shape_problem(body)
+
+    return error('invalid_request', problem, :bad_request) if problem
+    return if answered_before?(body)
+
+    plans, refusal = Stevensed::SisRequests.plan(body)
+
+    return refusal_error(refusal) if refusal
+
+    answer, submissions = Stevensed::SisRequests.create!(body, plans, raw_body: request.raw_post)
+    Stevensed::SisRequests.after_commit!(body, submissions)
+
+    render json: answer, status: :created
+  rescue ActiveRecord::RecordNotUnique
+    answered_before?(body) || error('request_conflict', 'request_id is being processed', :conflict)
+  rescue Submissions::CreateFromSubmitters::BaseError, Submitters::NormalizeValues::BaseError => e
+    error('invalid_request', e.message, :unprocessable_content)
+  end
+
+  def embed
+    submitter = family_submitter
+
+    return unless submitter
+
+    url = Rails.application.routes.url_helpers.submit_form_url(slug: submitter.slug, **Docuseal.default_url_options)
+
+    render json: { embed_url: url, expires_at: (Time.current + EMBED_LIFETIME).utc.iso8601 }
+  end
+
+  def email
+    submitter = family_submitter
+
+    return unless submitter
+
+    submitter.preferences = submitter.preferences.to_h.merge('send_email' => true)
+    submitter.save!
+
+    SendSubmitterInvitationEmailJob.perform_async('submitter_id' => submitter.id)
+
+    render json: { submitter_id: submitter.id, sent_at: Time.current.utc.iso8601 }
+  end
+
+  def void
+    submission = Submission.find_by(id: params[:id])
+
+    return error('not_found', 'no such submission', :not_found) unless submission && sis_submission?(submission)
+
+    unless submission.archived_at?
+      reason = parsed_body.to_h['reason'].to_s.delete('<>').squish.first(VOID_REASON_LIMIT).presence
+
+      Stevensed::Records.archive!(submission, signer: submission.submitters.min_by(&:id),
+                                              event_type: 'stevensed_archived',
+                                              info: { 'kind' => 'sis', 'reason' => 'withdrawn', 'note' => reason,
+                                                      'user_name' => 'the SIS' })
+
+      WebhookUrls.enqueue_events(submission, 'submission.archived')
+    end
+
+    render json: { submission_id: submission.id, archived_at: submission.archived_at.utc.iso8601 }
+  end
+
+  private
+
+  def verify_signature
+    case Stevensed::Sis.verify_request(request)
+    when :ok then nil
+    when :unconfigured then error('not_configured', 'the SIS channel is not configured', :service_unavailable)
+    when :stale_timestamp then error('stale_timestamp', 'the timestamp is more than 300 seconds off', :unauthorized)
+    else error('bad_signature', 'the signature does not match', :unauthorized)
+    end
+  end
+
+  def parsed_body
+    raw = request.raw_post.to_s
+
+    raw.blank? ? {} : JSON.parse(raw)
+  rescue JSON::ParserError
+    nil
+  end
+
+  # Renders the stored answer (200, repeated) or a 409, and returns true, when the request_id was answered before.
+  def answered_before?(body)
+    stored = StevensedSisRequest.find_by(request_id: body['request_id'])
+
+    return false unless stored
+
+    if stored.body_sha256 == Stevensed::SisRequests.body_sha256(request.raw_post)
+      render json: stored.response.merge('repeated' => true)
+    else
+      error('request_conflict', 'request_id was used with a different body', :conflict)
+    end
+
+    true
+  end
+
+  def refusal_error(refusal)
+    render json: { error: refusal.code, message: refusal.message, form_index: refusal.form_index,
+                   form_key: refusal.form_key }, status: :unprocessable_content
+  end
+
+  # A family signer created through POST /stevensed/sis/requests that can still sign.
+  def family_submitter
+    submitter = Submitter.find_by(id: params[:id])
+
+    unless submitter && Stevensed::Sis.sis_submitter?(submitter)
+      error('not_found', 'no such submitter', :not_found)
+
+      return
+    end
+
+    unless signable?(submitter)
+      error('not_signable', 'this signer cannot sign now', :unprocessable_content)
+
+      return
+    end
+
+    submitter
+  end
+
+  # The StevensED slot is signed in Agreements (by Agreements or an official), never through the SIS.
+  def signable?(submitter)
+    role = submitter.submission.template_submitters.to_a.find { |s| s['uuid'] == submitter.uuid }&.dig('name')
+
+    !Stevensed::Sis.staff_role?(role) && !submitter.completed_at? && !submitter.declined_at? &&
+      !submitter.submission.archived_at? && !submitter.submission.expired?
+  end
+
+  def sis_submission?(submission)
+    Stevensed::Sis.sis_submission?(submission)
+  end
+
+  def error(code, message, status)
+    render json: { error: code, message: }, status:
+  end
+end
