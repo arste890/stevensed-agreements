@@ -9,6 +9,7 @@ http://pki.stevensed.org/ (and HTTPS). Private keys are generated and held in Or
 | `root-ca.crt` | StevensED Root CA | ECDSA P-384 (`stevensed-root-ca`) | 2026-11-26 to 2046-11-26 |
 | `document-signing-ca.crt` | StevensED Document Signing CA | ECDSA P-384 (`stevensed-document-signing-ca`) | 2026-11-26 to 2036-11-26 |
 | `stevensed-agreements.crt` | StevensED Agreements | RSA 3072 (`stevensed-agreements-signing`) | 2026-11-26 to 2029-11-26 |
+| `stevensed-registrar.crt` | StevensED Office of the Registrar | RSA 3072 (`stevensed-registrar-signing`) | Not issued yet: `tools/pki/issue.py registrar-leaf` |
 
 Revocation lists (`root-ca.crl`, `document-signing-ca.crl`) expire one year after issue and must be reissued
 before then with `tools/pki/issue.py crls` (Oracle session login required), then copied to
