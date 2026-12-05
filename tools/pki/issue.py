@@ -5,7 +5,8 @@ Private keys never leave the Vault. This script builds each to-be-signed structu
 sends only its digest to the Vault Sign API, and assembles the result. Output is public material only.
 
 Usage: issue.py <command> [--out DIR]
-  commands: root | intermediate | leaf | crls | all | verify
+  commands: root | intermediate | leaf | registrar-leaf | crls | all | verify
+  registrar-leaf: the Office of the Registrar's certificate for the SIS's official records (an RSA Vault key)
 Environment: OCI_CLI_PROFILE (default "stevensed", session-token profile), VAULT_* as below.
 """
 import argparse, base64, datetime as dt, hashlib, os, secrets, sys
@@ -24,6 +25,7 @@ KEYS = {
     'root': 'stevensed-root-ca',
     'intermediate': 'stevensed-document-signing-ca',
     'leaf': 'stevensed-agreements-signing',
+    'registrar': 'stevensed-registrar-signing',
 }
 NAMES = {
     'root': {'country_name': 'US', 'organization_name': 'StevensED LLC', 'common_name': 'StevensED Root CA'},
@@ -33,7 +35,15 @@ NAMES = {
              'organization_name': 'StevensED LLC',
              'organizational_unit_name': 'Office of Legal Operations and Institutional Compliance',
              'common_name': 'StevensED Agreements'},
+    'registrar': {'country_name': 'US', 'state_or_province_name': 'Utah', 'locality_name': 'Sandy',
+                  'organization_name': 'StevensED LLC', 'organizational_unit_name': 'Office of the Registrar',
+                  'common_name': 'StevensED Office of the Registrar'},
 }
+# The Vault keys each command signs with or certifies; only these are looked up, so a key that does not exist yet
+# (the Registrar's, before it is created) does not stop the other commands.
+NEEDS = {'root': ['root'], 'intermediate': ['root', 'intermediate'], 'leaf': ['intermediate', 'leaf'],
+         'registrar-leaf': ['intermediate', 'registrar'], 'crls': ['root', 'intermediate'],
+         'all': ['root', 'intermediate', 'leaf']}
 
 
 def oci_clients():
@@ -159,6 +169,25 @@ def cmd_leaf(out, k):
     write(out, 'stevensed-agreements.crt', build_cert('leaf', k['leaf'], 'intermediate', k['intermediate'], 3, exts))
 
 
+def cmd_registrar_leaf(out, k):
+    # The SIS signs official transcripts and enrollment verification letters (PAdES, RSA PKCS#1 v1.5 through the
+    # signer), so this key must be RSA.
+    if k['registrar'].algorithm != 'RSA':
+        raise SystemExit('stevensed-registrar-signing must be an RSA key')
+    exts = common_exts(k['registrar'], k['intermediate']) + [
+        ext('basic_constraints', {'ca': False}, critical=True),
+        ext('key_usage', {'digital_signature', 'non_repudiation'}, critical=True),
+        ext('extended_key_usage', ['1.3.6.1.5.5.7.3.36', '1.3.6.1.4.1.311.10.3.12', 'email_protection']),
+        ext('subject_alt_name', [x509.GeneralName(name='rfc822_name', value='admin@stevensed.org')]),
+        ext('crl_distribution_points', [{'distribution_point': {'full_name': [
+            gn_uri(f'{PKI}/document-signing-ca.crl')]}}]),
+        ext('authority_information_access', [{'access_method': 'ca_issuers', 'access_location':
+                                              gn_uri(f'{PKI}/document-signing-ca.crt')}]),
+    ]
+    write(out, 'stevensed-registrar.crt',
+          build_cert('registrar', k['registrar'], 'intermediate', k['intermediate'], 3, exts))
+
+
 def build_crl(issuer_kind, issuer_key, number, days=365):
     tbs = crl.TbsCertList({
         'version': 'v2',
@@ -187,14 +216,16 @@ def cmd_verify(out, _k=None):
     from cryptography import x509 as cx
     root = cx.load_der_x509_certificate((out / 'root-ca.crt').read_bytes())
     inter = cx.load_der_x509_certificate((out / 'document-signing-ca.crt').read_bytes())
-    leaf = cx.load_der_x509_certificate((out / 'stevensed-agreements.crt').read_bytes())
+    leaves = [cx.load_der_x509_certificate((out / f).read_bytes())
+              for f in ('stevensed-agreements.crt', 'stevensed-registrar.crt') if (out / f).exists()]
     root.verify_directly_issued_by(root)
     inter.verify_directly_issued_by(root)
-    leaf.verify_directly_issued_by(inter)
+    for leaf in leaves:
+        leaf.verify_directly_issued_by(inter)
     for f, issuer in (('root-ca.crl', root), ('document-signing-ca.crl', inter)):
         c = cx.load_der_x509_crl((out / f).read_bytes())
         assert c.is_signature_valid(issuer.public_key()), f
-    for c in (root, inter, leaf):
+    for c in (root, inter, *leaves):
         print(f'{c.subject.rfc4514_string()} | {c.not_valid_before_utc:%Y-%m-%d} to {c.not_valid_after_utc:%Y-%m-%d}'
               f' | sha256 {c.fingerprint(__import__("cryptography.hazmat.primitives.hashes", fromlist=["SHA256"]).SHA256()).hex()}')
     print('chain and CRL signatures verify')
@@ -202,15 +233,16 @@ def cmd_verify(out, _k=None):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument('command', choices=['root', 'intermediate', 'leaf', 'crls', 'all', 'verify'])
+    p.add_argument('command', choices=['root', 'intermediate', 'leaf', 'registrar-leaf', 'crls', 'all', 'verify'])
     p.add_argument('--out', default=str(Path(__file__).resolve().parent.parent.parent / 'public' / 'pki-files'))
     a = p.parse_args()
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
     if a.command == 'verify':
         return cmd_verify(out)
     cfg, mgmt, crypto = oci_clients()
-    k = {kind: VaultKey(cfg, mgmt, crypto, n) for kind, n in KEYS.items()}
-    steps = {'root': [cmd_root], 'intermediate': [cmd_intermediate], 'leaf': [cmd_leaf], 'crls': [cmd_crls],
+    k = {kind: VaultKey(cfg, mgmt, crypto, KEYS[kind]) for kind in NEEDS[a.command]}
+    steps = {'root': [cmd_root], 'intermediate': [cmd_intermediate], 'leaf': [cmd_leaf],
+             'registrar-leaf': [cmd_registrar_leaf], 'crls': [cmd_crls],
              'all': [cmd_root, cmd_intermediate, cmd_leaf, cmd_crls]}[a.command]
     for s in steps:
         s(out, k)
