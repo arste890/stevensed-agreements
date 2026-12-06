@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class PasswordsController < Devise::PasswordsController
+  include StevensedAuthPageSecurity # StevensED: strict CSP, never framed
+
   # rubocop:disable-next Rails/LexicallyScopedActionFilter
   skip_before_action :require_no_authentication, only: %i[edit update]
 
