@@ -105,4 +105,12 @@ describe 'POST /auth/backchannel-logout' do
 
     expect(response).to have_http_status(:service_unavailable)
   end
+
+  # StevensED (#25): identity posts here server to server; the answer never redirects, whatever the request carries.
+  it 'never redirects, even with a redir parameter' do
+    post '/auth/backchannel-logout', params: { logout_token: logout_token, redir: 'https://evil.example/' }
+
+    expect(response).to have_http_status(:ok)
+    expect(response.headers['Location']).to be_nil
+  end
 end
