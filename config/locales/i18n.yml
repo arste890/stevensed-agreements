@@ -25,7 +25,7 @@ en: &en
   upload_a_new_document: Upload a New Document
   billing: Billing
   hi_there: Hi there
-  templates_that_require_email_or_phone_2fa_cannot_be_used_via_a_shared_link: Templates that require email or phone 2FA cannot be used via a shared link.
+  templates_that_require_email_or_phone_2fa_cannot_be_used_via_a_shared_link: Templates that require email or phone multi-factor authentication cannot be used via a shared link.
   pro: Pro
   thanks: Thanks
   private: Private
@@ -33,9 +33,9 @@ en: &en
   your_email_address_has_been_released_immediately_you_can_now_be_added_to_your_company_team_without_waiting_for_the_deletion_period_to_end: Your email address has been released immediately. If you're joining a team, you can now be invited to your company team without waiting for the deletion period to end.
   make_all_newly_created_templates_private_to_their_creator_and_admins_by_default: Make all newly created templates private to their creator and admins by default.
   create_templates_with_admin_access_by_default: Create templates with admin access by default
-  require_email_2fa: Require email 2FA
+  require_email_2fa: Require email multi-factor authentication
   when_checked_each_signer_must_verify_their_email_with_a_one_time_code_before_accessing_the_document: When checked, each signer must verify their email with a one-time code before accessing the document.
-  require_phone_2fa: Require phone 2FA
+  require_phone_2fa: Require phone multi-factor authentication
   when_checked_each_signer_must_verify_their_phone_with_a_one_time_code_before_accessing_the_document: When checked, each signer must verify their phone with a one-time code before accessing the document.
   select: Select
   enabled: Enabled
@@ -84,8 +84,8 @@ en: &en
   reply_to: Reply to
   pending_by_me: Pending by me
   partially_completed: Partially completed
-  require_phone_2fa_to_open: Require phone 2FA to open
-  the_sender_has_requested_a_two_factor_authentication_via_one_time_password_sent_to_your_html: The sender has requested two-factor authentication via a one-time password sent to your <b>%{phone}</b> phone number.
+  require_phone_2fa_to_open: Require phone multi-factor authentication to open
+  the_sender_has_requested_a_two_factor_authentication_via_one_time_password_sent_to_your_html: The sender has requested multi-factor authentication via a one-time password sent to your <b>%{phone}</b> phone number.
   send_verification_code: Send verification code
   code_has_been_resent: Code has been re-sent
   invalid_code: Invalid code
@@ -239,7 +239,7 @@ en: &en
   app_url: App URL
   update: Update
   updating: Updating
-  force_2fa_with_authenticator_app: Force 2FA with Authenticator App
+  force_2fa_with_authenticator_app: Require multi-factor authentication with an authenticator app
   add_signature_id_to_the_documents: Add signature ID to the documents
   require_signing_reason: Require signing reason
   allow_typed_text_signatures: Allow typed text signatures
@@ -282,7 +282,7 @@ en: &en
   reset_password: Reset password
   resetting_password: Resetting password
   sign_in_with_name_account: 'Sign in with %{name} account'
-  two_factor_code_from_authenticator_app: Two-Factor Code from Authenticator App
+  two_factor_code_from_authenticator_app: Multi-factor authentication code from your authenticator app
   sign_up_in_docuseal_console_to_upgrade_on_premises_app_is_completely_standalone_console_is_used_only_to_manage_your_license: Sign up in DocuSeal Console to upgrade. On-premises app is completely standalone, Console is used only to manage your license.
   send_from_email: Send from Email
   optional: optional
@@ -327,12 +327,12 @@ en: &en
   confirm_password: Confirm new password
   save_password_and_sign_in: Save password and Sign in
   use_an_authenticator_mobile_app_like_google_authenticator_or_1password_to_scan_the_qr_code_below: Use an authenticator mobile app like Google Authenticator or 1Password to scan the QR code below.
-  remove_2fa: Remove 2FA
-  setup_2fa: Setup 2FA
-  2fa_has_been_configured: 2FA has been configured.
+  remove_2fa: Turn off multi-factor authentication
+  setup_2fa: Set up multi-factor authentication
+  2fa_has_been_configured: Multi-factor authentication is set up.
   code_is_invalid: Code is invalid
-  2fa_has_been_removed: 2FA has been removed.
-  2fa_has_been_set_up_already: 2FA has been set up already.
+  2fa_has_been_removed: Multi-factor authentication is turned off.
+  2fa_has_been_set_up_already: Multi-factor authentication is already set up.
   developer_newsletters: Developer Newsletters
   skip: Skip
   email_notifications: Email Notifications
@@ -384,9 +384,9 @@ en: &en
   initials_has_been_saved: Initials have been saved.
   initials_has_been_removed: Initials have been removed.
   change_password: Change Password
-  two_factor_authentication: Two-Factor Authentication
-  2fa_is_not_configured: 2FA is not configured
-  set_up_2fa: Set up 2FA
+  two_factor_authentication: Multi-factor authentication
+  2fa_is_not_configured: Multi-factor authentication is not set up
+  set_up_2fa: Set up multi-factor authentication
   contact_information_has_been_update: Contact information has been updated.
   password_has_been_changed: Password has been changed.
   email_integration: Email Integration
@@ -610,7 +610,7 @@ en: &en
   signature_valid: Signature valid
   signature_verification_failed: Signature verification failed
   contains_unsigned_changes_after_the_last_signature: Contains unsigned changes after the last signature
-  setup_2fa_to_continue: Setup 2FA to continue.
+  setup_2fa_to_continue: Set up multi-factor authentication to continue.
   create_a_new_account: Create a new account.
   you_are_already_signed_in: You are already signed in.
   please_sign_in: Please sign in.
@@ -893,7 +893,7 @@ en: &en
   request_email_otp_verification_with_shared_link: Request email OTP verification with shared link
   sms_rate_limit_exceeded: SMS rate limit exceeded
   invalid_phone_number: Invalid phone number
-  please_contact_the_requester_to_specify_your_phone_number_for_two_factor_authentication: Please contact the requester to specify your phone number for two-factor authentication.
+  please_contact_the_requester_to_specify_your_phone_number_for_two_factor_authentication: Please contact the requester to specify your phone number for multi-factor authentication.
   we_sent_a_one_time_verification_code_to_your_email_address_please_enter_the_code_below_to_continue: We've sent a one-time verification code to your email address. Please enter the code below to continue.
   re_send_code: Re-send Code
   email_verification: Email verification
@@ -926,7 +926,7 @@ en: &en
   efficient_search_with_search_index: Efficient search with search index
   reindex: Reindex
   build_search_index: Build Search Index
-  require_two_factor_authentication_2fa_with_an_authenticator_app_e_g_google_authenticator_authy_all_users_signing_documents_must_pass_the_second_factor_verification_using_a_secure_code_in_addition_to_their_password: Require two-factor authentication (2FA) with an authenticator app (e.g., Google Authenticator, Authy). All users signing documents must pass the second factor verification using a secure code in addition to their password.
+  require_two_factor_authentication_2fa_with_an_authenticator_app_e_g_google_authenticator_authy_all_users_signing_documents_must_pass_the_second_factor_verification_using_a_secure_code_in_addition_to_their_password: Require multi-factor authentication (MFA) with an authenticator app (e.g., Google Authenticator, Authy). All users signing documents must also verify with a secure code in addition to their password.
   add_a_unique_signature_id_and_timestamp_to_each_signature_for_audit_and_traceability_purposes_along_with_the_timestamp_part_of_docuseals_21_cfr_part_11_compliance_settings: "Add a unique Signature ID and timestamp to each signature for audit and traceability purposes along with the timestamp. Part of DocuSeal's 21 CFR Part 11 compliance settings."
   require_signer_to_provide_a_reason_for_signing_before_completing_their_signature_e_g_approvals_certifications_part_of_docuseals_21_cfr_part_11_compliance_settings: "Require signers to provide a reason for signing before completing their signature (e.g., approvals, certifications). Part of DocuSeal's 21 CFR Part 11 compliance settings."
   allow_signers_to_create_signatures_by_typing_their_name_instead_of_drawing_or_uploading_one: Allow signers to create signatures by typing their name instead of drawing or uploading one.
@@ -970,10 +970,10 @@ en: &en
   reports: Reports
   completed_submissions: Completed submissions
   sms: SMS
-  require_email_2fa_to_open: Require email 2FA to open
-  verification_required_refresh_the_page_and_pass_2fa: Verification required, refresh the page and pass 2FA.
-  the_sender_has_requested_a_two_factor_authentication_via_one_time_password_sent_to_your_email_html: The sender has requested two-factor authentication via a one-time password sent to your <b>%{email}</b> email.
-  please_contact_the_requester_to_specify_your_email_for_two_factor_authentication: Please contact the requester to specify your email for two-factor authentication.
+  require_email_2fa_to_open: Require email multi-factor authentication to open
+  verification_required_refresh_the_page_and_pass_2fa: Verification required. Refresh the page and complete multi-factor authentication.
+  the_sender_has_requested_a_two_factor_authentication_via_one_time_password_sent_to_your_email_html: The sender has requested multi-factor authentication via a one-time password sent to your <b>%{email}</b> email.
+  please_contact_the_requester_to_specify_your_email_for_two_factor_authentication: Please contact the requester to specify your email for multi-factor authentication.
   rate_limit_exceeded: Rate limit exceeded
   a_confirmation_email_has_been_sent_to_the_new_email_address: A confirmation email has been sent to the new email address.
   email_address_is_awaiting_confirmation_follow_the_link_in_the_email_to_confirm: "%{email} email address is awaiting confirmation. Follow the link in the email to confirm."
@@ -1022,7 +1022,7 @@ en: &en
   view_only_email_sent_to_recipients_that_need_to_only_review_the_documents: View only email sent to recipients that need to only review the documents.
   reminds_recipients_who_havent_completed_their_part_yet_to_sign_following_the_reminders_schedule: Reminds recipients who haven't completed their part yet to sign, following the reminders schedule.
   signature_request_sms_sent_to_recipients_with_a_link_to_review_and_sign: Signature request SMS sent to recipients with a link to review and sign.
-  phone_2fa_verification_text_message: Phone 2FA verification text message.
+  phone_2fa_verification_text_message: Phone multi-factor authentication text message.
   notification_email_sent_to_the_sender_user_and_bcc_addresses_once_the_submission_is_completed_by_all_parties: Notification email sent to the sender user and BCC addresses once the submission is completed by all parties.
   completed_documents_copy_email_sent_to_recipients_upon_completion_containing_their_documents: Completed documents copy email sent to recipients upon completion containing their documents.
   fields: Fields
