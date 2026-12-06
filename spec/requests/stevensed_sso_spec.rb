@@ -69,4 +69,37 @@ describe 'StevensED single sign-on callback' do
     expect(response).to redirect_to(new_user_session_path(local: 1))
     expect(flash[:alert]).to eq(I18n.t('stevensed.sso_failed'))
   end
+
+  # StevensED (#25): the callback is an authentication page, so it follows no redirect target from the browser and
+  # sends the strict policy of the sign-in pages.
+  describe 'sign-in hardening' do
+    def expect_strict_policy
+      csp = response.headers['Content-Security-Policy'].to_s
+
+      expect(csp).to include("default-src 'self'")
+      expect(csp).to include("frame-ancestors 'none'")
+      expect(csp).to include("object-src 'none'")
+      expect(csp).to include("base-uri 'self'")
+      expect(csp).to include("form-action 'self'")
+      expect(response.headers['X-Frame-Options']).to eq('DENY')
+    end
+
+    it 'follows no redir or OmniAuth origin, so a sign-in cannot be sent off this host' do
+      post '/auth/stevensed/callback', params: { redir: 'https://evil.example/' },
+                                       env: { 'omniauth.auth' => oidc_auth, 'omniauth.origin' => '//evil.example/' }
+
+      expect(response).to redirect_to(root_path)
+    end
+
+    it 'sends the strict policy and refuses to be framed on a sign-in, a refusal and a failure' do
+      callback(oidc_auth)
+      expect_strict_policy
+
+      callback(oidc_auth(email: 'student@example.org', raw: { 'role' => 'student' }))
+      expect_strict_policy
+
+      get '/auth/failure'
+      expect_strict_policy
+    end
+  end
 end
