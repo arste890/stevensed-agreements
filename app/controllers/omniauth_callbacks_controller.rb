@@ -2,6 +2,8 @@
 
 # StevensED: single sign-on callback for OpenID Connect (provider "stevensed") and SAML.
 class OmniauthCallbacksController < ApplicationController
+  include StevensedAuthPageSecurity # StevensED: strict CSP, never framed
+
   skip_before_action :authenticate_user!
   skip_before_action :verify_authenticity_token, only: %i[callback]
   skip_authorization_check
