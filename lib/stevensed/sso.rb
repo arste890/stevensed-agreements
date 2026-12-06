@@ -41,6 +41,25 @@ module Stevensed
       "#{issuer}/logout?#{query}"
     end
 
+    # The origins a sign-in form on this host may be redirected to: the OpenID Connect issuer when OIDC is set up,
+    # and the SAML identity provider when SAML is. Used for form-action on the sign-in pages.
+    def sign_in_origins
+      urls = []
+      urls << ENV.fetch('OIDC_ISSUER', 'https://auth.stevensed.org') if oidc_enabled?
+      urls << saml_config['idp_sso_service_url'] if saml_enabled?
+
+      urls.filter_map { |url| origin_of(url) }.uniq
+    end
+
+    def origin_of(url)
+      uri = URI.parse(url.to_s)
+      return unless %w[https http].include?(uri.scheme) && uri.host.present?
+
+      uri.port == uri.default_port ? "#{uri.scheme}://#{uri.host}" : "#{uri.scheme}://#{uri.host}:#{uri.port}"
+    rescue URI::InvalidURIError
+      nil
+    end
+
     def saml_config
       account = Account.order(:id).first
       return unless account
