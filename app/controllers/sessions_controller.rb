@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class SessionsController < Devise::SessionsController
+  include StevensedAuthPageSecurity # StevensED: strict CSP, never framed
+
   before_action :configure_permitted_parameters
 
   layout 'plain', only: %i[new create] # StevensED: branded sign-in page
@@ -55,14 +57,16 @@ class SessionsController < Devise::SessionsController
 
   private
 
+  # StevensED: params[:redir] is followed only when it is a relative path on this host (Stevensed::SafeRedirect).
+  # Any other value, such as an absolute or protocol-relative URL, falls back to Devise's default.
   def after_sign_in_path_for(...)
-    if params[:redir].present?
-      return console_redirect_index_path(redir: params[:redir]) if params[:redir].starts_with?(Docuseal::CONSOLE_URL)
+    redir = params[:redir]
 
-      return params[:redir]
+    if redir.is_a?(String) && Docuseal.multitenant? && redir.start_with?(Docuseal::CONSOLE_URL)
+      return console_redirect_index_path(redir:)
     end
 
-    super
+    Stevensed::SafeRedirect.local_path(redir) || super
   end
 
   def configure_permitted_parameters
