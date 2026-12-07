@@ -41,5 +41,6 @@ Settings:
 - `PLAYWRIGHT_FROM`: use an existing Playwright install. Point it at that project's `package.json` (for example the SIS repository's).
 - `REHEARSAL_CHANNEL`: the browser channel. The default is `chrome`, the installed Chrome.
 - `REHEARSAL_HEADED=1`: show the browser.
+- `REHEARSAL_RESET=1`: after the last step, put T2 back as T1 in the console: reactivate it, and give back Registrar and Bursar. Then check that Agreements restores T2 as an editor. Without it, T2 stays a leaver. The last day of work stays recorded, because the console has no control for clearing it.
 - `REHEARSAL_REPORT`: the report path.
 - `REHEARSAL_SSH_HOST` and `REHEARSAL_SSH_KEY`: where Agreements staging is checked.
