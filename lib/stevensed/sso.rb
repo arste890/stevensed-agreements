@@ -101,6 +101,12 @@ module Stevensed
       ENTITLEMENT_ROLES.find { |role| keys.include?(role) }
     end
 
+    # Agreements' own switch for taking roles from identity, independent of identity's RBAC_CLAIMS (which applies to
+    # every application). Off unless set to identity, so turning it on and back is one setting here.
+    def roles_from_identity?
+      ENV['STEVENSED_ROLE_SOURCE'].to_s.strip.casecmp?('identity')
+    end
+
     def map_role(idp_role)
       idp_role = idp_role.to_s.downcase
 
@@ -197,9 +203,13 @@ module Stevensed
 
       raise Error, 'Your email address is not verified.' unless email_verified?(auth, raw)
 
-      # Identity's entitlements decide when the claim is present; without it (RBAC_CLAIMS off, or SAML) the
-      # identity role goes through SSO_ROLE_MAP and SSO_CLIENT_ROLES as before.
-      role = raw.key?('entitlements') ? entitlement_role(raw['entitlements']) : map_role(raw['role'] || saml_role(auth))
+      # With STEVENSED_ROLE_SOURCE=identity, identity's entitlements decide when the claim is present. Otherwise
+      # (the default, the claim absent, or SAML) the identity role goes through SSO_ROLE_MAP and SSO_CLIENT_ROLES.
+      role = if roles_from_identity? && raw.key?('entitlements')
+               entitlement_role(raw['entitlements'])
+             else
+               map_role(raw['role'] || saml_role(auth))
+             end
       raise Error, 'Your account does not have access to this service.' if role.nil?
 
       [email, role]

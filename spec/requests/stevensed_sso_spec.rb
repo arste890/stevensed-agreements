@@ -46,14 +46,18 @@ describe 'StevensED single sign-on callback' do
   end
 
   it 'refuses a person identity gives no Agreements entitlement' do
-    callback(oidc_auth(raw: { 'role' => 'staff', 'entitlements' => [] }))
+    with_env('STEVENSED_ROLE_SOURCE' => 'identity') do
+      callback(oidc_auth(raw: { 'role' => 'staff', 'entitlements' => [] }))
+    end
 
     expect(flash[:alert]).to eq('Your account does not have access to this service.')
     expect(User.exists?(email: 'teacher@example.org')).to be(false)
   end
 
   it 'gives the role from the entitlements claim when identity sends it' do
-    callback(oidc_auth(raw: { 'role' => 'teacher', 'entitlements' => ['viewer'] }))
+    with_env('STEVENSED_ROLE_SOURCE' => 'identity') do
+      callback(oidc_auth(raw: { 'role' => 'teacher', 'entitlements' => ['viewer'] }))
+    end
 
     expect(response).to redirect_to(root_path)
     expect(User.find_by!(email: 'teacher@example.org').role).to eq(User::VIEWER_ROLE)
