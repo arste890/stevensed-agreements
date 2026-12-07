@@ -158,13 +158,6 @@ async function assignRole(page, roleKey, reason) {
   await Promise.all([page.waitForLoadState('load'), form.getByRole('button', { name: 'Assign', exact: true }).click()]);
 }
 
-// The "Roles in effect" line on a person's Roles and access tab, as text.
-async function rolesInEffect(page) {
-  const text = await page.locator('main').innerText();
-  const m = text.match(/Roles in effect\s*\n([^\n]*)/);
-  return m ? m[1].trim() : '';
-}
-
 async function markLeaver(page, email, reason) {
   await page.getByRole('button', { name: 'Mark as leaver' }).click();
   const form = dialogForm(page, 'leaver').filter({ visible: true }).first();
@@ -248,33 +241,6 @@ try {
 } catch (e) {
   report.add('run', 'completed without an error', false, String(e.message).slice(0, 200));
 } finally {
-  // REHEARSAL_RESET=1: put T2 back (active, Registrar and Bursar) so the next run needs nobody's help.
-  // By default T2 stays a leaver. The console has no control for clearing the last day, so it stays recorded.
-  if (process.env.REHEARSAL_RESET === '1') {
-    try {
-      const t2Email = accounts.T2.email;
-      const admin = await (await newContext(browser)).newPage();
-      await admin.goto(`${IDENTITY}/login?return=${encodeURIComponent('/admin')}`);
-      await identityLogin(admin, 'T1');
-      const access = await consoleOpenAccess(admin, t2Email);
-      const reactivate = () => admin.locator('form:has(input[name=action][value=enable])').getByRole('button', { name: 'Reactivate' });
-      if (await reactivate().count()) {
-        await consoleAction(admin, access, async (p) => { await Promise.all([p.waitForLoadState('load'), reactivate().click()]); });
-      }
-      for (const [key, name] of [['registrar', 'Registrar'], ['bursar', 'Bursar']]) {
-        await admin.goto(access);
-        if (!(await rolesInEffect(admin)).includes(name)) await consoleAction(admin, access, (p) => assignRole(p, key, 'Agreements RBAC rehearsal: reset'));
-      }
-      await admin.goto(access);
-      const inEffect = await rolesInEffect(admin);
-      const active = !(await reactivate().count());
-      report.add('reset', 'T2 is active with Registrar and Bursar in identity', active && inEffect.includes('Registrar') && inEffect.includes('Bursar'), `roles in effect: ${inEffect || 'none'}`);
-      const r = await waitForUser(t2Email, (u) => !u.archived && u.role === 'editor');
-      report.add('reset', 'provisioning restores T2 in Agreements as editor', r.ok, describe(r.user));
-    } catch (e) {
-      report.add('reset', 'completed without an error', false, String(e.message).slice(0, 200));
-    }
-  }
   await browser.close();
   const out = process.env.REHEARSAL_REPORT || 'rbac-rehearsal-report.md';
   writeFileSync(out, report.markdown('Agreements RBAC rehearsal on staging'));
