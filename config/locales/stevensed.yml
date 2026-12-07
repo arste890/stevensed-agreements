@@ -29,8 +29,8 @@ en:
     edit_user: Edit user
     email_notifications: Email notifications
     event_log: Event log
-    force_2fa_with_authenticator_app: Require two-step sign-in for all staff
-    require_two_factor_authentication_2fa_with_an_authenticator_app_e_g_google_authenticator_authy_all_users_signing_documents_must_pass_the_second_factor_verification_using_a_secure_code_in_addition_to_their_password: Everyone who signs in must also enter a code from an authenticator app, such as Google Authenticator or Authy (two-factor authentication, 2FA).
+    force_2fa_with_authenticator_app: Require multi-factor authentication for all staff
+    require_two_factor_authentication_2fa_with_an_authenticator_app_e_g_google_authenticator_authy_all_users_signing_documents_must_pass_the_second_factor_verification_using_a_secure_code_in_addition_to_their_password: Everyone who signs in must also enter a code from an authenticator app, such as Google Authenticator or Authy (multi-factor authentication, or MFA).
     add_signature_id_to_the_documents: Show a signature ID beside each signature
     add_a_unique_signature_id_and_timestamp_to_each_signature_for_audit_and_traceability_purposes_along_with_the_timestamp_part_of_docuseals_21_cfr_part_11_compliance_settings: Each signature in the signed PDF carries a unique ID and the time it was made, for audit and traceability. Part of the 21 C.F.R. pt. 11 compliance settings.
     expirable_file_download_links: Download links stop working after 40 minutes
@@ -42,7 +42,7 @@ en:
     policy_links: Policy links
     reveal_api_key: Reveal API key
     sign_request_email_reminders: Signature request reminders
-    two_factor_authentication: Two-factor authentication
+    two_factor_authentication: Multi-factor authentication
     update_initials: Update initials
     update_signature: Update signature
     upload_certificate: Upload certificate
@@ -325,11 +325,11 @@ en:
       signature_and_initials_hint: Used when you sign a document yourself, so you do not have to draw them each time.
       no_signature: No signature saved
       no_initials: No initials saved
-      two_step_heading: Two-step sign-in
+      two_step_heading: Multi-factor authentication
       two_step_off: 'Off'
       two_step_on: 'On'
-      two_step_set_up: Set up two-step sign-in
-      two_step_remove: Turn off two-step sign-in
+      two_step_set_up: Set up multi-factor authentication
+      two_step_remove: Turn off multi-factor authentication
       current_signature: Your saved signature
       current_initials: Your saved initials
       two_step_hint: Asks for a code from an authenticator app each time you sign in.
