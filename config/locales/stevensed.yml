@@ -251,7 +251,7 @@ en:
     signed_on: Signed %{date}
     awaiting_your_signature: Awaiting your signature
     questions_contact_html: Questions about an agreement? Contact <a class="underline" href="mailto:%{email}">%{email}</a>.
-    role_invalid: Choose a role (Admin, Editor, Viewer, or Client).
+    role_invalid: Select a role for this user.
     roles_hint: Admin manages everything. Editor creates templates and sends documents. Viewer can only view. Client sees only their own agreements.
     saml_https_required: The identity provider sign-in URL must start with https://.
     oidc_enabled: Enabled with %{issuer}. Roles come from the identity provider.
