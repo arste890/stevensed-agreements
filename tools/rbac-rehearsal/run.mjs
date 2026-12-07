@@ -72,9 +72,11 @@ async function identityLogin(page, key) {
 
 // Sign in to Agreements through identity. Returns where the browser ended up on Agreements.
 async function signInAgreements(page, key) {
+  // The sign-in page submits the StevensED form by itself; wait for it to leave /sign_in.
   await page.goto(`${AGREEMENTS}/sign_in`);
-  await Promise.all([page.waitForURL((u) => u.host !== new URL(AGREEMENTS).host || u.pathname !== '/sign_in', { timeout: 30000 }).catch(() => {}),
-    page.locator('form[action="/auth/stevensed"] button, form[action="/auth/stevensed"] input[type=submit]').first().click()]);
+  await page.waitForURL((u) => u.host !== new URL(AGREEMENTS).host || u.pathname !== '/sign_in', { timeout: 30000 }).catch(() => {});
+  if (new URL(page.url()).pathname === '/sign_in') await page.locator('#se-sso-form button').click({ timeout: 5000 }).catch(() => {});
+  await page.waitForLoadState('domcontentloaded').catch(() => {});
   if (new URL(page.url()).host === new URL(IDENTITY).host) await identityLogin(page, key);
   await page.waitForLoadState('networkidle').catch(() => {});
   stopIfOffStaging();
