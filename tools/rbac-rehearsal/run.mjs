@@ -29,7 +29,7 @@ async function newContext(browser) {
   const access = accounts.access; // optional Cloudflare Access service token for agreements-staging
   // Every top-level navigation must stay on staging; Turnstile's own frames and scripts are allowed. Requests to
   // Agreements staging carry the Access service token, when one is set, and only there.
-  await context.route('**/*', (route) => {
+  await context.route('**/*', async (route) => {
     const req = route.request();
     let main = false;
     try { main = req.isNavigationRequest() && req.frame() === req.frame().page().mainFrame(); } catch { main = false; }
@@ -38,6 +38,18 @@ async function newContext(browser) {
     }
     if (access?.client_id && new URL(req.url()).host === agreementsHost) {
       return route.continue({ headers: { ...req.headers(), 'cf-access-client-id': access.client_id, 'cf-access-client-secret': access.client_secret } });
+    }
+    // Redirect hops are not routed, so identity's redirect back to the Agreements callback would go without the
+    // token (and Access's own sign-in page is outside identity's form-action). So identity's redirects become a
+    // page that moves on by script: each hop is then a new, routed navigation.
+    if (main && access?.client_id) {
+      const response = await route.fetch({ maxRedirects: 0 });
+      const location = response.status() >= 300 && response.status() < 400 && response.headers().location;
+      if (!location) return route.fulfill({ response });
+      const next = new URL(location, req.url()).href;
+      assertStaging(next);
+      const headers = Object.fromEntries(response.headersArray().filter((h) => h.name.toLowerCase() === 'set-cookie').map((h) => [h.name, h.value]));
+      return route.fulfill({ status: 200, contentType: 'text/html', headers, body: `<script>location.replace(${JSON.stringify(next)})</script>` });
     }
     return route.continue();
   });
@@ -61,11 +73,14 @@ async function identityLogin(page, key) {
   await page.locator('form[action="/login"] input[name=password]').fill(a.password);
   const widget = page.locator('.cf-turnstile');
   if (await widget.count()) await page.waitForFunction(() => document.querySelector('input[name="cf-turnstile-response"]')?.value, null, { timeout: 30000 });
-  await Promise.all([page.waitForLoadState('load'), page.getByRole('button', { name: 'Sign in', exact: true }).click()]);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  // Wait for identity to move off /login (to /login/mfa, or back to the app) before deciding.
+  await page.waitForURL((u) => u.host !== new URL(IDENTITY).host || u.pathname !== '/login', { timeout: 30000 }).catch(() => {});
   await page.waitForLoadState('networkidle').catch(() => {});
   if (new URL(page.url()).pathname === '/login/mfa') {
     await page.locator('form[action="/login/mfa"] input[name=code]').fill(await freshCode(key));
-    await Promise.all([page.waitForLoadState('load'), page.locator('form[action="/login/mfa"]').getByRole('button', { name: 'Verify' }).click()]);
+    await page.locator('form[action="/login/mfa"]').getByRole('button', { name: 'Verify' }).click();
+    await page.waitForURL((u) => u.host !== new URL(IDENTITY).host || u.pathname !== '/login/mfa', { timeout: 30000 }).catch(() => {});
     await page.waitForLoadState('networkidle').catch(() => {});
   }
 }
