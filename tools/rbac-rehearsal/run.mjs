@@ -25,7 +25,10 @@ async function freshCode(key) {
 
 async function newContext(browser) {
   const context = await browser.newContext();
-  // Every top-level navigation must stay on staging; Turnstile's own frames and scripts are allowed.
+  const agreementsHost = new URL(AGREEMENTS).host;
+  const access = accounts.access; // optional Cloudflare Access service token for agreements-staging
+  // Every top-level navigation must stay on staging; Turnstile's own frames and scripts are allowed. Requests to
+  // Agreements staging carry the Access service token, when one is set, and only there.
   await context.route('**/*', (route) => {
     const req = route.request();
     let main = false;
@@ -33,9 +36,22 @@ async function newContext(browser) {
     if (main) {
       try { assertStaging(req.url()); } catch (e) { report.add('guard', 'navigation stayed on staging', false, new URL(req.url()).host); return route.abort(); }
     }
+    if (access?.client_id && new URL(req.url()).host === agreementsHost) {
+      return route.continue({ headers: { ...req.headers(), 'cf-access-client-id': access.client_id, 'cf-access-client-secret': access.client_secret } });
+    }
     return route.continue();
   });
+  // A redirect can end somewhere else (for example an Access sign-in page): stop the run if the page leaves staging.
+  context.on('page', (page) => page.on('framenavigated', (frame) => {
+    if (frame !== page.mainFrame()) return;
+    try { assertStaging(frame.url()); } catch { offStaging = new URL(frame.url()).host; }
+  }));
   return context;
+}
+
+let offStaging = null;
+function stopIfOffStaging() {
+  if (offStaging) throw new Error(`a page left staging for ${offStaging}; for Cloudflare Access, add an "access" service token to the accounts file`);
 }
 
 // On the identity /login page: password, Turnstile (test keys pass by themselves), then the TOTP step if asked.
@@ -61,12 +77,14 @@ async function signInAgreements(page, key) {
     page.locator('form[action="/auth/stevensed"] button, form[action="/auth/stevensed"] input[type=submit]').first().click()]);
   if (new URL(page.url()).host === new URL(IDENTITY).host) await identityLogin(page, key);
   await page.waitForLoadState('networkidle').catch(() => {});
+  stopIfOffStaging();
   const url = new URL(page.url());
   return { onAgreements: url.host === new URL(AGREEMENTS).host, path: url.pathname };
 }
 
 async function signedInToAgreements(page) {
   const resp = await page.goto(`${AGREEMENTS}/settings/profile`);
+  stopIfOffStaging();
   const url = new URL(page.url());
   return url.host === new URL(AGREEMENTS).host && url.pathname.startsWith('/settings') && resp?.ok();
 }

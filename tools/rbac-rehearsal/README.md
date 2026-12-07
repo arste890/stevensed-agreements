@@ -28,6 +28,7 @@ Each check is read from Agreements staging, read-only, over SSH. The report list
   ```
 
   The script never prints these values. TOTP codes are generated locally (RFC 6238).
+- **Cloudflare Access:** Agreements staging sits behind Access. Add a service token to the accounts file as `"access": { "client_id": "…", "client_secret": "…" }`, and allow it in the Access application with a Service Auth policy. The script sends it only to Agreements staging. Without it, the run stops at the Access sign-in page.
 - **After a run:** step 6 leaves T2 a leaver. Reactivate T2 on the staging console before the next run.
 
 ## Running
