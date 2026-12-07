@@ -37,7 +37,7 @@ RSpec.describe 'Sign In' do
       fill_in 'Email', with: 'john.dou@example.com'
       fill_in 'Password', with: 'strong_password'
       click_button 'Sign in'
-      fill_in 'Two-Factor Code from Authenticator App', with: user.current_otp
+      fill_in 'Multi-factor authentication code from your authenticator app', with: user.current_otp
       click_button 'Sign in'
 
       expect(page).to have_content('Signed in successfully')
@@ -48,7 +48,7 @@ RSpec.describe 'Sign In' do
       fill_in 'Email', with: 'john.dou@example.com'
       fill_in 'Password', with: 'strong_password'
       click_button 'Sign in'
-      fill_in 'Two-Factor Code from Authenticator App', with: '123456'
+      fill_in 'Multi-factor authentication code from your authenticator app', with: '123456'
       click_button 'Sign in'
 
       expect(page).to have_content('Invalid email or password')
