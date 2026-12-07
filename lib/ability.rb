@@ -3,15 +3,19 @@
 class Ability
   include CanCan::Ability
 
-  # StevensED: role-based permissions. Admin (and API integration users) keep upstream's full access.
+  # StevensED: API integration users have no role of their own and keep upstream's full access.
+  INTEGRATION_ROLE = 'integration'
+
+  # StevensED: role-based permissions. Admin (and API integration users) keep upstream's full access. Any other
+  # role, for example one mistyped in the database, gets no abilities at all rather than an administrator's.
   def initialize(user)
     return unless user
 
     case user.role
+    when User::ADMIN_ROLE, INTEGRATION_ROLE then admin_abilities(user)
     when User::EDITOR_ROLE then editor_abilities(user)
     when User::VIEWER_ROLE then viewer_abilities(user)
     when User::CLIENT_ROLE then client_abilities(user)
-    else admin_abilities(user)
     end
   end
 

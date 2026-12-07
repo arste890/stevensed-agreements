@@ -44,6 +44,14 @@ class UsersController < ApplicationController
   end
 
   def create
+    # StevensED: a role that is missing or not one of User::ROLES is refused. It used to fall back to admin, and
+    # user_params drops it, so the model default (admin) would otherwise apply.
+    unless role_valid?(params.dig(:user, :role))
+      @user.errors.add(:role, I18n.t('stevensed.role_invalid'))
+
+      return render turbo_stream: turbo_stream.replace(:modal, template: 'users/new'), status: :unprocessable_content
+    end
+
     existing_user = User.accessible_by(current_ability).find_by(email: @user.email)
 
     if existing_user
@@ -60,7 +68,6 @@ class UsersController < ApplicationController
     end
 
     @user.password = SecureRandom.hex if @user.password.blank?
-    @user.role = User::ADMIN_ROLE unless role_valid?(@user.role)
 
     if @user.save
       UserMailer.invitation_email(@user).deliver_later!
