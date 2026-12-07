@@ -83,7 +83,7 @@ describe 'Sign-in security' do
       expect_strict_policy
     end
 
-    it 'is sent with the two-factor step' do
+    it 'is sent with the multi-factor authentication step' do
       user.update!(otp_required_for_login: true, otp_secret: User.generate_otp_secret)
 
       post user_session_path, params: { user: { email: user.email, password: 'strong_password' } }
