@@ -19,9 +19,12 @@ export function loadAccounts(path = process.env.REHEARSAL_ACCOUNTS || `${homedir
   const mode = statSync(path).mode & 0o777;
   if (mode & 0o077) throw new Error(`refused: the accounts file must be 0600 (it is ${mode.toString(8)})`);
   const accounts = JSON.parse(readFileSync(path, 'utf8'));
-  for (const key of ['T1', 'T2', 'T3', 'T4']) {
+  for (const key of ['T1', 'T2', 'T4']) {
     if (!accounts[key]?.email || !accounts[key]?.password) throw new Error(`the accounts file has no email or password for ${key}`);
   }
+  if (!accounts.T3?.email) throw new Error('the accounts file has no email for T3');
+  // T3 is disabled: identity refuses it before checking any password, so a placeholder is enough.
+  accounts.T3.password ||= 'disabled-account-placeholder';
   return accounts;
 }
 
