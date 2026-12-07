@@ -18,10 +18,10 @@ Each check is read from Agreements staging, read-only, over SSH. The report list
 
 - **Agreements staging** runs the RBAC image with `STEVENSED_ROLE_SOURCE=identity` and the provisioning secret set.
 - **Staging identity:**
-  - It uses Cloudflare's published Turnstile test keys, which always pass.
+  - Turnstile is off (no site key) or uses Cloudflare's published test keys, which always pass. The script waits for the token only when a widget is shown.
   - Its Agreements client has the staging back-channel logout and provisioning addresses.
   - T2 holds Registrar and Bursar, with Registrar's prerequisites recorded.
-- **Test accounts:** T1 to T4's email, password, and TOTP secret are in a file outside any repository, readable by its owner only (mode 0600). The default path is `~/.config/stevensed/staging-t-accounts.json`; set `REHEARSAL_ACCOUNTS` to use another. The file looks like this:
+- **Test accounts:** T1, T2, and T4's email, password, and TOTP secret, and T3's email (T3 is disabled and needs no password), are in a file outside any repository, readable by its owner only (mode 0600). The default path is `~/.config/stevensed/staging-t-accounts.json`; set `REHEARSAL_ACCOUNTS` to use another. The file looks like this:
 
   ```json
   { "T1": { "email": "…", "password": "…", "totp": "BASE32SECRET" }, "T2": { … }, "T3": { … }, "T4": { … } }
