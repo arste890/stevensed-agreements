@@ -1,0 +1,8 @@
+{
+  "name": "stevensed-agreements-rbac-rehearsal",
+  "private": true,
+  "type": "module",
+  "description": "StevensED: Agreements RBAC rehearsal against staging (Playwright, staging hosts only).",
+  "scripts": { "rehearse": "node run.mjs" },
+  "dependencies": { "playwright": "1.65.1" }
+}
