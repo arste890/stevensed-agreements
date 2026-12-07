@@ -146,6 +146,21 @@ describe Stevensed::Sso do
   end
 
   describe 'entitlements from identity (RBAC_CLAIMS)' do
+    around { |example| with_env('STEVENSED_ROLE_SOURCE' => 'identity') { example.run } }
+
+    it 'ignores the claim and uses the role map while the switch is off' do
+      with_env('STEVENSED_ROLE_SOURCE' => nil) do
+        user = described_class.find_or_create_user(oidc_auth(raw: { 'role' => 'teacher', 'entitlements' => [] }))
+
+        expect(user.role).to eq(User::EDITOR_ROLE)
+      end
+    end
+
+    it 'uses the role map when the switch is on but identity sends no claim' do
+      expect(described_class.find_or_create_user(oidc_auth(raw: { 'role' => 'teacher' })).role)
+        .to eq(User::EDITOR_ROLE)
+    end
+
     it 'prefers the entitlements claim over the identity role' do
       user = described_class.find_or_create_user(oidc_auth(raw: { 'role' => 'admin', 'entitlements' => ['viewer'] }))
 
