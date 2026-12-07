@@ -16,7 +16,7 @@ describe 'POST /stevensed/identity/provisioning' do
   end
 
   around do |example|
-    with_env(Stevensed::Provisioning::SECRET_ENV => secret) { example.run }
+    with_env(Stevensed::Provisioning::SECRET_ENV => secret, 'STEVENSED_ROLE_SOURCE' => 'identity') { example.run }
   end
 
   def push(body, key: secret, at: Time.current, signature: nil)
@@ -80,6 +80,13 @@ describe 'POST /stevensed/identity/provisioning' do
 
   it 'answers 503 until the secret is set' do
     with_env(Stevensed::Provisioning::SECRET_ENV => nil) { push(state.to_json, key: '') }
+
+    expect(response).to have_http_status(:service_unavailable)
+    expect(user.reload.role).to eq(User::VIEWER_ROLE)
+  end
+
+  it 'answers 503 while roles do not come from identity, and changes nobody' do
+    with_env('STEVENSED_ROLE_SOURCE' => nil) { push(state.to_json) }
 
     expect(response).to have_http_status(:service_unavailable)
     expect(user.reload.role).to eq(User::VIEWER_ROLE)

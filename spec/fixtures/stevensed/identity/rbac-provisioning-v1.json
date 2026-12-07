@@ -14,7 +14,7 @@
     ]
   },
   "pull": {
-    "request": "GET /api/v1/provisioning/people?app=<sis|agreements|praxis|app>&updated_since=<epoch seconds>&limit=<1-200>&offset=<n>, or ?app=&sub=<user id>. Authorization: Bearer <API key with scope provisioning.<app>>.",
+    "request": "GET /api/v1/provisioning/people?app=<sis|agreements|praxis|app|billing|ledger>&updated_since=<epoch seconds>&limit=<1-200>&offset=<n>, or ?app=&sub=<user id>. Authorization: Bearer <API key with scope provisioning.<app>>.",
     "response": "{ \"people\": [<state>...], \"more\": <boolean> } oldest change first; page on the last row's version.",
     "note": "Every account changed since the time is listed, including people with no entitlement for the application (entitlements []), so a receiver can remove access."
   },
@@ -24,7 +24,7 @@
     "version": "epoch seconds of the later of the account's change and its last access change",
     "issued_at": "when this state was built",
     "status": "active | invited | disabled",
-    "left": "true after the leaving date",
+    "left": "true after the leaving date, when nothing here is left for them. A former staff member or teacher who is still a parent or student has status active, left false, and only the family entitlements",
     "email": "",
     "name": "",
     "roles": "live job and birthright role keys",
