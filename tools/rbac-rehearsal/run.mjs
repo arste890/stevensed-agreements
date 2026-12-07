@@ -218,9 +218,11 @@ try {
 
   // Step 5: back-channel logout. Signing out of identity ends T2's Agreements session.
   {
-    const before = agreementsUser(t2Email).session_version ?? 0;
+    // The role changes in steps 3 and 4 ended T2's Agreements session, so sign in again first.
     const page = pages.T2;
+    await signInAgreements(page, 'T2');
     report.add('5 logout', 'T2 is signed in to Agreements before', await signedInToAgreements(page));
+    const before = agreementsUser(t2Email).session_version ?? 0;
     await page.goto(`${IDENTITY}/logout`);
     const confirm = page.locator('form[action="/logout"]').getByRole('button', { name: 'Sign out' });
     if (await confirm.count()) await Promise.all([page.waitForLoadState('load'), confirm.click()]);
