@@ -106,6 +106,36 @@ describe 'StevensED identity endpoints' do
       expect(response.parsed_body).to include('envelope_id' => submission.id, 'repeated' => true)
     end
 
+    it 'waits while another request holds the same request_id, then answers with its envelope' do
+      key = Zlib.crc32('stevensed-identity-envelope:req_0123456789')
+      held = Queue.new
+      release = Queue.new
+      # A second database session (the test's own connection is pinned and shared across threads).
+      other = PG.connect(ActiveRecord::Base.connection.raw_connection.conninfo_hash.compact)
+      holder = Thread.new do
+        other.exec("SELECT pg_advisory_lock(#{key})")
+        held << true
+        release.pop
+        other.exec("SELECT pg_advisory_unlock(#{key})")
+      end
+      held.pop
+      started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      Thread.new do
+        sleep 0.5
+        release << true
+      end
+
+      # Before: the request did not wait, so two requests with one request_id could both create an envelope.
+      post '/stevensed/identity/envelopes', params: payload,
+                                            headers: signed_headers('POST', '/stevensed/identity/envelopes', payload)
+      holder.join
+
+      expect(Process.clock_gettime(Process::CLOCK_MONOTONIC) - started).to be >= 0.4
+      expect(response).to have_http_status(:created)
+    ensure
+      other&.close
+    end
+
     it 'uses the version in effect today, not one that starts later' do
       stevensed_form_template(account:, author: staff, external_id: 'FRM-108_v5.0', fields: StevensedIdentityHelper::FRM108_FIELDS,
                               effective: 1.month.from_now.to_date)
