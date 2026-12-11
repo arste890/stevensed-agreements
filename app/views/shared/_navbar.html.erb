@@ -25,6 +25,9 @@
           <%= link_to t('settings'), settings_profile_index_path, class: 'hidden md:inline-flex font-medium text-lg', id: 'account_settings_button' %>
         </div>
       <% end %>
+      <%# StevensED: the suite Apps menu, the same in every StevensED app; the list follows the person's roles. %>
+      <div data-suite-menu data-parts="apps" data-app="Agreements" class="flex items-center"></div>
+      <script src="<%= Stevensed::IDENTITY_ISSUER %>/suite-menu.js" defer></script>
       <div class="dropdown dropdown-end">
         <label tabindex="0" class="cursor-pointer bg-[#2f3e68] text-white rounded-full p-2 w-9 justify-center flex">
           <span class="text-sm align-text-top"><%= current_user.initials %></span>
@@ -78,6 +81,12 @@
               </label>
             <% end %>
           <% end %>
+          <li>
+            <%= link_to "#{Stevensed::IDENTITY_ISSUER}/account#security-h", class: 'flex items-center' do %>
+              <%= svg_icon('user', class: 'w-5 h-5 flex-shrink-0 stroke-2') %>
+              <span class="mr-1 whitespace-nowrap">Account and security</span>
+            <% end %>
+          </li>
           <li>
             <button form="destroy_user_session_form">
               <%= svg_icon('logout', class: 'w-5 h-5 flex-shrink-0 stroke-2 inline') %>

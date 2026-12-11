@@ -19,6 +19,10 @@ module Stevensed
   LOGO_PATH = '/stevensed/logo-lockup.svg'
   EMAIL_LOGO_PATH = '/stevensed/logo-email.png'
   SHOW_UPSTREAM_LINKS = false
+
+  # The suite's identity service (auth.stevensed.org): sign-in, the suite Apps menu (/suite-menu.js), and the
+  # person's account and security page.
+  IDENTITY_ISSUER = ENV.fetch('OIDC_ISSUER', 'https://auth.stevensed.org').chomp('/')
   SIGN_REASON = "Signed with #{PRODUCT_NAME}".freeze
 
   module_function
