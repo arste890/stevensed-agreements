@@ -46,11 +46,11 @@ NAMES = {
                'organization_name': 'StevensED LLC', 'organizational_unit_name': 'Office of the Bursar',
                'common_name': 'StevensED Office of the Bursar'},
 }
-# The offices that sign with their own certificate from the Document Signing CA: each an RSA Vault key (the apps sign
-# RSA PKCS#1 v1.5 through the signer), its contact address in the certificate, and its published file.
+# The offices that sign documents with their own certificate from the Document Signing CA: each an RSA Vault key (the
+# apps sign RSA PKCS#1 v1.5 through the signer) and its published file.
 OFFICES = {
-    'registrar': {'email': 'admin@stevensed.org', 'file': 'stevensed-registrar.crt'},
-    'bursar': {'email': 'billing@stevensed.org', 'file': 'stevensed-bursar.crt'},
+    'registrar': {'file': 'stevensed-registrar.crt'},
+    'bursar': {'file': 'stevensed-bursar.crt'},
 }
 # The Vault keys each command signs with or certifies; only these are looked up, so a key that does not exist yet
 # (the Registrar's, before it is created) does not stop the other commands.
@@ -190,8 +190,9 @@ def cmd_office_leaf(office):
         exts = common_exts(k[office], k['intermediate']) + [
             ext('basic_constraints', {'ca': False}, critical=True),
             ext('key_usage', {'digital_signature', 'non_repudiation'}, critical=True),
-            ext('extended_key_usage', ['1.3.6.1.5.5.7.3.36', '1.3.6.1.4.1.311.10.3.12', 'email_protection']),
-            ext('subject_alt_name', [x509.GeneralName(name='rfc822_name', value=OFFICES[office]['email'])]),
+            # Document signing only: no email protection and no email address, so an office certificate cannot sign
+            # email as the office's address.
+            ext('extended_key_usage', ['1.3.6.1.5.5.7.3.36', '1.3.6.1.4.1.311.10.3.12']),
             ext('crl_distribution_points', [{'distribution_point': {'full_name': [
                 gn_uri(f'{PKI}/document-signing-ca.crl')]}}]),
             ext('authority_information_access', [{'access_method': 'ca_issuers', 'access_location':

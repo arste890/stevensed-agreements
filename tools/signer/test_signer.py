@@ -29,6 +29,13 @@ class Profiles(unittest.TestCase):
         with self.assertRaises(KeyError):
             signer.load_profiles({**ENV, 'SIGNER_PROFILES': 'registrar'})
 
+    def test_tokens_must_be_long_and_not_blank(self):
+        for bad in ('', ' ' * 40, 'short', ' ' + 'r' * 40):
+            with self.assertRaises(ValueError, msg=repr(bad)):
+                signer.load_profiles({**ENV, **REGISTRAR, 'REGISTRAR_SIGNER_TOKEN': bad})
+        with self.assertRaises(ValueError):
+            signer.load_profiles({**ENV, 'SIGNER_TOKEN': ''})
+
     def test_token_chooses_the_profile(self):
         profiles = signer.load_profiles({**ENV, **REGISTRAR})
         self.assertEqual(signer.profile_for('Bearer ' + 'r' * 40, profiles)[0], 'registrar')
@@ -45,7 +52,9 @@ class Service(unittest.TestCase):
             self.calls.append((key_id, key_version_id, alg, digest))
             return base64.b64encode(b'sig-' + key_id.encode()).decode()
 
-        handler = signer.make_handler(signer.load_profiles({**ENV, **REGISTRAR}), sign)
+        self.now = [0.0]
+        self.limit = signer.RateLimit(3, clock=lambda: self.now[0])
+        handler = signer.make_handler(signer.load_profiles({**ENV, **REGISTRAR}), sign, self.limit)
         self.server = ThreadingHTTPServer(('127.0.0.1', 0), handler)
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
 
@@ -53,12 +62,31 @@ class Service(unittest.TestCase):
         self.server.shutdown()
         self.server.server_close()
 
-    def post(self, token, body):
-        conn = http.client.HTTPConnection('127.0.0.1', self.server.server_address[1])
-        data = json.dumps(body).encode()
-        conn.request('POST', '/sign', data, {'Authorization': f'Bearer {token}', 'Content-Type': 'application/json'})
+    def post(self, token, body, raw=None, headers=None):
+        conn = http.client.HTTPConnection('127.0.0.1', self.server.server_address[1], timeout=15)
+        data = raw if raw is not None else json.dumps(body).encode()
+        conn.request('POST', '/sign', data, {'Authorization': f'Bearer {token}', 'Content-Type': 'application/json', **(headers or {})})
         res = conn.getresponse()
         return res.status, json.loads(res.read())
+
+    def test_malformed_requests_are_400_not_502(self):
+        for raw in (b'not json', b'[1, 2]', b'{"algorithm": 5, "digest": "x"}', b'{"algorithm": "sha256", "digest": "!!notbase64!!"}'):
+            self.assertEqual(self.post('r' * 40, None, raw=raw)[0], 400, raw)
+        self.assertEqual(self.calls, [])
+
+    def test_body_size_is_bounded(self):
+        self.assertEqual(self.post('r' * 40, None, raw=b'x' * 5000)[0], 413)
+        self.assertEqual(self.post('r' * 40, None, raw=b'{}', headers={'Content-Length': '-1'})[0], 400)
+
+    def test_a_blank_bearer_never_signs(self):
+        self.assertEqual(self.post('', {'algorithm': 'sha256', 'digest': base64.b64encode(b'\x01' * 32).decode()})[0], 401)
+
+    def test_rate_limit_per_profile(self):
+        good = {'algorithm': 'sha256', 'digest': base64.b64encode(b'\x03' * 32).decode()}
+        self.assertEqual([self.post('r' * 40, good)[0] for _ in range(4)], [200, 200, 200, 429])
+        self.assertEqual(self.post('a' * 40, good)[0], 200)  # another profile is not held back
+        self.now[0] = 61.0
+        self.assertEqual(self.post('r' * 40, good)[0], 200)
 
     def test_registrar_token_signs_with_the_registrar_key_only(self):
         digest = base64.b64encode(b'\x01' * 32).decode()
