@@ -172,7 +172,7 @@ class ApplicationController < ActionController::Base
   def set_csp
     request.content_security_policy = current_content_security_policy.tap do |policy|
       policy.default_src :self
-      policy.script_src :self
+      policy.script_src :self, Stevensed::IDENTITY_ISSUER # StevensED: the suite Apps menu script
       policy.style_src :self, :unsafe_inline
       policy.img_src :self, :https, :http, :blob, :data
       policy.font_src :self, :https, :http, :blob, :data
@@ -181,7 +181,7 @@ class ApplicationController < ActionController::Base
       policy.frame_src :self
       policy.frame_ancestors :self # StevensED: embeddable responses widen this (StevensedEmbeddable)
       policy.worker_src :self, :blob
-      policy.connect_src :self
+      policy.connect_src :self, Stevensed::IDENTITY_ISSUER # StevensED: the Apps menu reads the person's apps
 
       policy.directives['connect-src'] << 'ws:' if Rails.env.development?
     end
