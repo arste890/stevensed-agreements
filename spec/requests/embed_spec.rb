@@ -75,7 +75,8 @@ describe 'Embedding' do
       expect(response).to have_http_status(:ok)
       expect(response.headers['X-Frame-Options']).to eq('SAMEORIGIN')
       expect(response.headers['Content-Security-Policy']).to include("frame-ancestors 'self'")
-      expect(response.headers['Content-Security-Policy']).not_to include('stevensed.org')
+      # Only same-origin framing; the identity service appears only as the suite Apps menu's script and request.
+      expect(response.headers['Content-Security-Policy'][/frame-ancestors [^;]*/]).to eq("frame-ancestors 'self'")
     end
   end
 
