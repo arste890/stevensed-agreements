@@ -23,7 +23,8 @@ describe 'Suite Apps menu' do
   end
 
   it 'allows the script and its request, and nothing else from other sites' do
-    directives = response.headers['Content-Security-Policy'].to_s.split(';').map(&:split).to_h { |d| [d.first, d.drop(1)] }
+    csp = response.headers['Content-Security-Policy'].to_s
+    directives = csp.split(';').map(&:split).to_h { |d| [d.first, d.drop(1)] }
     expect(directives['script-src']).to include("'self'", Stevensed::IDENTITY_ISSUER)
     expect(directives['connect-src']).to eq(["'self'", Stevensed::IDENTITY_ISSUER])
   end
