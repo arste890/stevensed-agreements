@@ -6,7 +6,8 @@ signature (base64).
 
 Each token chooses one key, so a caller can sign only with the key it was given:
 - KEY_ID, KEY_VERSION_ID and SIGNER_TOKEN are the StevensED Agreements key, as before.
-- SIGNER_PROFILES lists further keys by name (for example "registrar" for the SIS's official records). Each named
+- SIGNER_PROFILES lists further keys by name (for example "registrar" for the SIS's official records, "bursar" for
+  Billing's family PDFs). Each named
   profile N reads N_KEY_ID, N_KEY_VERSION_ID and N_SIGNER_TOKEN (upper case). Tokens must all differ.
 """
 import base64, hmac, json, logging, os
