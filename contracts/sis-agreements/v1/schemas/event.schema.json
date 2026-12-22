@@ -1,0 +1,217 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://stevensed.org/contracts/sis-agreements/v1/event.schema.json",
+  "title": "Agreements event for the SIS",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "id",
+    "type",
+    "created_at",
+    "request_id",
+    "submission",
+    "student",
+    "signers",
+    "items"
+  ],
+  "properties": {
+    "schema": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^agr_\\d+_[a-z_0-9]+$"
+    },
+    "type": {
+      "enum": [
+        "submitter.completed",
+        "submission.completed",
+        "submitter.declined",
+        "submission.expired",
+        "submission.archived"
+      ]
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "request_id": {
+      "type": "string"
+    },
+    "submission": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "form_key",
+        "form_version",
+        "template_id",
+        "document_id",
+        "pdf_sha256",
+        "completed_at",
+        "archived_at"
+      ],
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "form_key": {
+          "type": "string",
+          "pattern": "^FRM-\\d{3}(-(A|M|U13))?$"
+        },
+        "form_version": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+$"
+        },
+        "template_id": {
+          "type": "integer"
+        },
+        "document_id": {
+          "type": "string"
+        },
+        "pdf_sha256": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        },
+        "completed_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "archived_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "countersigned": {
+          "enum": [
+            "automatic",
+            "official",
+            null
+          ]
+        }
+      }
+    },
+    "student": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sis_id"
+      ],
+      "properties": {
+        "sis_id": {
+          "type": "string"
+        }
+      }
+    },
+    "signers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "role",
+          "person_id",
+          "completed_at",
+          "declined_at"
+        ],
+        "properties": {
+          "role": {
+            "type": "string"
+          },
+          "person_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "submitter_id": {
+            "type": "integer"
+          },
+          "completed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "declined_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
+      }
+    },
+    "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "court_order": {
+          "enum": [
+            "none",
+            "exists"
+          ]
+        },
+        "child_copies": {
+          "type": "boolean"
+        },
+        "media": {
+          "type": "object",
+          "additionalProperties": {
+            "type": [
+              "boolean",
+              "string"
+            ]
+          }
+        }
+      }
+    },
+    "declined": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "role": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 500
+        }
+      }
+    },
+    "archived": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "by": {
+          "enum": [
+            "sis",
+            "staff",
+            "policy-sync"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 500
+        }
+      }
+    }
+  }
+}

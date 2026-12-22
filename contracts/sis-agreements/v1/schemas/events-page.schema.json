@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://stevensed.org/contracts/sis-agreements/v1/events-page.schema.json",
+  "title": "A page of Agreements events for the SIS",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "events",
+    "more",
+    "next_since"
+  ],
+  "properties": {
+    "events": {
+      "type": "array",
+      "items": {
+        "$ref": "event.schema.json"
+      }
+    },
+    "more": {
+      "type": "boolean"
+    },
+    "next_since": {
+      "type": "integer"
+    }
+  }
+}

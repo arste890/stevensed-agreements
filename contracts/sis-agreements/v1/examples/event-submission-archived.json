@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "id": "agr_812_archived",
+  "type": "submission.archived",
+  "created_at": "2027-07-15T17:02:11Z",
+  "request_id": "sisreq_01JF3K9W2M7Q",
+  "submission": {
+    "id": 812,
+    "form_key": "FRM-106-M",
+    "form_version": "7.0",
+    "template_id": 140,
+    "document_id": "9F2C11AA03",
+    "pdf_sha256": [],
+    "completed_at": null,
+    "archived_at": "2027-07-16T09:00:00Z"
+  },
+  "student": {
+    "sis_id": "S0001001"
+  },
+  "signers": [],
+  "items": {},
+  "archived": {
+    "by": "sis",
+    "reason": "Replaced by a new request."
+  }
+}

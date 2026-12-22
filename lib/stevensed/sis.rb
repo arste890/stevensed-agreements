@@ -1,0 +1,87 @@
+# frozen_string_literal: true
+
+module Stevensed
+  # StevensED: the signing channel between the SIS (sis.stevensed.org) and Agreements, contract version 1
+  # (contracts/sis-agreements/v1). The SIS asks Agreements for the forms a step needs (POST /stevensed/sis/requests,
+  # Stevensed::SisRequests), opens one signer at a time in its own page (the embed endpoint), and learns of each
+  # signature from Agreements' events.
+  #
+  # Requests from the SIS carry X-StevensED-Timestamp (Unix seconds) and X-StevensED-Signature: "v1=" and the hex
+  # HMAC-SHA256, keyed with STEVENSED_SIS_SECRET, of "<timestamp>.<METHOD>.<path with query>.<raw body>". A timestamp
+  # more than 300 seconds from the clock is refused as stale_timestamp, any other mismatch as bad_signature. Events
+  # to the SIS are signed over "<timestamp>.<raw body>" (.event_signature), as Agreements' identity events are.
+  module Sis
+    SECRET_ENV = 'STEVENSED_SIS_SECRET'
+    SIGNATURE_HEADER = 'X-StevensED-Signature'
+    TIMESTAMP_HEADER = 'X-StevensED-Timestamp'
+    EVENT_ID_HEADER = 'X-StevensED-Event-Id'
+    TOLERANCE = 300
+    CONTRACT_PATH = 'contracts/sis-agreements/v1'
+
+    # Submitter metadata set on every submitter of a submission created through POST /stevensed/sis/requests.
+    # The student, household, and request keys are the identity channel's, so the same links work for both.
+    SIS_KEY = 'stevensed_sis'
+    PERSON_ID_KEY = 'stevensed_person_id'
+    STUDENT_AGE_KEY = 'stevensed_student_age'
+    STUDENT_ID_KEY = IdentityEvents::STUDENT_ID_KEY
+    HOUSEHOLD_ID_KEY = IdentityEvents::HOUSEHOLD_ID_KEY
+    REQUEST_ID_KEY = IdentityEvents::REQUEST_ID_KEY
+
+    STAFF_ROLE = /\AStevensED\z/i
+
+    module_function
+
+    def secret
+      ENV.fetch(SECRET_ENV, '').presence
+    end
+
+    def signature(key, message)
+      "v1=#{OpenSSL::HMAC.hexdigest('SHA256', key.to_s, message)}"
+    end
+
+    # The string the SIS signs for a request: "<timestamp>.<METHOD>.<path with query>.<raw body>".
+    def request_message(timestamp, method, fullpath, body)
+      "#{timestamp}.#{method}.#{fullpath}.#{body}"
+    end
+
+    # The string Agreements signs for an event: "<timestamp>.<raw body>".
+    def event_message(timestamp, body)
+      "#{timestamp}.#{body}"
+    end
+
+    # :ok, :unconfigured (no STEVENSED_SIS_SECRET), :stale_timestamp, or :bad_signature.
+    def verify_request(request, key: secret, now: Time.current)
+      return :unconfigured if key.blank?
+
+      ts = request.headers[TIMESTAMP_HEADER].to_s
+      given = request.headers[SIGNATURE_HEADER].to_s
+
+      return :bad_signature unless ts.match?(/\A\d{1,12}\z/)
+      return :stale_timestamp if (now.to_i - ts.to_i).abs > TOLERANCE
+
+      expected = signature(key, request_message(ts, request.request_method, request.fullpath, request.raw_post.to_s))
+
+      ActiveSupport::SecurityUtils.secure_compare(expected, given) ? :ok : :bad_signature
+    end
+
+    # The age band Agreements keeps on a family signer (Stevensed::Consents.age_band uses the same names).
+    def band_for_age(age)
+      if age < 13 then 'under_13'
+      elsif age < 18 then 'under_18'
+      else 'adult'
+      end
+    end
+
+    def sis_submitter?(submitter)
+      submitter.metadata.to_h[SIS_KEY] == true
+    end
+
+    def sis_submission?(submission)
+      submission.submitters.any? { |s| sis_submitter?(s) }
+    end
+
+    def staff_role?(name)
+      name.to_s.match?(STAFF_ROLE)
+    end
+  end
+end
