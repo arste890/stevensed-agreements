@@ -20,7 +20,8 @@ class OmniauthCallbacksController < ApplicationController
     id_token = request.env['omniauth.auth']&.credentials&.id_token
     # Encrypted, the session has to fit a 4 KB cookie, so the marker counts and some room is left for later pages.
     marker_size = session[Stevensed::Sso::SESSION_KEY].to_json.bytesize
-    session[:stevensed_id_token] = id_token if id_token.present? && id_token.bytesize + marker_size < 1800
+    # A token too large to keep also clears the last one, which may belong to another account.
+    session[:stevensed_id_token] = (id_token if id_token.to_s.bytesize + marker_size < 1800)
 
     # StevensED: forms signed earlier from an emailed link join the account that owns the address.
     identity = Stevensed::AgreementLinks.identity(Stevensed::Sso.session_for(session, user))
