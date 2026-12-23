@@ -1,0 +1,14 @@
+<% content_for(:html_title, "#{t('stevensed.my_agreements')} | #{Docuseal.product_name}") %>
+<div class="se-agreements">
+  <h1 class="text-3xl md:text-4xl font-bold"><%= t('stevensed.my_agreements') %></h1>
+  <div class="se-agreements__empty">
+    <span class="se-agreements__empty-icon" aria-hidden="true"><%= svg_icon('lock', class: 'w-6 h-6') %></span>
+    <div>
+      <p><strong><%= t('stevensed.my_agreements_sign_in') %></strong></p>
+      <p><%= t('stevensed.my_agreements_sign_in_why') %></p>
+      <% if Stevensed::Sso.oidc_enabled? %>
+        <%= button_to t('stevensed.sign_in_with_stevensed'), '/auth/stevensed', method: :post, data: { turbo: false }, class: 'base-button', form_class: 'se-agreements__sign-in' %>
+      <% end %>
+    </div>
+  </div>
+</div>

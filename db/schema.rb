@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_28_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_23_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "btree_gin"
   enable_extension "pg_catalog.plpgsql"
@@ -351,6 +351,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_120000) do
     t.index ["record_id", "record_type"], name: "index_search_entries_on_record_id_and_record_type", unique: true
   end
 
+  create_table "stevensed_agreement_links", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.string "email", null: false
+    t.string "issuer", null: false
+    t.string "subject", null: false
+    t.bigint "submitter_id", null: false
+    t.datetime "updated_at", null: false
+    t.index ["issuer", "subject"], name: "index_stevensed_agreement_links_on_issuer_and_subject"
+    t.index ["submitter_id"], name: "index_stevensed_agreement_links_on_submitter_id", unique: true
+  end
+
   create_table "stevensed_esign_consents", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.datetime "created_at", null: false
@@ -655,6 +666,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_120000) do
   add_foreign_key "oauth_access_grants", "users", column: "resource_owner_id"
   add_foreign_key "oauth_access_tokens", "oauth_applications", column: "application_id"
   add_foreign_key "oauth_access_tokens", "users", column: "resource_owner_id"
+  add_foreign_key "stevensed_agreement_links", "submitters", on_delete: :cascade
   add_foreign_key "stevensed_esign_consents", "accounts"
   add_foreign_key "stevensed_esign_consents", "submissions"
   add_foreign_key "stevensed_esign_consents", "submitters"

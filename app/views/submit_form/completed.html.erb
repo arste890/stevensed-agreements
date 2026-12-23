@@ -3,7 +3,7 @@
 <% signed = @submitter.with_signature_fields? %>
 <% can_email = (Docuseal.multitenant? || Accounts.can_send_emails?(@submitter.account)) && @submitter.email.present? %>
 <%# StevensED: downloads within 30 minutes of signing, or at any time for a person signed in through auth.stevensed.org who may read this record (staff, or the parent whose verified email is the signer's). A signer without an account gets the copy by email, with sign-in offered as the way to download later. %>
-<% can_download = completed_at > 30.minutes.ago || (current_user && current_ability.can?(:read, @submitter)) %>
+<% can_download = completed_at > 30.minutes.ago || Stevensed::AgreementLinks.own_record?(current_user, current_ability, @submitter) %>
 <% offer_sign_in = !can_download && current_user.nil? %>
 <%# StevensED: the same ending as the done panel in the signing form (submission_form/completed.vue): heading, one sentence, Download as the primary with Email me a copy beside it, then the signing date. %>
 <div class="max-w-md w-full mx-auto px-6 se-signer-page se-done se-done--page">

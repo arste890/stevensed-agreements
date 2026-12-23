@@ -55,6 +55,18 @@ describe 'StevensED single sign-on callback' do
     expect(User.exists?(email: 'teacher@example.org')).to be(false)
   end
 
+  it 'keeps no account ID or address in the session unless this sign-in verified the address' do
+    session = {}
+    user = create(:user, account:)
+
+    Stevensed::Sso.mark_session!(session, user, oidc_auth(raw: { 'email_verified' => false }))
+    expect(session[Stevensed::Sso::SESSION_KEY]).not_to include('sub', 'email')
+    expect(Stevensed::AgreementLinks.identity(session[Stevensed::Sso::SESSION_KEY])).to be_nil
+
+    Stevensed::Sso.mark_session!(session, user, oidc_auth)
+    expect(session[Stevensed::Sso::SESSION_KEY]).to include('sub' => 'u_example1', 'email' => 'teacher@example.org')
+  end
+
   it 'refuses an archived user' do
     create(:user, account:, email: 'teacher@example.org', archived_at: Time.current)
 
