@@ -19,7 +19,7 @@ describe 'StevensED student sign-in' do
 
   def expect_refused
     expect(response).to have_http_status(:forbidden)
-    expect(response.body).to include('You can’t sign in with this student account yet', 'mailto:legal@stevensed.org')
+    expect(response.body).to include('You can’t use Agreements with this student account yet', 'mailto:legal@stevensed.org')
     expect(response.headers).to include('X-Frame-Options' => 'DENY')
     expect(response.headers['Content-Security-Policy']).to include("frame-ancestors 'none'")
     get my_agreements_path
