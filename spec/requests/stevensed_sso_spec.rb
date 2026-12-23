@@ -37,7 +37,7 @@ describe 'StevensED single sign-on callback' do
   end
 
   it 'refuses a person without access and does not sign them in' do
-    callback(oidc_auth(raw: { 'role' => 'student' }))
+    callback(oidc_auth(raw: { 'role' => 'applicant' }))
 
     expect(response).to redirect_to(new_user_session_path(local: 1))
     expect(flash[:alert]).to eq('Your account does not have access to this service.')

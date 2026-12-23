@@ -29,11 +29,26 @@ class OmniauthCallbacksController < ApplicationController
 
     to_agreements = session.delete(MyAgreementsController::RETURN_KEY) || user.role == User::CLIENT_ROLE
     redirect_to to_agreements ? my_agreements_path : root_path
+  rescue Stevensed::Sso::StudentRefused
+    end_refused_session
+    # A page that stays, because messages on the sign-in page close after two seconds.
+    render :student_refused, layout: 'plain', status: :forbidden
   rescue Stevensed::Sso::Error => e
+    end_refused_session
     redirect_to new_user_session_path(local: 1), alert: e.message
   end
 
   def failure
     redirect_to new_user_session_path(local: 1), alert: I18n.t('stevensed.sso_failed')
+  end
+
+  private
+
+  # A refusal also ends an earlier session of the same account, which would otherwise keep its access.
+  def end_refused_session
+    return unless Stevensed::Sso.same_account?(current_user, request.env['omniauth.auth'])
+
+    sign_out(:user)
+    reset_session # The SSO marker and ID token go too.
   end
 end
