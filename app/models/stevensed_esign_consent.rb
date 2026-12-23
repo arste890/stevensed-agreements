@@ -22,6 +22,20 @@ class StevensedEsignConsent < ApplicationRecord
     kind.start_with?('family')
   end
 
+  # In effect: not withdrawn, and given after the person's latest withdrawal, so withdrawing a consent also ends the
+  # earlier ones. A paper consent that staff record after a withdrawal counts from when they record it.
+  def stands_after?(withdrawal)
+    return false if withdrawn_at?
+
+    withdrawal.nil? || signed_at > withdrawal || (source == 'manual' && created_at > withdrawal)
+  end
+
+  def in_effect?
+    kinds = family? ? Stevensed::Consents::FAMILY_KINDS : kind
+
+    stands_after?(self.class.where(account_id:, email:, kind: kinds).maximum(:withdrawn_at))
+  end
+
   def label
     [form_key, form_version && "v#{form_version}"].compact.join(' ')
   end

@@ -160,19 +160,27 @@ module Stevensed
     end
 
     # Family consents count for any family envelope (FRM-102 covers every student the signer later signs for).
-    def on_file(account, email, kinds)
+    # With an identity (Stevensed::AgreementLinks) whose verified address is this one, consents the same account signed
+    # under an earlier address count too.
+    def on_file(account, email, kinds, identity: nil)
       email = email.to_s.strip.downcase
       return if email.blank?
 
       kinds = FAMILY_KINDS if kinds.intersect?(FAMILY_KINDS)
-      StevensedEsignConsent.active.where(account:, email:, kind: kinds).order(signed_at: :desc).first ||
-        backfill(account, email, kinds)
+      linked = identity&.email == email ? AgreementLinks.signed(identity, account).pluck(:id) : []
+      consents = StevensedEsignConsent.where(account:, kind: kinds)
+      consents = consents.where(email:).or(consents.where(submitter_id: linked)).to_a
+      withdrawal = consents.filter_map(&:withdrawn_at).max
+
+      consents.select { |c| c.stands_after?(withdrawal) }.max_by(&:signed_at) ||
+        backfill(account, email, kinds, linked:, since: withdrawal)
     end
 
     # Records consents signed earlier (a consent form or a packet containing FRM-102) that are not yet registered.
-    def backfill(account, email, kinds)
-      Submitter.joins(submission: :template).where(account:, email:).where.not(completed_at: nil)
-               .order(completed_at: :desc).find_each do |submitter|
+    def backfill(account, email, kinds, linked: [], since: nil)
+      signed = Submitter.where(account:)
+      signed.where(email:).or(signed.where(id: linked)).joins(submission: :template)
+            .where(completed_at: (since || Time.zone.at(0))..).order(completed_at: :desc).each do |submitter|
         consent = record_from_submitter(submitter)
         return consent if consent && kinds.include?(consent.kind) && consent.withdrawn_at.nil?
       end
@@ -298,7 +306,8 @@ module Stevensed
 
       consent =
         if ctx.minor_signer then parent_consent(submitter)
-        else on_file(submitter.account, submitter.email, kinds_for(ctx, band))
+        else
+          on_file(submitter.account, submitter.email, kinds_for(ctx, band), identity: AgreementLinks.identity(sso))
         end
       return :parent_required if ctx.minor_signer && consent.nil?
 

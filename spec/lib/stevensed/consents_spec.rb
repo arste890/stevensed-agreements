@@ -152,6 +152,77 @@ describe Stevensed::Consents do
     end
   end
 
+  describe 'which consent still counts' do
+    let(:frm601) { build_template(external_id: 'FRM-601_v1.1', roles: ['Signer']) }
+    let(:offer) { build_template(external_id: nil, roles: %w[Employer Candidate], name: 'Offer Letter') }
+
+    def sign_consent(email, at: 1.week.ago)
+      signer = signer_for(frm601, 'Signer', email:)
+      signer.submission.update!(source: 'invite')
+      signer.update!(completed_at: at)
+      described_class.record_from_submitter(signer)
+    end
+
+    def sso(email:, sub: 'u_pat')
+      { 'user_id' => 1, 'issuer' => 'https://auth.example.org', 'sub' => sub, 'email' => email,
+        'at' => Time.current.iso8601 }
+    end
+
+    it 'does not ask again for a form the consent covers, asks for a family form, and asks once withdrawn' do
+      consent = sign_consent('pat@example.org')
+
+      expect(described_class.prepare(signer_for(offer, 'Candidate'), request)).to eq(:none)
+
+      frm102m
+      family = signer_for(frm103m, 'Parent')
+      described_class.store_age!(family, Date.new(2012, 1, 1), 'under_18')
+      expect(described_class.prepare(family, request)).to eq(:sign_consent)
+
+      consent.update!(withdrawn_at: Time.current)
+      expect(described_class.prepare(signer_for(offer, 'Candidate'), request)).to eq(:sign_consent)
+    end
+
+    it 'does not revive an earlier consent, registered or not, once a later one is withdrawn' do
+      registered = sign_consent('pat@example.org', at: 3.weeks.ago)
+      signer_for(frm601, 'Signer').update!(completed_at: 2.weeks.ago)
+      sign_consent('pat@example.org').update!(withdrawn_at: 1.day.ago)
+
+      expect(described_class.on_file(account, 'pat@example.org', ['general'])).to be_nil
+      expect(registered.reload).not_to be_in_effect
+
+      again = sign_consent('pat@example.org', at: 1.hour.ago)
+      expect(described_class.on_file(account, 'pat@example.org', ['general'])).to eq(again)
+      expect(again).to be_in_effect
+    end
+
+    it 'keeps a withdrawal to its own kind, and counts a paper consent recorded after it' do
+      general = sign_consent('pat@example.org')
+      family = { account:, email: 'pat@example.org', kind: 'family_minor', form_key: 'FRM-102-M', legal_name: 'Pat',
+                 source: 'manual' }
+      StevensedEsignConsent.create!(**family, signed_at: 1.week.ago, withdrawn_at: 1.minute.ago)
+
+      expect(described_class.on_file(account, 'pat@example.org', ['general'])).to eq(general)
+      expect(described_class.on_file(account, 'pat@example.org', ['family_minor'])).to be_nil
+
+      paper = StevensedEsignConsent.create!(**family, signed_at: Time.zone.today.beginning_of_day)
+      expect(described_class.on_file(account, 'pat@example.org', ['family_minor'])).to eq(paper)
+    end
+
+    it 'counts a consent from an earlier address only for the account that signed it' do
+      sign_consent('pat@example.org')
+      Stevensed::AgreementLinks.link!(Stevensed::AgreementLinks.identity(sso(email: 'pat@example.org')), account)
+
+      open_offer = -> { signer_for(offer, 'Candidate', email: 'pat.new@example.org') }
+
+      expect(described_class.prepare(open_offer.call, request)).not_to eq(:none)
+      expect(described_class.prepare(open_offer.call, request, sso: sso(email: 'pat.new@example.org', sub: 'u_other')))
+        .not_to eq(:none)
+      expect(described_class.prepare(signer_for(offer, 'Candidate', email: 'robin@example.org'), request,
+                                     sso: sso(email: 'pat.new@example.org'))).not_to eq(:none)
+      expect(described_class.prepare(open_offer.call, request, sso: sso(email: 'pat.new@example.org'))).to eq(:none)
+    end
+  end
+
   describe '.start_consent! and .record_from_submitter' do
     it 'opens the consent form for the signer and registers it with the legal name when signed' do
       frm102m

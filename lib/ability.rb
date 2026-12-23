@@ -49,8 +49,9 @@ class Ability
     personal_abilities(user)
   end
 
+  # StevensED: no rule for signed forms here. My agreements finds them through Stevensed::AgreementLinks; a rule on the
+  # address would also open the API and the numbered download routes to whoever holds the address later.
   def client_abilities(user)
-    can :read, Submitter, account_id: user.account_id, email: user.email
     can :manage, EncryptedUserConfig, user_id: user.id
     can :manage, UserConfig, user_id: user.id
   end

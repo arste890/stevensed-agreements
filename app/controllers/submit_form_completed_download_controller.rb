@@ -67,6 +67,6 @@ class SubmitFormCompletedDownloadController < ApplicationController
   end
 
   def current_user_submitter?(submitter)
-    current_user && current_ability.can?(:read, submitter)
+    Stevensed::AgreementLinks.own_record?(current_user, current_ability, submitter)
   end
 end
