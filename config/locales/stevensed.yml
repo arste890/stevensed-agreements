@@ -224,11 +224,11 @@ en:
     student_refused: You can’t use Agreements with this student account yet
     student_refused_why: Students can use StevensED Agreements only when our records show that they are 18 or older.
     student_refused_adult_html: '<strong>If you are 18 or older,</strong> email <a href="mailto:%{email}">%{email}</a> and ask us to check the date of birth in your record.'
-    student_refused_minor_html: '<strong>If you are under 18,</strong> your parent or guardian can sign in with their own account. If they will use this device, sign out first. You will go to the Agreements home page, where they can sign in.'
+    student_refused_minor_html: '<strong>If you are under 18,</strong> your parent or guardian can sign in with their own account. To let them use this device, sign out first. The Agreements home page will open, and they can sign in there.'
     student_refused_switch: Sign out of StevensED
-    student_refused_scope: This signs you out of your StevensED account in this browser. Some other StevensED applications may stay signed in, so sign out of those too.
+    student_refused_scope: Signing out ends your StevensED session in this browser. You may stay signed in to some other StevensED applications, so sign out of those too.
     student_refused_form_html: '<strong>If we emailed you a form,</strong> use the link in that email. You don’t need to sign in.'
-    student_refused_help_html: For help, including with a parent or guardian account, email <a href="mailto:%{email}">%{email}</a>.
+    student_refused_help_html: For help with this page or with a parent or guardian account, email <a href="mailto:%{email}">%{email}</a>.
     sign_in_with_stevensed: Sign in with StevensED
     sign_in_to_download: Sign in to download
     email_me_a_copy: Email me a copy
