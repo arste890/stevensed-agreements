@@ -95,13 +95,21 @@ module Stevensed
       nil
     end
 
-    # Marks the session as established through auth.stevensed.org, with the ID token's acr claim when present.
+    # Marks the session as established through auth.stevensed.org, with the ID token's acr claim when present. The
+    # account ID and address are kept only when this sign-in reported the address as verified, because signed forms
+    # are linked to the account on that basis (Stevensed::AgreementLinks).
     def mark_session!(session, user, auth)
       session.delete(SESSION_KEY)
       return unless auth&.provider.to_s == OIDC_PROVIDER
 
       session[SESSION_KEY] = { 'user_id' => user.id, 'issuer' => ENV.fetch('OIDC_ISSUER', 'https://auth.stevensed.org'),
-                               'acr' => acr(auth), 'at' => Time.current.iso8601 }.compact
+                               'acr' => acr(auth), 'at' => Time.current.iso8601, **verified_address(auth) }.compact
+    end
+
+    def verified_address(auth)
+      return {} unless email_verified?(auth, auth.extra&.raw_info.to_h)
+
+      { 'sub' => auth.uid.presence&.to_s, 'email' => auth.info&.email.to_s.downcase.strip.presence }
     end
 
     # The SSO marker for the signed-in user, or nil when this session was not established through auth.stevensed.org.

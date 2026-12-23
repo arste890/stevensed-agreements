@@ -243,14 +243,35 @@ en:
     my_agreements: My agreements
     original_audit_log: Original log
     original_audit_log_title: The original audit log, unaltered
-    my_agreements_intro: Agreements sent to %{email}.
-    my_agreements_intro_list: Agreements sent to %{email}. Open one to view or download the signed copy.
-    no_agreements: No agreements have been sent to your email address yet.
-    no_agreements_next: When an agreement is sent to you, it will be listed here and emailed to you with a link to sign.
+    my_agreements_intro: This page lists forms sent to %{email}, including forms signed through an emailed link. Each signed form shows the name used to sign it.
+    my_agreements_intro_empty: Forms sent to %{email} will appear here.
+    my_agreements_waiting: Waiting for your signature
+    my_agreements_signed: Signed
+    my_agreements_none_signed: You have not signed any agreements with this email address.
+    my_agreements_review: Review and sign
+    my_agreements_open: Open
+    my_agreements_open_name: Open %{name} (PDF, new tab)
+    my_agreements_version: Version %{version}
+    my_agreements_signed_by: Signed as %{name}
+    my_agreements_sent_on: Sent %{date}
+    my_agreements_replaced: Replaced by version %{version}
+    my_agreements_others: Waiting for other signatures
+    my_agreements_others_note: You can open or download a copy with the signatures so far. The completed form will appear here after everyone has signed.
+    my_agreements_consent_on: Consent in effect
+    my_agreements_consent_off: Consent no longer in effect
+    my_agreements_consent_withdrawn: Consent withdrawn %{date}
+    my_agreements_documents:
+      one: Show %{count} document
+      other: Show %{count} documents
+    my_agreements_documents_hide: Hide documents
+    my_agreements_documents_open: Select a document to open it.
+    my_agreements_sign_in: Confirm your identity
+    my_agreements_sign_in_why: Your agreements are private. To see them, sign in once more with your StevensED account. You will then return to this page.
+    my_agreements_missing_html: Is a form missing? It may have been sent to a different email address. For help, email <a class="underline" href="mailto:%{email}">%{email}</a>.
+    no_agreements: You have no forms yet
+    no_agreements_next: When StevensED sends you a form to sign, you will also receive a link by email.
     never_signed_in: Not signed in yet
     signed_on: Signed %{date}
-    awaiting_your_signature: Awaiting your signature
-    questions_contact_html: Questions about an agreement? Contact <a class="underline" href="mailto:%{email}">%{email}</a>.
     role_invalid: Select a role for this user.
     roles_hint: Admin manages everything. Editor creates templates and sends documents. Viewer can only view. Client sees only their own agreements.
     saml_https_required: The identity provider sign-in URL must start with https://.

@@ -45,6 +45,12 @@
               <span class="mr-1"><%= t('profile') %></span>
             <% end %>
           </li>
+          <li>
+            <%= link_to my_agreements_path, class: 'flex items-center', aria: { current: ('page' if current_page?(my_agreements_path)) } do %>
+              <%= svg_icon('file_text', class: 'w-5 h-5 flex-shrink-0 stroke-2') %>
+              <span class="mr-1 whitespace-nowrap"><%= t('stevensed.my_agreements') %></span>
+            <% end %>
+          </li>
           <% if Stevensed::SHOW_UPSTREAM_LINKS && !Docuseal.demo? && can?(:manage, EncryptedConfig) %>
             <li>
               <%= link_to Docuseal.multitenant? ? console_redirect_index_path : Docuseal::CONSOLE_URL, data: { turbo_prefetch: false }, class: 'flex items-center' do %>

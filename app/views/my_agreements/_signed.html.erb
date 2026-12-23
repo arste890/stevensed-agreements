@@ -1,0 +1,44 @@
+<% submission = submitter.submission %>
+<% name, version = agreement_name_and_version(submission) %>
+<% documents = agreement_documents(submission) %>
+<li class="se-agreement se-agreement--signed">
+  <div class="se-agreement__main">
+    <h3 class="se-agreement__name"><%= name %></h3>
+    <p class="se-agreement__meta">
+      <% if version %><span><%= t('stevensed.my_agreements_version', version:) %></span><% end %>
+      <span><%= t('stevensed.signed_on', date: date.call(submitter.completed_at)) %></span>
+      <% if submitter.name.present? %><span><%= t('stevensed.my_agreements_signed_by', name: submitter.name) %></span><% end %>
+    </p>
+    <% if consent || submission.archived_at? || !submission.completed_at? %>
+      <p class="se-agreement__states">
+        <% if consent %>
+          <span class="se-status <%= consent.in_effect? ? 'se-status--completed' : 'se-status--archived' %>"><%= consent_state(consent, date) %></span>
+        <% end %>
+        <% if submission.archived_at? %><span class="se-status se-status--archived"><%= t('stevensed.my_agreements_replaced', version: Stevensed::Records.archive_info(submission)['superseded_by_version']) %></span><% end %>
+        <% unless submission.completed_at? %><span class="se-status se-status--pending"><%= t('stevensed.my_agreements_others') %></span><% end %>
+      </p>
+      <% unless submission.completed_at? %><p class="se-agreement__note"><%= t('stevensed.my_agreements_others_note') %></p><% end %>
+    <% end %>
+  </div>
+  <div class="se-agreement__actions">
+    <% unless documents.many? %>
+      <%= link_to t('stevensed.my_agreements_open'), my_agreement_path(submitter.id), target: '_blank', rel: 'noopener', class: 'btn btn-sm btn-outline', aria: { label: t('stevensed.my_agreements_open_name', name:) } %>
+    <% end %>
+    <%= render 'shared/stevensed_download_menu', submission:, compact: true, audience: :signer, name: [name, version].compact.join(' '), src: ->(kind) { download_my_agreement_path(submitter.id, kind:) } %>
+  </div>
+  <% if documents.many? %>
+    <details class="se-agreement__files">
+      <summary>
+        <span class="se-agreement__show"><%= t('stevensed.my_agreements_documents', count: documents.size) %></span>
+        <span class="se-agreement__hide"><%= t('stevensed.my_agreements_documents_hide') %></span>
+      </summary>
+      <p class="se-agreement__note"><%= t('stevensed.my_agreements_documents_open') %></p>
+      <ul>
+        <% documents.each do |document| %>
+          <% title = document.filename.base.tr('_', ' ') %>
+          <li><%= link_to title, my_agreement_path(submitter.id, document: document.uuid), target: '_blank', rel: 'noopener', aria: { label: t('stevensed.my_agreements_open_name', name: title) } %></li>
+        <% end %>
+      </ul>
+    </details>
+  <% end %>
+</li>
