@@ -12,10 +12,11 @@
       <p class="se-signin-help"><%= t('stevensed.student_refused_adult_html', email: Stevensed::CONTACT_EMAIL) %></p>
       <p class="se-signin-help"><%= t('stevensed.student_refused_minor_html') %></p>
       <% if id_token.present? %>
+        <p id="sign-out-scope" class="se-signin-help"><%= t('stevensed.student_refused_scope') %></p>
         <div class="se-signin-actions">
-          <%= link_to t('stevensed.student_refused_switch'), Stevensed::Sso.logout_url(id_token), class: 'se-btn se-btn-block' %>
+          <%= link_to t('stevensed.student_refused_switch'), Stevensed::Sso.logout_url(id_token),
+                      class: 'se-btn se-btn-quiet se-btn-block', aria: { describedby: 'sign-out-scope' } %>
         </div>
-        <p class="se-signin-scope"><%= t('stevensed.student_refused_scope') %></p>
       <% end %>
       <p class="se-signin-note"><%= t('stevensed.student_refused_help_html', email: Stevensed::CONTACT_EMAIL) %></p>
     </div>
