@@ -1,6 +1,7 @@
 <% content_for(:html_title, "#{t('stevensed.student_refused')} | #{Docuseal.product_name}") %>
 <%# The person is still signed in at auth.stevensed.org, so another account can sign in only after that session ends. %>
 <% id_token = request.env['omniauth.auth']&.credentials&.id_token %>
+<% email = request.env['omniauth.auth']&.info&.email %>
 <%= render 'stevensed/styles' %>
 <div class="se">
   <%= render 'stevensed/header', show_sign_in: false %>
@@ -12,11 +13,14 @@
       <p class="se-signin-help"><%= t('stevensed.student_refused_adult_html', email: Stevensed::CONTACT_EMAIL) %></p>
       <p class="se-signin-help"><%= t('stevensed.student_refused_minor_html') %></p>
       <% if id_token.present? %>
-        <p id="sign-out-scope" class="se-signin-help"><%= t('stevensed.student_refused_scope') %></p>
+        <p id="sign-out-device" class="se-signin-help"><%= t('stevensed.student_refused_device_html') %></p>
         <div class="se-signin-actions">
           <%= link_to t('stevensed.student_refused_switch'), Stevensed::Sso.logout_url(id_token),
-                      class: 'se-btn se-btn-quiet se-btn-block', aria: { describedby: 'sign-out-scope' } %>
+                      class: 'se-btn se-btn-quiet se-btn-block', aria: { describedby: 'sign-out-device' } %>
         </div>
+      <% end %>
+      <% if email.present? %>
+        <p class="se-signin-account"><%= t('stevensed.student_refused_account', email:) %></p>
       <% end %>
       <p class="se-signin-note"><%= t('stevensed.student_refused_help_html', email: Stevensed::CONTACT_EMAIL) %></p>
     </div>

@@ -221,13 +221,14 @@ en:
     reminder_prefix: 'Reminder:'
     reminder_subject_prefix: 'StevensED reminder:'
     sso_failed: Single sign-on did not complete. Try again or contact legal@stevensed.org.
-    student_refused: You can’t use Agreements with this student account yet
-    student_refused_why: Students can use StevensED Agreements only when our records show that they are 18 or older.
+    student_refused: You can’t sign in to Agreements with this student account yet
+    student_refused_why: Students must be 18 or older to sign in to StevensED Agreements, and our records don’t show that you are.
+    student_refused_form_html: '<strong>If we emailed you a form,</strong> you can still open it from the link in that email, without signing in.'
     student_refused_adult_html: '<strong>If you are 18 or older,</strong> email <a href="mailto:%{email}">%{email}</a> and ask us to check the date of birth in your record.'
-    student_refused_minor_html: '<strong>If you are under 18,</strong> your parent or guardian can sign in with their own account. To let them use this device, sign out first. The Agreements home page will open, and they can sign in there.'
+    student_refused_minor_html: '<strong>If you are under 18,</strong> your parent or guardian can sign in with their own account to see any forms we sent to their email address.'
+    student_refused_device_html: '<strong>If someone else will use this device,</strong> use the button below to sign out of StevensED. Then sign out of any other StevensED applications you have used. The next person can sign in from the Agreements home page.'
     student_refused_switch: Sign out of StevensED
-    student_refused_scope: Signing out ends your StevensED session in this browser. You may stay signed in to some other StevensED applications, so sign out of those too.
-    student_refused_form_html: '<strong>If we emailed you a form,</strong> use the link in that email. You don’t need to sign in.'
+    student_refused_account: Signed in to StevensED as %{email}.
     student_refused_help_html: For help with this page or with a parent or guardian account, email <a href="mailto:%{email}">%{email}</a>.
     sign_in_with_stevensed: Sign in with StevensED
     sign_in_to_download: Sign in to download
