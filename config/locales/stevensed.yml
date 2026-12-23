@@ -221,6 +221,13 @@ en:
     reminder_prefix: 'Reminder:'
     reminder_subject_prefix: 'StevensED reminder:'
     sso_failed: Single sign-on did not complete. Try again or contact legal@stevensed.org.
+    student_refused: You can’t sign in with this student account yet
+    student_refused_why: Students can sign in to StevensED Agreements only when our records show that they are 18 or older.
+    student_refused_adult_html: '<strong>If you are 18 or older,</strong> email <a href="mailto:%{email}">%{email}</a> and ask us to update your record.'
+    student_refused_minor_html: '<strong>If you are under 18,</strong> your parent or guardian can sign in with their own account. To let them use this device, sign out first.'
+    student_refused_switch: Sign out of StevensED
+    student_refused_scope: This ends your StevensED session in this browser. Other StevensED applications may also sign you out.
+    student_refused_link_html: If we emailed you a form, the link in that email still works. For other help, email <a href="mailto:%{email}">%{email}</a>.
     sign_in_with_stevensed: Sign in with StevensED
     sign_in_to_download: Sign in to download
     email_me_a_copy: Email me a copy

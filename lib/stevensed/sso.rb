@@ -8,7 +8,10 @@ module Stevensed
     ROLE_MAP = JSON.parse(ENV.fetch('SSO_ROLE_MAP', '{"admin":"admin","staff":"editor","teacher":"editor"}'))
     CLIENT_ROLES = ENV.fetch('SSO_CLIENT_ROLES', 'guardian,parent,client').split(',').map(&:strip)
 
+    STUDENT_ROLE = 'student'
+
     Error = Class.new(StandardError)
+    StudentRefused = Class.new(Error)
 
     # The browser session records a sign-in through auth.stevensed.org (OpenID Connect provider "stevensed"), so
     # features that depend on how the user signed in can check it. Any other sign-in clears it (see
@@ -95,6 +98,16 @@ module Stevensed
       nil
     end
 
+    # The Agreements role for this sign-in. A student has the access of a parent, and only while identity says they are
+    # known to be 18 or older ("known_adult", read again at every sign-in). A no, a missing answer, or anything but
+    # true is a refusal, whatever the role settings say. Agreements never receives a date of birth.
+    def role_for(idp_role, raw)
+      return map_role(idp_role) unless idp_role.to_s.downcase == STUDENT_ROLE
+      raise StudentRefused, 'This student is not known to be 18 or older.' unless raw['known_adult'] == true
+
+      User::CLIENT_ROLE
+    end
+
     # Marks the session as established through auth.stevensed.org, with the ID token's acr claim when present. The
     # account ID and address are kept only when this sign-in reported the address as verified, because signed forms
     # are linked to the account on that basis (Stevensed::AgreementLinks).
@@ -156,7 +169,7 @@ module Stevensed
 
       raise Error, 'Your email address is not verified.' unless email_verified?(auth, raw)
 
-      role = map_role(raw['role'] || saml_role(auth))
+      role = role_for(raw['role'] || saml_role(auth), raw)
       raise Error, 'Your account does not have access to this service.' if role.nil?
 
       [email, role]
@@ -176,6 +189,14 @@ module Stevensed
       return unless response.respond_to?(:attributes)
 
       Array(response.attributes.multi(:role)).first
+    end
+
+    # Is this browser still signed in as the account identity just answered for?
+    def same_account?(user, auth)
+      return false unless user && auth&.uid.present?
+
+      link = user.user_configs.find_by(key: CONFIG_KEY)&.value
+      link.is_a?(Hash) && link.values_at('provider', 'sub') == [auth.provider, auth.uid].map(&:to_s)
     end
 
     def update_user(user, auth, info, role)

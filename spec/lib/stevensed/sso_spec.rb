@@ -85,7 +85,7 @@ describe Stevensed::Sso do
     end
 
     it 'refuses a person whose identity role has no Agreements role' do
-      expect { described_class.find_or_create_user(oidc_auth(raw: { 'role' => 'student' })) }
+      expect { described_class.find_or_create_user(oidc_auth(raw: { 'role' => 'applicant' })) }
         .to raise_error(described_class::Error, 'Your account does not have access to this service.')
       expect(User.count).to eq(0)
     end
