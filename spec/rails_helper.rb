@@ -22,16 +22,17 @@ Capybara.disable_animation = true
 
 blink_settings = 'primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4'
 
-# StevensED: pages load the suite Apps menu from the live identity service; tests must not depend on it.
-LIVE_SITES = [%r{\Ahttps://auth\.stevensed\.org/}].freeze
+# StevensED: pages load the suite Apps menu from the live identity service; tests must not depend on it. The name is
+# left unresolved because Cuprite's url_blacklist intercepts every request, and signature uploads then never leave.
+browser_options = { 'no-sandbox' => nil, 'blink-settings' => blink_settings,
+                    'host-resolver-rules' => 'MAP auth.stevensed.org ~NOTFOUND' }
 
 Capybara.register_driver(:headless_cuprite) do |app|
   Capybara::Cuprite::Driver.new(app, window_size: [1200, 800],
                                      process_timeout: 20,
                                      timeout: 20,
                                      js_errors: true,
-                                     url_blacklist: LIVE_SITES,
-                                     browser_options: { 'no-sandbox' => nil, 'blink-settings' => blink_settings })
+                                     browser_options:)
 end
 
 Capybara.register_driver(:headful_cuprite) do |app|
@@ -40,8 +41,7 @@ Capybara.register_driver(:headful_cuprite) do |app|
                                      process_timeout: 20,
                                      timeout: 20,
                                      js_errors: true,
-                                     url_blacklist: LIVE_SITES,
-                                     browser_options: { 'no-sandbox' => nil, 'blink-settings' => blink_settings })
+                                     browser_options:)
 end
 
 Rails.root.glob('spec/support/**/*.rb').each { |f| require f }
