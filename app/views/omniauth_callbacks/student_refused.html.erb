@@ -6,7 +6,7 @@
   <%= render 'stevensed/header', show_sign_in: false %>
   <div id="main" class="se-wrap">
     <div class="se-signin">
-      <h1 class="se-serif"><%= t('stevensed.student_refused') %></h1>
+      <h1 class="se-serif se-signin-refused"><%= t('stevensed.student_refused') %></h1>
       <p class="se-signin-lede"><%= t('stevensed.student_refused_why') %></p>
       <p class="se-signin-help"><%= t('stevensed.student_refused_adult_html', email: Stevensed::CONTACT_EMAIL) %></p>
       <p class="se-signin-help"><%= t('stevensed.student_refused_minor_html') %></p>
