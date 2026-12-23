@@ -5,8 +5,8 @@ module Stevensed
   # emailed link without signing in. A form is linked only when all of these hold:
   #   - the person signed in through auth.stevensed.org within FRESH, which reported the address as verified;
   #   - the signer's address on the form is that address;
-  #   - StevensED set that address when it sent the form, or the signer proved it with an emailed code. An address
-  #     typed on a public link proves nothing;
+  #   - the form was sent to that address (by StevensED, or to a next signer whom an earlier signer named), or the
+  #     signer proved it with an emailed code. An address typed on a public link proves nothing;
   #   - the person signed for themselves, not in the StevensED role for the company;
   #   - no account holds the form yet. The first verified account keeps it.
   # A link names the account (the "sub" claim), not the address, so an address that changes hands takes no signed form

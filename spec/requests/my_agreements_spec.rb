@@ -241,9 +241,14 @@ describe 'My agreements' do
   end
 
   it 'signs in with the largest ID token and address without overflowing the session cookie' do
-    [1300, 1400, 1500, 2499].each do |size|
+    kept = [*(1300..1700).step(20), 2499].map do |size|
+      get my_agreements_path # leaves the return address in the session too
       stevensed_sign_in(email: "#{'a' * 60}@#{'b' * 60}.example.org", sub: 'u' * 40, id_token: 'x' * size)
       expect(response).to redirect_to(my_agreements_path)
+      session[:stevensed_id_token].present?
     end
+
+    expect(kept.first).to be(true)
+    expect(kept.last).to be(false)
   end
 end
