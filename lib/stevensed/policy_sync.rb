@@ -15,7 +15,7 @@ module Stevensed
     BASE_URL = ENV.fetch('STEVENSED_POLICY_LIBRARY_URL', 'https://policies.stevensed.org')
     MANIFEST_PATH = 'forms/manifest.json'
     ENVELOPES_PATH = 'forms/docuseal/envelopes/envelopes.json'
-    TIME_ZONE = 'America/Denver'
+    TIME_ZONE = Stevensed::TIME_ZONE
     USER_AGENT = 'StevensED-Agreements-PolicySync/1.0 (+https://agreements.stevensed.org)'
     PREFERENCE_KEY = 'stevensed_policy_sync'
     FORM_EXTERNAL_ID = /\A(?<key>FRM-\d{3}(?:-[A-Z0-9]+)?)_v(?<version>\d+(?:\.\d+)*)\z/
@@ -27,7 +27,7 @@ module Stevensed
 
     module_function
 
-    def call(apply: false, today: Time.current.in_time_zone(TIME_ZONE).to_date, http: nil)
+    def call(apply: false, today: Stevensed.today, http: nil)
       http ||= method(:fetch)
       account = Account.order(:id).first
       wanted = form_items(JSON.parse(http.call(MANIFEST_PATH)), today, http) +
