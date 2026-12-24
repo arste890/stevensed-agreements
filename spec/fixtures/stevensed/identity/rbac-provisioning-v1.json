@@ -1,0 +1,116 @@
+{
+  "contract": "rbac-provisioning-v1",
+  "status": "Identity part 4 of 6. December 3, 2026.",
+  "push": {
+    "method": "POST to the client's provisioning_url, one person per request, Content-Type application/json.",
+    "headers": {
+      "X-StevensED-Timestamp": "Unix time in seconds",
+      "X-StevensED-Signature": "v1=<lower-case hex HMAC-SHA256 of '<timestamp>.<raw body>'> with the client's PROVISIONING_SECRET_<CLIENT ID>"
+    },
+    "receiver": [
+      "Refuse a timestamp more than 300 seconds from your clock, and compare signatures in constant time.",
+      "Apply a state whose version is newer than or equal to the one you hold; ignore an older one. The state is complete, so applying it twice is harmless.",
+      "Answer 2xx when applied or ignored as older, 400 for a body or signature you refuse (not retried). No answer, 408, 429, or 5xx is retried after 5 minutes, 15 minutes, 1 hour, and 4 hours, and abandoned after 24 hours."
+    ]
+  },
+  "pull": {
+    "request": "GET /api/v1/provisioning/people?app=<sis|agreements|praxis|app|billing|ledger>&updated_since=<epoch seconds>&limit=<1-200>&offset=<n>, or ?app=&sub=<user id>. Authorization: Bearer <API key with scope provisioning.<app>>.",
+    "response": "{ \"people\": [<state>...], \"more\": <boolean> } oldest change first; page on the last row's version.",
+    "note": "Every account changed since the time is listed, including people with no entitlement for the application (entitlements []), so a receiver can remove access."
+  },
+  "state_fields": {
+    "app": "the application",
+    "sub": "identity's permanent account id",
+    "version": "epoch seconds of the later of the account's change and its last access change",
+    "issued_at": "when this state was built",
+    "status": "active | invited | disabled",
+    "left": "true after the leaving date, when nothing here is left for them. A former staff member or teacher who is still a parent or student has status active, left false, and only the family entitlements",
+    "email": "",
+    "name": "",
+    "roles": "live job and birthright role keys",
+    "entitlements": "this application's keys only",
+    "affiliation": "sis only",
+    "sis_id": "sis only",
+    "assignments": "sis only: open assignments, dates and approver",
+    "prerequisites": "sis only: dates, never documents"
+  },
+  "signature_test_vector": {
+    "secret": "test-provisioning-secret",
+    "timestamp": "1796342460",
+    "body": "{\"app\":\"sis\",\"sub\":\"u_example1\",\"version\":1796342400,\"issued_at\":1796342460,\"status\":\"active\",\"left\":false,\"email\":\"registrar@example.org\",\"name\":\"Example Registrar\",\"roles\":[\"registrar\"],\"entitlements\":[\"registrar\"],\"affiliation\":[\"staff\"],\"sis_id\":null,\"assignments\":[{\"id\":\"ra_example\",\"role\":\"registrar\",\"starts_on\":\"2026-12-10\",\"ends_on\":null,\"substitute\":false,\"approved_by\":\"u_example0\",\"approved_at\":1796342400,\"self_granted\":false}],\"prerequisites\":{\"confidentiality_commitment\":{\"completed_on\":\"2026-12-01\",\"expires_on\":null},\"screening\":{\"completed_on\":\"2026-11-20\",\"verified_by\":\"Office of Human Resources\",\"expires_on\":\"2029-11-20\"}}}",
+    "signature": "v1=34ea1e4cb631a894352e4e7de86690cad94c063b3730121fa4482721dc8e219b"
+  },
+  "examples": {
+    "sis": {
+      "app": "sis",
+      "sub": "u_example1",
+      "version": 1796342400,
+      "issued_at": 1796342460,
+      "status": "active",
+      "left": false,
+      "email": "registrar@example.org",
+      "name": "Example Registrar",
+      "roles": [
+        "registrar"
+      ],
+      "entitlements": [
+        "registrar"
+      ],
+      "affiliation": [
+        "staff"
+      ],
+      "sis_id": null,
+      "assignments": [
+        {
+          "id": "ra_example",
+          "role": "registrar",
+          "starts_on": "2026-12-10",
+          "ends_on": null,
+          "substitute": false,
+          "approved_by": "u_example0",
+          "approved_at": 1796342400,
+          "self_granted": false
+        }
+      ],
+      "prerequisites": {
+        "confidentiality_commitment": {
+          "completed_on": "2026-12-01",
+          "expires_on": null
+        },
+        "screening": {
+          "completed_on": "2026-11-20",
+          "verified_by": "Office of Human Resources",
+          "expires_on": "2029-11-20"
+        }
+      }
+    },
+    "agreements": {
+      "app": "agreements",
+      "sub": "u_example1",
+      "version": 1796342400,
+      "issued_at": 1796342460,
+      "status": "active",
+      "left": false,
+      "email": "registrar@example.org",
+      "name": "Example Registrar",
+      "roles": [
+        "registrar"
+      ],
+      "entitlements": [
+        "editor"
+      ]
+    },
+    "agreements, a leaver": {
+      "app": "agreements",
+      "sub": "u_example7",
+      "version": 1796429000,
+      "issued_at": 1796429060,
+      "status": "disabled",
+      "left": true,
+      "email": "former@example.org",
+      "name": "Former Teacher",
+      "roles": [],
+      "entitlements": []
+    }
+  }
+}

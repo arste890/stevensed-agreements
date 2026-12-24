@@ -15,10 +15,12 @@ Rails.application.routes.draw do
   get '/accessibility', to: 'legal_notices#accessibility', as: :stevensed_accessibility # StevensED
   match '/auth/:provider/callback', to: 'omniauth_callbacks#callback', via: %i[get post] # StevensED SSO
   get '/auth/failure', to: 'omniauth_callbacks#failure' # StevensED SSO
+  post '/auth/backchannel-logout', to: 'stevensed_backchannel_logout#create' # StevensED: identity ends sessions
   get '/my_agreements', to: 'my_agreements#index', as: :my_agreements # StevensED client portal
   post '/upload_spreadsheet', to: 'upload_spreadsheets#create' # StevensED bulk send
   get '/stevensed/identity/events', to: 'stevensed_identity#events' # StevensED: auth.stevensed.org reconcile
   post '/stevensed/identity/envelopes', to: 'stevensed_identity#create_envelope' # StevensED: Send for signature
+  post '/stevensed/identity/provisioning', to: 'stevensed_provisioning#create' # StevensED: access from identity
 
   get 'up' => 'rails/health#show'
   get 'manifest.json' => 'pwa#manifest', format: false, defaults: { format: :json }
