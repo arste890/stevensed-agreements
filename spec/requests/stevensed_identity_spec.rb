@@ -55,6 +55,49 @@ describe 'StevensED identity endpoints' do
       expect(old).to be_persisted
     end
 
+    it 'ends each page on a second boundary, so nothing repeats on the next page' do
+      second = 2.hours.ago.change(usec: 0)
+      first = stevensed_envelope(frm108, family_email: 'a@family.test', staff_email: staff.email, completed_at: second)
+      same_second = stevensed_envelope(frm108, family_email: 'b@family.test', staff_email: staff.email,
+                                               completed_at: second + 0.5)
+      later = stevensed_envelope(frm108, family_email: 'c@family.test', staff_email: staff.email,
+                                         completed_at: second + 3)
+      path = "/stevensed/identity/events?since=#{1.day.ago.to_i}&limit=1"
+
+      get path, headers: signed_headers('GET', path)
+
+      # Before: one event, next_since = that second, and the next page returned the same second again.
+      body = response.parsed_body
+      expect(body['events'].pluck('id')).to eq(["agr_#{first.id}_completed", "agr_#{same_second.id}_completed"])
+      expect(body).to include('more' => true, 'next_since' => second.to_i + 1)
+
+      path = "/stevensed/identity/events?since=#{body['next_since']}&limit=1"
+      get path, headers: signed_headers('GET', path)
+
+      expect(response.parsed_body['events'].pluck('id')).to eq(["agr_#{later.id}_completed"])
+      expect(response.parsed_body['more']).to be(false)
+    end
+
+    it 'moves the completions of the last second to the next page when the page has earlier ones' do
+      base = 3.hours.ago.change(usec: 0)
+      early = stevensed_envelope(frm108, family_email: 'a@family.test', staff_email: staff.email, completed_at: base)
+      boundary = [1, 2].map do |n|
+        stevensed_envelope(frm108, family_email: "b#{n}@family.test", staff_email: staff.email,
+                                   completed_at: base + 5 + (n / 10.0))
+      end
+      path = "/stevensed/identity/events?since=#{1.day.ago.to_i}&limit=2"
+
+      get path, headers: signed_headers('GET', path)
+
+      expect(response.parsed_body['events'].pluck('id')).to eq(["agr_#{early.id}_completed"])
+      expect(response.parsed_body).to include('more' => true, 'next_since' => base.to_i + 5)
+
+      path = "/stevensed/identity/events?since=#{base.to_i + 5}&limit=2"
+      get path, headers: signed_headers('GET', path)
+
+      expect(response.parsed_body['events'].pluck('id')).to eq(boundary.map { |s| "agr_#{s.id}_completed" })
+    end
+
     it 'lists completed Under 13 envelopes holding FRM-108 (fields prefixed "108 ")' do
       packet = stevensed_template_from_map(account:, author: staff,
                                            map: 'First-Time-Enrollment-Under-13-M_35e55615.json',
