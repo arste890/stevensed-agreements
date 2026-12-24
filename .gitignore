@@ -38,3 +38,10 @@ yarn-debug.log*
 /ee
 dump.rdb
 *.onnx
+
+# Local Claude Code files
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+.claude.json
+.claudeignore
