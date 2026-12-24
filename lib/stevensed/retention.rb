@@ -169,7 +169,7 @@ module Stevensed
       submission.transaction do
         StevensedRetentionDisposal.create!(
           account: submission.account, submission_id: submission.id, template_id: submission.template_id,
-          document_id: Digest::MD5.hexdigest(submission.slug).upcase, form_key: key, form_version: version&.to_s,
+          document_id: Records.document_id(submission), form_key: key, form_version: version&.to_s,
           rule: RULE_FRM105, completed_on: completed_on(submission), period_ended_on: period_end,
           pdf_sha256: IdentityEvents.pdf_hashes(submission), disposed_at: Time.current
         )

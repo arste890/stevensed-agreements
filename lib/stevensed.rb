@@ -24,8 +24,16 @@ module Stevensed
   # person's account and security page.
   IDENTITY_ISSUER = ENV.fetch('OIDC_ISSUER', 'https://auth.stevensed.org').chomp('/')
   SIGN_REASON = "Signed with #{PRODUCT_NAME}".freeze
+  # The school's time zone: "today" for consents, ages, and policy versions is the date here.
+  # app/javascript/submission_form/date_step.vue hard-codes the same zone for the browser.
+  TIME_ZONE = 'America/Denver'
 
   module_function
+
+  # Today's date in the school's time zone.
+  def today
+    Time.current.in_time_zone(TIME_ZONE).to_date
+  end
 
   # StevensED date style (Chicago Manual of Style, US): November 26, 2026, and November 26, 2026, 12:12 p.m. MST
   # with the time. en-GB keeps the British order (26 November 2026). %P prints the locale's time.am or time.pm

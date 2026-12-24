@@ -24,6 +24,12 @@ module Stevensed
       format('SA-%<year>d-%<id>05d', year: submission.created_at.year, id: submission.id)
     end
 
+    # The Document ID people see on the record and in the audit trail, and that identity stores (the MD5 of the
+    # submission slug, upper case, as upstream's audit trail computes it). Changing it breaks those links.
+    def document_id(submission)
+      Digest::MD5.hexdigest(submission.slug).upcase
+    end
+
     def archive_info(submission)
       submission.preferences.to_h[ARCHIVE_KEY].presence
     end

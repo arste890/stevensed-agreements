@@ -136,7 +136,7 @@ describe SubmitterMailer do
       html = described_class.documents_copy_email(submitter,
                                                   to: submitter.friendly_name).deliver_now.html_part.body.decoded
 
-      expect(html).to include("Dear #{submitter.name},")
+      expect(html).to include("Dear #{ERB::Util.html_escape(submitter.name)},")
     end
 
     it 'greets neutrally when one copy goes to every signer' do
@@ -144,7 +144,7 @@ describe SubmitterMailer do
       html = described_class.documents_copy_email(submitter, to:).deliver_now.html_part.body.decoded
 
       expect(html).to include('Hello,')
-      expect(html).not_to include("Dear #{submitter.name},")
+      expect(html).not_to include("Dear #{ERB::Util.html_escape(submitter.name)},")
     end
   end
 end
