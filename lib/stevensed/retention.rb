@@ -123,6 +123,11 @@ module Stevensed
         classify(submission, today, apply, result)
       end
 
+      # The SIS channel's outbox and stored answers, kept for the time the contract gives (400 days).
+      [StevensedSisEvent, StevensedSisRequest].each do |model|
+        model.where(created_at: ...StevensedSisEvent::RETENTION.ago).delete_all if apply
+      end
+
       result.merge('counts' => result.slice('disposed', 'due', 'held', 'envelopes_for_decision', 'errors')
                                      .transform_values(&:size))
     end

@@ -43,6 +43,19 @@ describe Stevensed::Retention do
       expect(Submission.exists?(submission.id)).to be(true)
     end
 
+    it 'deletes SIS events and requests after 400 days, and only when applied' do
+      old = StevensedSisEvent.create!(id: 'agr_1_expired', event_type: 'submission.expired', payload: { 'id' => 'x' },
+                                      created_at: 401.days.ago)
+      recent = StevensedSisEvent.create!(id: 'agr_2_expired', event_type: 'submission.expired',
+                                         payload: { 'id' => 'y' }, created_at: 399.days.ago)
+
+      described_class.sweep
+      expect(StevensedSisEvent.exists?(old.id)).to be(true)
+
+      described_class.sweep(apply: true)
+      expect(StevensedSisEvent.pluck(:id)).to eq([recent.id])
+    end
+
     it 'keeps a record whose period has not ended' do
       submission = signed_frm105(Time.zone.parse('2026-10-01 12:00'))
 

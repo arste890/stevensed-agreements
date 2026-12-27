@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_23_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_27_122000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "btree_gin"
   enable_extension "pg_catalog.plpgsql"
@@ -382,6 +382,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_120000) do
     t.index ["submitter_id"], name: "index_stevensed_esign_consents_on_submitter_id", unique: true, where: "(submitter_id IS NOT NULL)"
   end
 
+  create_table "stevensed_official_digests", force: :cascade do |t|
+    t.date "sent_on", null: false
+    t.datetime "sent_at", null: false
+    t.jsonb "counts", default: {}, null: false
+    t.jsonb "submission_ids", default: [], null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["sent_on"], name: "index_stevensed_official_digests_on_sent_on", unique: true
+  end
+
   create_table "stevensed_retention_disposals", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.date "completed_on", null: false
@@ -398,6 +408,25 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_120000) do
     t.datetime "updated_at", null: false
     t.index ["account_id", "disposed_at"], name: "index_stevensed_retention_disposals_account_disposed"
     t.index ["submission_id"], name: "index_stevensed_retention_disposals_on_submission_id", unique: true
+  end
+
+  create_table "stevensed_sis_events", id: :string, force: :cascade do |t|
+    t.string "event_type", null: false
+    t.json "payload", null: false
+    t.datetime "created_at", null: false
+    t.datetime "delivered_at"
+    t.integer "attempts", default: 0, null: false
+    t.string "last_status"
+    t.index ["created_at", "id"], name: "index_stevensed_sis_events_on_created_at_and_id"
+  end
+
+  create_table "stevensed_sis_requests", force: :cascade do |t|
+    t.string "request_id", null: false
+    t.string "body_sha256", null: false
+    t.jsonb "response", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["request_id"], name: "index_stevensed_sis_requests_on_request_id", unique: true
   end
 
   create_table "submission_events", force: :cascade do |t|

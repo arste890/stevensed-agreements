@@ -15,5 +15,7 @@ class ProcessSubmissionExpiredJob
     return if params['expire_at'] && submission.expire_at&.to_i != params['expire_at']
 
     WebhookUrls.enqueue_events(submission, 'submission.expired')
+
+    Stevensed::SisEvents.enqueue_expired(submission) # StevensED: event for the SIS
   end
 end

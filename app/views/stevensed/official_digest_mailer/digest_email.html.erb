@@ -1,0 +1,16 @@
+<% content_for(:preheader, @one ? 'The family has signed. StevensED signs next.' : 'The families have signed. StevensED signs next.') %>
+<%= render 'shared/email_heading', eyebrow: 'Your turn', title: @title %>
+<p><%= @one ? 'The family has signed. Open the form to finish it.' : 'The families have signed. Open each form to finish it.' %></p>
+<% @items.each do |kind, items| %>
+  <p class="se-strong" style="margin:0 0 8px 0;"><b><%= Stevensed::OfficialDigestMailer::KIND_LABELS[kind] %></b></p>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="se-sans se-details" style="width:100%;margin:4px 0 24px 0;border:1px solid #D8D0C1;">
+    <% items.each_with_index do |item, index| %>
+      <tr>
+        <td class="se-cell" style="padding:12px 14px;<%= 'border-bottom:1px solid #E9E3D8;' if index < items.size - 1 %>font-family:Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif;font-size:13px;line-height:20px;">
+          <a href="<%= item.url %>" class="se-link" style="font-size:15px;line-height:24px;font-weight:600;color:#2F3E68;text-decoration:underline;"><%= item.title %></a><br>
+          <span class="se-muted" style="color:#59697A;"><%= item.form_key %>, student ID <%= item.student_id %><br>Waiting on you for <%= Stevensed::OfficialDigest.waited(item.waiting_since, @now) %></span>
+        </td>
+      </tr>
+    <% end %>
+  </table>
+<% end %>

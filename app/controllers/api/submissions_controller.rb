@@ -130,6 +130,8 @@ module Api
         @submission.update!(archived_at: Time.current)
 
         WebhookUrls.enqueue_events(@submission, 'submission.archived')
+
+        Stevensed::SisEvents.enqueue_archived(@submission, by: 'staff') # StevensED: event for the SIS
       end
 
       render json: @submission.as_json(only: %i[id archived_at])

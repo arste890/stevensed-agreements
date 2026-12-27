@@ -60,6 +60,26 @@ describe Stevensed::Records do
       expect(earlier.reload.archived_at).to be_nil
     end
 
+    it 'never links families through the StevensED address when no account user has it' do
+      earlier = signed(old_template, 'family@example.org', completed_at: 2.days.ago)
+      newer = signed(new_template, 'someone-else@example.org')
+      [earlier, newer].each { |s| s.submitters.max_by(&:id).update!(email: 'office@example.org') }
+
+      expect(described_class.supersede_earlier!(newer.reload)).to be_empty
+    end
+
+    it 'keeps the earlier SIS form of a second child whose parent signs a newer version for the first' do
+      earlier = signed(old_template, 'family@example.org', completed_at: 2.days.ago)
+      newer = signed(new_template, 'family@example.org')
+      { earlier => 'S1', newer => 'S2' }.each do |submission, student|
+        submission.submitters.each do |s|
+          s.update!(metadata: { 'stevensed_sis' => true, 'stevensed_student_id' => student })
+        end
+      end
+
+      expect(described_class.supersede_earlier!(newer.reload)).to be_empty
+    end
+
     it 'leaves a newer version alone when an older one is completed later' do
       newer = signed(new_template, 'family@example.org', completed_at: 2.days.ago)
       older_signed_later = signed(old_template, 'family@example.org')

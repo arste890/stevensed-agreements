@@ -358,7 +358,8 @@ module Stevensed
 
     def accept!(submitter, request, consent: nil, band: nil, via_parent: false, source: nil)
       data = { 'student_age' => band, 'source' => source || (consent ? 'on_file' : 'in_envelope'),
-               'via_parent' => via_parent || nil }
+               'via_parent' => via_parent || nil,
+               'student_age_on_record' => (true if band && Sis.sis_submitter?(submitter)) }
       if consent
         data.merge!('consent_form' => consent.label, 'consent_signed_at' => consent.signed_at.utc.iso8601,
                     'consent_envelope' => consent.submission_id, 'consent_id' => consent.id)
@@ -427,8 +428,10 @@ module Stevensed
         else
           "Electronic records consent: accepted #{at}"
         end
-      line += "\nStudent age confirmed: #{AGE_BANDS.fetch(data['student_age'], data['student_age'])}" if
-        data['student_age']
+      if data['student_age']
+        label = data['student_age_on_record'] ? 'Student age on record' : 'Student age confirmed'
+        line += "\n#{label}: #{AGE_BANDS.fetch(data['student_age'], data['student_age'])}"
+      end
 
       "#{line}\n"
     end

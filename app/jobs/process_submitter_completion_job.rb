@@ -29,6 +29,8 @@ class ProcessSubmitterCompletionJob
 
     Submissions::EnsureResultGenerated.call(submitter)
 
+    Stevensed::SisEvents.enqueue_submitter_completed(submitter) # StevensED: event for the SIS
+
     if is_last
       # StevensED: the combined PDF is one of the download choices (Stevensed::Downloads); build it now.
       if Stevensed::Downloads.pregenerate_combined?(submission.reload)
@@ -41,10 +43,14 @@ class ProcessSubmitterCompletionJob
 
       Stevensed::IdentityEvents.enqueue_completed(submission) # StevensED: event for auth.stevensed.org
 
+      Stevensed::SisEvents.enqueue_submission_completed(submission) # StevensED: event for the SIS
+
       enqueue_completed_emails(submitter)
     end
 
     create_completed_documents!(submitter)
+
+    maybe_countersign(submission) unless is_last # StevensED: automatic StevensED countersignature on SIS forms
 
     if !submission.completed_at && submission.submitters_order_preserved? && params['send_invitation_email'] != false &&
        Submission.exists?(id: submission.id, completed_at: nil)
@@ -54,6 +60,16 @@ class ProcessSubmitterCompletionJob
     end
 
     enqueue_completed_webhooks(submitter, is_last:)
+  end
+
+  # StevensED: in line, so a countersigned submission is complete before the next signer (the StevensED slot) would
+  # be invited below. A failure here never stops the completion: the countersignature is queued to try again.
+  def maybe_countersign(submission)
+    StevensedSisCountersignJob.new.perform('submission_id' => submission.id)
+  rescue StandardError => e
+    Rails.logger.error("StevensED countersignature for submission #{submission.id} failed: #{e.class}; queued again")
+
+    StevensedSisCountersignJob.perform_in(1.minute, 'submission_id' => submission.id)
   end
 
   def create_completed_submitter!(submitter)

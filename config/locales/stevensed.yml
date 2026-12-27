@@ -110,6 +110,7 @@ en:
       stevensed_hold_placed_by_html: '<b>Litigation hold placed</b> by %{user}. Note: %{note}'
       stevensed_hold_released_by_html: '<b>Litigation hold released</b> by %{user}'
       stevensed_unsigned_copy_downloaded_html: '<b>Copy downloaded before signing</b> by %{submitter_name}: %{files}'
+      stevensed_countersigned_automatically_html: '<b>Countersigned automatically for StevensED LLC</b>, printed name %{name}. %{basis}. Request %{request_id}'
       stevensed_signed_as_official_html: '<b>Signed for StevensED LLC as authorized official</b> (%{name}, %{role}); consumer e-records consent not applicable (%{basis})'
   stevensed:
     download_choices: Download choices
@@ -186,6 +187,7 @@ en:
         duplicate: Duplicate
         withdrawn: Withdrawn or revoked
         replaced_by_paper: Replaced by a paper record
+        replaced_version: Replaced by a newer version of the form
         other: Other
       envelope: envelope %{id}
       superseded_by: Superseded by envelope %{envelope}
@@ -472,6 +474,7 @@ en:
       signature_method_typed: Adopted by typing the name
       signature_method_drawn: Drawn by hand
       signature_method_upload: Adopted by uploading an image
+      signature_method_automatic: Applied automatically by StevensED Agreements
       signature_method_unknown: Method of adoption not recorded
       sent_by_system: Sent by StevensED Agreements (system)
       system_event: Recorded by StevensED Agreements (system)

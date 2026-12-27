@@ -34,12 +34,13 @@ module Stevensed
       submission.preferences.to_h[ARCHIVE_KEY].presence
     end
 
-    # Signer emails that identify the person or family who signed: account users (staff countersigners, shared office
-    # mailboxes that belong to users) are left out, so a staff signature never links unrelated families' records.
+    # Signer emails that identify the person or family who signed: the StevensED role and account users (staff
+    # countersigners, shared office mailboxes) are left out, so a staff signature never links unrelated families' records.
     def signer_emails(submission)
       staff = submission.account.users.pluck(:email).map(&:downcase)
 
-      submission.submitters.where.not(completed_at: nil).filter_map { |s| s.email&.downcase }.uniq - staff
+      submission.submitters.select { |s| s.completed_at? && !Sis.staff_role?(Consents.role_name(s)) }
+                .filter_map { |s| s.email&.downcase }.uniq - staff
     end
 
     # Case (a): called once the newer submission is complete.
@@ -61,6 +62,7 @@ module Stevensed
         earlier_key, earlier_version = form_key_and_version(earlier)
 
         next unless earlier_key == key && earlier_version < version
+        next if other_student?(earlier, submission) # one parent signs the same form for each child
 
         signer = earlier.submitters.find { |s| s.completed_at? && emails.include?(s.email&.downcase) }
 
@@ -70,6 +72,12 @@ module Stevensed
                           info: { 'kind' => 'superseded', 'superseded_by_submission_id' => submission.id,
                                   'superseded_by_version' => version.to_s })
       end
+    end
+
+    def other_student?(first, second)
+      return false unless [first, second].all? { |s| Sis.sis_submission?(s) }
+
+      [first, second].map { |s| SisEvents.meta(s, Sis::STUDENT_ID_KEY) }.uniq.size > 1
     end
 
     # Case (b): staff archive with a recorded reason.
@@ -137,6 +145,7 @@ module Stevensed
 
         I18n.t('submission_event_names.stevensed_unsigned_copy_downloaded_html',
                submitter_name:, files: files.join('; '))
+      when 'stevensed_countersigned_automatically' then SisCountersign.event_text(data, submitter_name)
       when 'stevensed_signed_as_official'
         I18n.t('submission_event_names.stevensed_signed_as_official_html',
                name: ERB::Util.html_escape(data['official_name'].presence || submitter_name),

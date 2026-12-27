@@ -508,8 +508,9 @@ module Submissions
               image_box = layout.image_box(io, width:, height:, margin: [2, 0, 2, 0])
 
               if field['type'].in?(%w[signature initials])
-                method = attachment.metadata.to_h['signature_method']
-                caption = t(:"signature_method_#{method.presence_in(%w[typed drawn upload]) || 'unknown'}")
+                method = submitter.metadata.to_h[Stevensed::SisEvents::COUNTERSIGNED_KEY] || # "automatic"
+                         attachment.metadata.to_h['signature_method']
+                caption = t(:"signature_method_#{method.presence_in(%w[typed drawn upload automatic]) || 'unknown'}")
 
                 [image_box, layout.text_box(caption, font_size: TYPE[:meta], fill_color: MUTED),
                  (if with_signature_id

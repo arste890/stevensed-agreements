@@ -1,0 +1,39 @@
+{
+  "request_id": "sisreq_01JF3KA0TERM1",
+  "student": {
+    "sis_id": "S0001001",
+    "name": "Test Student",
+    "birth_date": "2012-05-02",
+    "age": 14
+  },
+  "application_id": null,
+  "household_id": "H000123",
+  "step": "term-registration",
+  "academic_year": "2026-27",
+  "term": "2027SP",
+  "delivery": "embed",
+  "expire_at": null,
+  "forms": [
+    {
+      "form_key": "FRM-201-M",
+      "version": "6.0",
+      "signers": [
+        {
+          "role": "Payer 1",
+          "person_id": "P0002002",
+          "name": "Test Parent",
+          "email": "parent@example.org"
+        }
+      ],
+      "stevensed_values": {
+        "1. Student legal name": "Test Student",
+        "1. Academic term": "Spring 2027",
+        "1. Course": "Piano",
+        "1. Lesson length": "45 minutes",
+        "1. Weekly lesson day and time": "Tuesday 4:00 p.m.",
+        "1. Last day to withdraw (Academic Calendar, as published when registration opened)": "January 22, 2027",
+        "1. Delivery and location (online / studio / student's home or other location)": "Studio"
+      }
+    }
+  ]
+}
