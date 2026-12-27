@@ -589,7 +589,7 @@ module Submissions
         active_version = versions.find { |v| v.created_at > event.event_timestamp }
 
         submitter_name =
-          if event.event_type.include?('sms') || event.event_type.include?('phone')
+          if event.event_type.to_s.match?(/sms|phone/)
             event.data['phone'] || active_version&.phone || submitter.phone
           else
             active_version&.name || active_version&.email || active_version&.phone ||
@@ -648,7 +648,7 @@ module Submissions
         end
 
         ip =
-          if event.event_type.start_with?('send_') then t(reissue ? :reissue_sent_by_system : :sent_by_system)
+          if event.event_type.to_s.start_with?('send_') then t(reissue ? :reissue_sent_by_system : :sent_by_system)
           elsif event.data['ip'].present? then "IP #{event.data['ip']}"
           else t(:ip_not_recorded)
           end
