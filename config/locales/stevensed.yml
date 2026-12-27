@@ -202,17 +202,17 @@ en:
         one: '%{signer} has also signed a newer version of this form. Open the newer record to check that it is for the same student. If it is, select it, and then mark this record as replaced. If not, leave this record as it is.'
         other: '%{signer} has also signed newer versions of this form. Open the newer records to check which are for the same student. Select the latest one that matches, and then mark this record as replaced. If none matches, leave this record as it is.'
       replacement_hint_names:
-        one: A newer version of this form was signed with the same email address but a different signer name.
-        other: Newer versions of this form were signed with the same email address, but at least one has a different signer name.
+        one: The newer record has the same email address but a different signer name.
+        other: Newer records have the same email address, but not every signer name matches this record.
       replacement_steps_names:
-        one: Open the newer record. If the same person signed both records for the same student, select it, and then mark this record as replaced. If not, or if you are not sure, leave this record as it is.
-        other: Open the newer records. Select the latest version that the same person signed for the same student, and then mark this record as replaced. If there is none, or if you are not sure, leave this record as it is.
+        one: The signer may have changed names, or two people may share the address. Open the newer record to compare. Select it only if the signer and the student are the same people. If you are not sure, leave this record as it is.
+        other: The signer may have changed names, or two people may share the address. Open each newer record to compare. Select the newest one whose signer and student are the same people. If none matches, or if you are not sure, leave this record as it is.
       replacement_after: This record moves to Archived. Its signer can still open it, and you can restore it later.
       replacement_this: This record
       replacement_version: Version %{version}, signed %{date}
       replacement_student: Student
       replacement_signer: Signer
-      replacement_other_name: (different name)
+      replacement_other_name: Different name
       replacement_no_student: Student not named
       replacement_open: Open record
       replacement_open_label: Open %{reference} in a new tab

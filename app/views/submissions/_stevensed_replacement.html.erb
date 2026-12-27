@@ -5,16 +5,18 @@
   <% signers = pairs.values.map(&:first).uniq %>
   <% names_differ = signers.many? || pairs.values.any? { |pair| !Stevensed::Records.same_signer?(*pair) } %>
   <% name = ->(s) { s.name.presence || s.email } %>
+  <% student_of = ->(s) { Stevensed::IdentityEvents.value_for(s, Stevensed::IdentityEvents::STUDENT_NAME_FIELD).presence } %>
+  <% this_student = student_of.call(submission) %>
   <% facts = lambda do |s, signed_by, other_name = false| %>
-    <% student = Stevensed::IdentityEvents.value_for(s, Stevensed::IdentityEvents::STUDENT_NAME_FIELD).presence %>
+    <% student = student_of.call(s) %>
     <% date = l(s.completed_at.in_time_zone(s.account.timezone).to_date, format: :long, locale: s.account.locale) %>
     <span><%= t('stevensed.records.replacement_version', version: Stevensed::Records.form_key_and_version(s).last, date:) %></span>
-    <% if names_differ %><span class="se-replacement__signer"><%= t('stevensed.records.replacement_signer') %> <strong><%= signed_by.map(&name).to_sentence %></strong><% if other_name %> <%= t('stevensed.records.replacement_other_name') %><% end %></span><% end %>
-    <span class="se-replacement__student"><% if student %><%= t('stevensed.records.replacement_student') %> <strong><%= student %></strong><% else %><%= t('stevensed.records.replacement_no_student') %><% end %></span>
+    <% if names_differ %><span class="se-replacement__signer"><%= t('stevensed.records.replacement_signer') %> <strong><%= signed_by.map(&name).to_sentence %></strong><% if other_name %> <span class="se-replacement__tag"><%= t('stevensed.records.replacement_other_name') %></span><% end %></span><% end %>
+    <span class="se-replacement__student"><% if student %><%= t('stevensed.records.replacement_student') %> <strong><%= student %></strong><% if names_differ && this_student && student.squish.casecmp?(this_student.squish) == false %> <span class="se-replacement__tag"><%= t('stevensed.records.replacement_other_name') %></span><% end %><% else %><%= t('stevensed.records.replacement_no_student') %><% end %></span>
   <% end %>
   <section class="se-replacement <%= 'se-replacement--names' if names_differ %> mt-3 mb-3 mr-4" aria-labelledby="replacement_title">
     <h2 id="replacement_title" class="se-replacement__title"><%= t('stevensed.records.replacement_title') %></h2>
-    <p class="se-replacement__hint"><%= t(names_differ ? 'stevensed.records.replacement_hint_names' : 'stevensed.records.replacement_hint', count: newer_versions.size, signer: name.call(signers.first)) %></p>
+    <p class="se-replacement__hint<%= ' se-replacement__lead' if names_differ %>"><%= t(names_differ ? 'stevensed.records.replacement_hint_names' : 'stevensed.records.replacement_hint', count: newer_versions.size, signer: name.call(signers.first)) %></p>
     <% if names_differ %><p class="se-replacement__hint"><%= t('stevensed.records.replacement_steps_names', count: newer_versions.size) %></p><% end %>
     <%= form_with url: submission_replacement_path(submission), class: 'se-replacement__form' do %>
       <div class="se-replacement__row">
