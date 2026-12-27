@@ -202,11 +202,8 @@ en:
         one: '%{signer} has also signed a newer version of this form. Open the newer record to check that it is for the same student. If it is, select it, and then mark this record as replaced. If not, leave this record as it is.'
         other: '%{signer} has also signed newer versions of this form. Open the newer records to check which are for the same student. Select the latest one that matches, and then mark this record as replaced. If none matches, leave this record as it is.'
       replacement_hint_names:
-        one: The newer record has the same email address but a different signer name.
-        other: Newer records have the same email address, but not every signer name matches this record.
-      replacement_steps_names:
-        one: The signer may have changed names, or two people may share the address. Open the newer record to compare. Select it only if the signer and the student are the same people. If you are not sure, leave this record as it is.
-        other: The signer may have changed names, or two people may share the address. Open each newer record to compare. Select the newest one whose signer and student are the same people. If none matches, or if you are not sure, leave this record as it is.
+        one: The newer record has the same email address but a different signer name. Select it only if the person who signed this record also signed the newer one, for the same student. If you are not sure, leave this record as it is.
+        other: The newer records have the same email address, but the names differ. Select the newest one that the person who signed this record also signed, for the same student. If you are not sure, leave this record as it is.
       replacement_after: This record moves to Archived. Its signer can still open it, and you can restore it later.
       replacement_this: This record
       replacement_version: Version %{version}, signed %{date}

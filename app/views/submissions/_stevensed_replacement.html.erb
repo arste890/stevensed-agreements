@@ -16,8 +16,7 @@
   <% end %>
   <section class="se-replacement <%= 'se-replacement--names' if names_differ %> mt-3 mb-3 mr-4" aria-labelledby="replacement_title">
     <h2 id="replacement_title" class="se-replacement__title"><%= t('stevensed.records.replacement_title') %></h2>
-    <p class="se-replacement__hint<%= ' se-replacement__lead' if names_differ %>"><%= t(names_differ ? 'stevensed.records.replacement_hint_names' : 'stevensed.records.replacement_hint', count: newer_versions.size, signer: name.call(signers.first)) %></p>
-    <% if names_differ %><p class="se-replacement__hint"><%= t('stevensed.records.replacement_steps_names', count: newer_versions.size) %></p><% end %>
+    <p class="se-replacement__hint"><%= t(names_differ ? 'stevensed.records.replacement_hint_names' : 'stevensed.records.replacement_hint', count: newer_versions.size, signer: name.call(signers.first)) %></p>
     <%= form_with url: submission_replacement_path(submission), class: 'se-replacement__form' do %>
       <div class="se-replacement__row">
         <span class="se-replacement__label se-replacement__label--this"><%= Stevensed::Records.reference(submission) %> <small><%= t('stevensed.records.replacement_this') %></small></span>
