@@ -1,13 +1,12 @@
 <%# StevensED: a SIS form opened while signed in as someone other than its signer (SubmitFormController#show) %>
-<%= render 'shared/html_title', title: 'This form was sent to a different email address' %>
+<%= render 'shared/html_title', title: 'This form is for a different email address' %>
 <div class="max-w-md w-full mx-auto px-6 se-signer-page" dir="auto">
-  <h1 class="se-signer-title">This form was sent to a&nbsp;different email address</h1>
+  <h1 class="se-signer-title">This form is for a&nbsp;different email address</h1>
   <div class="space-y-3 mt-3 [text-wrap:pretty]">
     <p>You are signed in as <strong class="block font-semibold [overflow-wrap:anywhere]"><%= current_user.email %></strong></p>
-    <p>If this form is for you, sign&nbsp;out, and then open the link <%= 'in your email ' if @submitter.preferences['send_email'] %>again. You do not need an account to sign&nbsp;it.</p>
-    <p>If this form is not for you, close this page.</p>
-    <p>For help, contact the Office of Legal Operations and Institutional Compliance at <a class="link" href="mailto:<%= Stevensed::CONTACT_EMAIL %>"><%= Stevensed::CONTACT_EMAIL %></a>.</p>
+    <p>This form was sent to <strong class="block font-semibold [overflow-wrap:anywhere]"><%= TextUtils.mask_email(@submitter.email, 2) %></strong></p>
   </div>
-  <%= button_to 'Sign out', destroy_user_session_path, method: :delete, class: 'white-button w-full mt-6', form: { data: { turbo: false } } %>
+  <p class="mt-6 [text-wrap:pretty]">If that address is also yours, sign out to open the form. You don’t need to sign in with that&nbsp;address.</p>
+  <%= button_to 'Sign out and open the form', submit_form_sign_out_path(@submitter.slug), class: 'white-button w-full mt-6', form: { data: { turbo: false } } %>
 </div>
-<%= render 'stevensed/footer', variant: :light, contact: false %>
+<%= render 'stevensed/footer', variant: :light %>

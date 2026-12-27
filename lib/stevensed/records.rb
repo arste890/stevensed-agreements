@@ -3,8 +3,9 @@
 module Stevensed
   # StevensED: lifecycle of signed records. A record stays active even when PolicySync archives its template as a
   # superseded version. It leaves the active list only when (a) the same signer completes a newer version of the same
-  # form, which supersedes it automatically, or (b) staff archive it and record a reason. Nothing is deleted; both
-  # cases keep the record under Archived and add an event to its event log.
+  # form, which supersedes it automatically, (b) staff archive it and record a reason, or (c) staff record which newer
+  # version replaced it, when (a) could not tell whose form it is. Nothing is deleted; every case keeps the record under
+  # Archived and adds an event to its event log.
   module Records
     ARCHIVE_KEY = 'stevensed_archive'
     ARCHIVE_REASONS = %w[entered_in_error duplicate withdrawn replaced_by_paper other].freeze
@@ -34,10 +35,10 @@ module Stevensed
       submission.preferences.to_h[ARCHIVE_KEY].presence
     end
 
-    # Signer emails that identify the person or family who signed: the StevensED role and account users (staff
-    # countersigners, shared office mailboxes) are left out, so a staff signature never links unrelated families' records.
+    # Signer emails that identify the person or family who signed: the StevensED role and staff users (countersigners,
+    # shared office mailboxes; not a family's own account) are left out, so a staff signature never links unrelated families' records.
     def signer_emails(submission)
-      staff = submission.account.users.pluck(:email).map(&:downcase)
+      staff = submission.account.users.where.not(role: User::CLIENT_ROLE).pluck(:email).map(&:downcase)
 
       submission.submitters.select { |s| s.completed_at? && !Sis.staff_role?(Consents.role_name(s)) }
                 .filter_map { |s| s.email&.downcase }.uniq - staff
@@ -53,12 +54,7 @@ module Stevensed
 
       return [] if emails.empty?
 
-      candidates = Submission.where(account_id: submission.account_id, archived_at: nil)
-                             .where.not(id: submission.id).where.not(completed_at: nil)
-                             .joins(:template).where('templates.external_id LIKE ?', "#{key}\\_v%")
-                             .preload(:template, :submitters)
-
-      candidates.filter_map do |earlier|
+      signed_versions(submission, key).filter_map do |earlier|
         earlier_key, earlier_version = form_key_and_version(earlier)
 
         next unless earlier_key == key && earlier_version < version
@@ -69,19 +65,72 @@ module Stevensed
         next unless signer
 
         archive!(earlier, signer:, event_type: 'stevensed_superseded',
-                          info: { 'kind' => 'superseded', 'superseded_by_submission_id' => submission.id,
-                                  'superseded_by_version' => version.to_s })
+                          info: superseded_info(submission))
       end
     end
 
-    # When either family form does not say which student it is for, staff decide (archive_by_staff!). A form about no
+    # When either family form does not say which student it is for, staff decide (supersede_by_staff!). A form about no
     # student, such as an employment form, has none to compare.
     def same_student?(first, second, key)
       return true unless Consents.audience_for(key, '') == 'family'
+      return true if key.start_with?('FRM-102') # the signer's own consent, whichever student it was signed for
 
-      ids = [first, second].map { |s| SisEvents.meta(s, Sis::STUDENT_ID_KEY) }
+      ids = [first, second].filter_map { |s| SisEvents.meta(s, Sis::STUDENT_ID_KEY) }
 
-      ids.all?(&:present?) && ids.uniq.one?
+      return ids.uniq.one? if ids.size == 2
+
+      signers = [first, second].map { |s| adult_student_signer(s, key) }
+
+      signers.all? && signers.uniq.one?
+    end
+
+    # The signer of an adult student's form who signed it as the student, by address and name. A payer's form does not
+    # say whether the payer is the student.
+    def adult_student_signer(submission, key)
+      return unless Consents.variant_for(key) == 'adult'
+
+      student = submission.submitters.find { |s| s.completed_at? && Consents.role_name(s).match?(/\Astudent\z/i) }
+      signer = [student&.email, student&.name].map { |v| v.to_s.squish.downcase }
+
+      signer if signer.all?(&:present?)
+    end
+
+    # The completed newer versions of this form that the same person signed, newest first, for staff to choose from. A
+    # record known to be about another student is left out.
+    def newer_versions(submission)
+      key, version = form_key_and_version(submission)
+
+      return [] unless key && submission.completed_at? && !submission.archived_at?
+
+      emails = signer_emails(submission)
+      student = SisEvents.meta(submission, Sis::STUDENT_ID_KEY)
+
+      signed_versions(submission, key).select do |newer|
+        newer_key, newer_version = form_key_and_version(newer)
+
+        newer_key == key && newer_version > version && signer_emails(newer).intersect?(emails) &&
+          [nil, student].include?(student && SisEvents.meta(newer, Sis::STUDENT_ID_KEY))
+      end.sort_by(&:completed_at).reverse
+    end
+
+    # Case (c): staff record that a chosen newer version replaced this one. The family keeps both, and neither the SIS
+    # nor the sign-in site hears of a withdrawal, as in case (a).
+    def supersede_by_staff!(submission, newer:, user:)
+      archive!(submission, signer: submission.submitters.min_by(&:id), event_type: 'stevensed_superseded',
+                           info: superseded_info(newer).merge('user_id' => user.id,
+                                                              'user_name' => user.full_name.presence || user.email))
+    end
+
+    def superseded_info(newer)
+      { 'kind' => 'superseded', 'superseded_by_submission_id' => newer.id,
+        'superseded_by_version' => form_key_and_version(newer).last.to_s }
+    end
+
+    def signed_versions(submission, key)
+      Submission.where(account_id: submission.account_id, archived_at: nil)
+                .where.not(id: submission.id).where.not(completed_at: nil)
+                .joins(:template).where('templates.external_id LIKE ?', "#{key}\\_v%")
+                .preload(:template, :submitters)
     end
 
     # Case (b): staff archive with a recorded reason.
@@ -136,6 +185,12 @@ module Stevensed
 
       case event.event_type
       when 'stevensed_superseded'
+        if data['user_name']
+          return I18n.t('submission_event_names.stevensed_superseded_by_staff_html',
+                        envelope: data['superseded_by_submission_id'], version: data['superseded_by_version'],
+                        user: ERB::Util.html_escape(data['user_name']))
+        end
+
         I18n.t('submission_event_names.stevensed_superseded_by_html',
                envelope: data['superseded_by_submission_id'], version: data['superseded_by_version'], submitter_name:)
       when 'stevensed_archived'

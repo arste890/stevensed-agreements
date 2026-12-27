@@ -98,11 +98,22 @@ describe 'Submitter API' do
       submitter = create(:submission, :with_submitters, :with_events,
                          template: templates[0],
                          created_by_user: author).submitters.first
+      submitter.submission_events.where(event_type: :accept_esign_consent).delete_all
 
-      put "/api/submitters/#{submitter.id}", headers: { 'x-auth-token': author.access_token.token }, params: {
-        completed: true
-      }.to_json
+      # StevensED: only after the signer has accepted electronic records.
+      finish = lambda do
+        put "/api/submitters/#{submitter.id}", headers: { 'x-auth-token': author.access_token.token }, params: {
+          completed: true
+        }.to_json
+      end
 
+      finish.call
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body['error']).to eq(Stevensed::Consents::SIGNER_MUST_FINISH)
+      expect(submitter.reload.completed_at).to be_nil
+
+      SubmissionEvent.create!(submitter:, event_type: :accept_esign_consent, data: {})
+      finish.call
       expect(response).to have_http_status(:ok)
 
       submitter.reload

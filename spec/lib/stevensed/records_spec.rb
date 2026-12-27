@@ -98,6 +98,41 @@ describe Stevensed::Records do
       expect(earlier.reload.archived_at).to be_nil
     end
 
+    it 'supersedes the signer\'s own FRM-102 whichever student it was signed for' do
+      [old_template, new_template].each { |t| t.update!(external_id: t.external_id.sub('FRM-108', 'FRM-102-M')) }
+      earlier = for_student(signed(old_template, 'family@example.org', completed_at: 2.days.ago), 'S1')
+
+      expect(described_class.supersede_earlier!(signed(new_template, 'family@example.org'))).to eq([earlier])
+    end
+
+    it 'supersedes an adult student\'s own form only when the same student signed both as the student' do
+      [old_template, new_template].each do |t|
+        roles = t.submitters.map { |s| s['name'] == 'Parent' ? s.merge('name' => 'Student') : s }
+        t.update!(external_id: t.external_id.sub('FRM-108', 'FRM-103-A'), submitters: roles)
+      end
+      earlier = signed(old_template, 'student@example.org', completed_at: 2.days.ago)
+      newer = signed(new_template, 'student@example.org')
+      signer = newer.submitters.min_by(&:id)
+
+      signer.update!(name: 'Someone Else')
+      expect(described_class.supersede_earlier!(newer.reload)).to be_empty
+
+      signer.update!(name: 'parent')
+      newer.update!(template_submitters: new_template.submitters.map { |s| s.merge('name' => 'Payer 1') })
+      expect(described_class.supersede_earlier!(newer.reload)).to be_empty
+
+      newer.update!(template_submitters: new_template.submitters)
+      expect(described_class.supersede_earlier!(newer.reload)).to eq([earlier])
+    end
+
+    it 'still knows a family that has its own account here' do
+      create(:user, account:, role: User::CLIENT_ROLE, email: 'family@example.org')
+      earlier = for_student(signed(old_template, 'family@example.org', completed_at: 2.days.ago), 'S1')
+      newer = for_student(signed(new_template, 'family@example.org'), 'S1')
+
+      expect(described_class.supersede_earlier!(newer)).to eq([earlier])
+    end
+
     it 'still supersedes a form that is about no student' do
       [old_template, new_template].each { |t| t.update!(external_id: t.external_id.sub('FRM-108', 'FRM-601')) }
       earlier = signed(old_template, 'staff.member@example.org', completed_at: 2.days.ago)

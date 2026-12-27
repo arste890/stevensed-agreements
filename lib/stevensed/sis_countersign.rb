@@ -31,6 +31,9 @@ module Stevensed
     COUNTERSIGNED_KEY = 'stevensed_countersigned'
 
     RESUME_AFTER = 5.minutes
+    CLAIM_FOR = 1.hour
+    CLAIMED_KEY = 'stevensed_completion_claimed_at'
+    NOTIFIED_KEY = 'stevensed_completion_sent_at'
 
     module_function
 
@@ -80,22 +83,44 @@ module Stevensed
       office
     end
 
-    # A signature that was saved while its completion was never queued: no audit trail and no submission.completed.
-    # A recent one may still be under way in another signer's job, so it is looked at again later.
+    # A signature that was saved while its completion was never queued, or never finished: the form then has no
+    # NOTIFIED_KEY. StevensedSisSweepJob brings each one here again until it has.
     def resume(submission)
       office = Sis.staff_submitter(submission)
 
       return if submission.archived_at? || !office&.completed_at?
       return unless office.metadata.to_h[COUNTERSIGNED_KEY] == 'automatic'
-      return if StevensedSisEvent.exists?(id: "agr_#{submission.id}_completed")
 
-      if office.completed_at > RESUME_AFTER.ago
-        StevensedSisCountersignJob.perform_in(RESUME_AFTER, 'submission_id' => submission.id)
-      else
-        enqueue_completion(office)
-      end
+      enqueue_completion(office) if claim_resume(submission, office)
 
       nil
+    end
+
+    # One caller at a time queues the completion again. A claim ends after CLAIM_FOR, in case the process that made it
+    # stopped before it queued anything.
+    def claim_resume(submission, office)
+      submission.with_lock do
+        prefs = submission.preferences.to_h
+        claimed_at = prefs[CLAIMED_KEY]&.to_time
+
+        next if prefs[NOTIFIED_KEY] || office.completed_at > RESUME_AFTER.ago
+        next if claimed_at && claimed_at > CLAIM_FOR.ago
+
+        submission.update!(preferences: prefs.merge(CLAIMED_KEY => Time.current.iso8601))
+      end
+    end
+
+    # The completion emails and webhooks of a SIS form go out once, however many completion jobs run. The mark is saved
+    # with them under the row lock, so a job that stops partway leaves no mark and the next one sends them.
+    def notify_once(submission)
+      return yield unless Sis.sis_submission?(submission)
+
+      submission.with_lock do
+        next if submission.preferences.to_h[NOTIFIED_KEY]
+
+        yield
+        submission.update!(preferences: submission.preferences.to_h.merge(NOTIFIED_KEY => Time.current.iso8601))
+      end
     end
 
     def enqueue_completion(office)

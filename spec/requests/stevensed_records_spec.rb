@@ -36,4 +36,71 @@ describe 'Signed records and archived templates' do
     get submissions_path
     expect(response.body).not_to include(%(id="submission_#{record.id}"))
   end
+
+  describe 'Replaced by a newer version' do
+    def consent_form(version, email: 'family@example.org', completed_at: Time.current, student: nil)
+      template = stevensed_form_template(account:, author: admin, external_id: "FRM-108_v#{version}",
+                                         fields: [['Parent', 'text', '1. Student legal name']])
+      form = stevensed_envelope(template, family_email: email, staff_email: 'office@example.org', completed_at:)
+      form.update!(source: 'invite')
+      form.submitters.each { |s| s.update!(metadata: { 'stevensed_student_id' => student }) } if student
+      form
+    end
+
+    let!(:earlier) { consent_form('4.6', completed_at: 2.days.ago, student: 'S1') }
+    let(:question) { 'Replaced by a newer version?' }
+
+    around do |example|
+      with_env(Stevensed::IdentityEvents::URL_ENV => 'https://identity.test/events',
+               Stevensed::IdentityEvents::SECRET_ENV => 'test-secret') { example.run }
+    end
+
+    it 'keeps both records until staff choose the newer one, and is not a withdrawal', sidekiq: :fake do
+      newer = consent_form('4.7')
+      Stevensed::Records.supersede_earlier!(newer)
+      expect(earlier.reload.archived_at).to be_nil
+
+      get submission_path(earlier)
+      expect(response.body).to include(question, 'Version 4.7')
+
+      post submission_replacement_path(earlier), params: { newer_id: newer.id }
+      follow_redirect!
+      expect(response.body).to include('This record is marked as replaced.')
+      expect(response.body).not_to include(question)
+
+      expect(Stevensed::Records.archive_info(earlier.reload))
+        .to include('kind' => 'superseded', 'superseded_by_submission_id' => newer.id, 'superseded_by_version' => '4.7')
+      event = earlier.submission_events.find_by!(event_type: 'stevensed_superseded')
+      expect(Stevensed::Records.event_text(event, 'Parent')).to include("envelope #{newer.id}", admin.full_name)
+      expect(StevensedIdentityEventJob.jobs).to be_empty
+      expect(StevensedSisEvent.count).to eq(0)
+
+      sign_out(admin)
+      stevensed_sign_in(email: 'family@example.org', sub: 'u_family')
+      get my_agreements_path
+      expect(response.body).to include('Replaced by version 4.7')
+    end
+
+    it 'refuses a record that is not a newer version of the form signed by the same person for that student' do
+      wrong = [consent_form('4.7', email: 'other@example.org'), consent_form('4.5'), consent_form('4.8', student: 'S2'),
+               record]
+
+      get submission_path(earlier)
+      expect(response.body).not_to include(question)
+
+      wrong.each do |other|
+        post submission_replacement_path(earlier), params: { newer_id: other.id }
+        expect(flash[:alert]).to eq('Choose a newer signed version of this form.')
+      end
+      expect(earlier.reload.archived_at).to be_nil
+    end
+
+    it 'is refused to a viewer' do
+      newer = consent_form('4.7')
+      sign_in(create(:user, account:, role: User::VIEWER_ROLE))
+
+      post submission_replacement_path(earlier), params: { newer_id: newer.id }
+      expect(earlier.reload.archived_at).to be_nil
+    end
+  end
 end

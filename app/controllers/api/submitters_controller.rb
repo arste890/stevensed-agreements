@@ -47,6 +47,11 @@ module Api
         purpose: :api
       )
 
+      # StevensED: only the signer accepts electronic records, so the API cannot finish a form before that.
+      if normalized_params[:completed] && !Stevensed::Consents.may_be_finished_for?(@submitter)
+        return render json: { error: Stevensed::Consents::SIGNER_MUST_FINISH }, status: :unprocessable_content
+      end
+
       Submissions::CreateFromSubmitters.maybe_set_template_fields(submission, [normalized_params],
                                                                   default_submitter_uuid: @submitter.uuid)
 

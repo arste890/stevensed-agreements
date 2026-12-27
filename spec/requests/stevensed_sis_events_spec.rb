@@ -185,15 +185,51 @@ describe 'StevensED SIS events' do
         allow(WebhookUrls).to receive(:enqueue_events).and_raise(RedisClient::CannotConnectError)
       end
 
-      it 'has stored the event of a void, and a repeated void sends it' do
-        fail_webhooks
-        expect { void!(submission) }.to raise_error(RedisClient::CannotConnectError)
-        expect(StevensedSisEvent.find(event_id).payload['archived']['by']).to eq('sis')
-        expect(StevensedSisEventJob.jobs).to be_empty
+      # Every push to the job queue fails, as when Redis is down.
+      def queue_down
+        client = instance_double(Sidekiq::Client)
+        allow(client).to receive(:push).and_raise(RedisClient::CannotConnectError)
+        allow(client).to receive(:push_bulk).and_raise(RedisClient::CannotConnectError)
+        allow(Sidekiq::Client).to receive(:new).and_return(client)
+        yield
+      ensure
+        allow(Sidekiq::Client).to receive(:new).and_call_original
+      end
 
-        void!(submission)
+      def expect_sent_by_the_sweep(id)
+        expect(StevensedSisEventJob.jobs).to be_empty
+        travel 10.minutes
+        StevensedSisSweepJob.new.perform
+        expect(StevensedSisEventJob.jobs.pluck('args').flatten).to eq([{ 'event_id' => id }])
+      end
+
+      it 'answers a void that is saved while the job queue is down, and sends its event later' do
+        create(:webhook_url, account:, events: %w[submission.archived])
+        queue_down { void!(submission) }
+
         expect(response).to have_http_status(:ok)
-        expect(StevensedSisEventJob.jobs.pluck('args').flatten).to eq([{ 'event_id' => event_id }])
+        expect(submission.reload.archived_at).to be_present
+        expect_sent_by_the_sweep(event_id)
+      end
+
+      it 'answers a decline that is saved while the job queue is down, and sends its event later' do
+        create(:webhook_url, account:, events: %w[form.declined])
+        parent = submission.submitters.first
+        queue_down { post submit_form_decline_index_path(parent.slug), params: { reason: 'Not now.' } }
+
+        expect(response).to redirect_to(submit_form_path(parent.slug))
+        id = "agr_#{submission.id}_declined_#{parent.id}"
+        expect(StevensedSisEvent.find(id).payload['declined']).to eq('role' => 'Parent', 'reason' => 'Not now.')
+        expect_sent_by_the_sweep(id)
+      end
+
+      it 'leaves an event that was tried to its own retries' do
+        void!(submission)
+        StevensedSisEventJob.clear
+        StevensedSisEvent.find(event_id).update!(attempts: 1)
+        travel 10.minutes
+        StevensedSisSweepJob.new.perform
+        expect(StevensedSisEventJob.jobs).to be_empty
       end
 
       it 'stores a missing event when a void is repeated' do
@@ -224,14 +260,16 @@ describe 'StevensED SIS events' do
         end
       end
 
-      it 'has stored the event of a decline before the email and the webhook' do
+      it 'has stored the event of a form voided for the wrong age version before the email' do
         parent = submission.submitters.first
-        fail_webhooks
+        allow(Stevensed::ConsentMailer).to receive(:wrong_version_email).and_raise(RedisClient::CannotConnectError)
+        dob = 30.years.ago.to_date.iso8601
 
-        expect { post submit_form_decline_index_path(parent.slug), params: { reason: 'Not now.' } }
+        expect { post submit_form_esign_consent_index_path(parent.slug), params: { step: 'dob', dob: } }
           .to raise_error(RedisClient::CannotConnectError)
-        expect(StevensedSisEvent.find("agr_#{submission.id}_declined_#{parent.id}").payload['declined'])
-          .to eq('role' => 'Parent', 'reason' => 'Not now.')
+        expect(submission.reload.archived_at).to be_present
+        expect(StevensedSisEvent.find(event_id).payload['archived'])
+          .to eq('by' => 'staff', 'reason' => 'The date of birth entered is for a different version of the form')
       end
 
       it 'undoes the change when the event cannot be stored' do
@@ -248,12 +286,15 @@ describe 'StevensED SIS events' do
       signed = sis_submissions(sis_request(form_key: 'FRM-108', version: '5.0', age: 10)).first
       signed.update!(expire_at: 1.minute.ago)
       expect(signed.expired?).to be(true)
+      expect(Submission.expired).to eq([signed])
 
       signed.submitters.min_by(&:id).update!(completed_at: 1.day.ago)
       ProcessSubmissionExpiredJob.new.perform('submission_id' => signed.id)
 
       expect(StevensedSisEvent.count).to eq(0)
       expect(signed.reload.expired?).to be(false)
+      expect(Submission.expired).to be_empty
+      expect(Submission.pending).to eq([signed])
     end
 
     it 'records submission.expired' do

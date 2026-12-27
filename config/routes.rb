@@ -87,6 +87,7 @@ Rails.application.routes.draw do
   resources :submissions, only: %i[index], controller: 'submissions_dashboard'
   resources :submissions, only: %i[show destroy] do
     resources :unarchive, only: %i[create], controller: 'submissions_unarchive'
+    resource :replacement, only: %i[create], controller: 'submissions_replacement' # StevensED
     resource :litigation_hold, only: %i[new create destroy], controller: 'submissions_litigation_hold' # StevensED
     resources :events, only: %i[index], controller: 'submission_events'
     resources :download, only: %i[index], controller: 'submissions_download'
@@ -177,6 +178,7 @@ Rails.application.routes.draw do
     resources :delegate, only: %i[create], controller: 'submit_form_delegate'
     resources :invite, only: %i[create], controller: 'submit_form_invite'
     resources :metadata, only: %i[index], controller: 'submit_form_metadata'
+    resource :sign_out, only: %i[create], controller: 'submit_form_sign_out' # StevensED
     resource :click_email, only: %i[create], controller: 'submit_form_click_email'
     resources :view, only: %i[create], controller: 'submit_form_view'
     resources :upload, only: %i[create], controller: 'submit_form_upload'

@@ -181,14 +181,15 @@ describe 'StevensED SIS signing flow' do
       post_request('FRM-201-M', '6.0', {})
     end
     let(:payer) { submission.submitters.min_by(&:id) }
-    let(:other_account_title) { 'This form was sent to a&nbsp;different email address' }
+    let(:other_account_title) { 'This form is for a&nbsp;different email address' }
 
     it 'is refused for another account, on the page and on the server', sidekiq: :fake do
       payer
       stevensed_sign_in(email: 'student@example.org', sub: 'u_student', role: 'student', known_adult: true)
 
       get submit_form_path(payer.slug)
-      expect(response.body).to include(other_account_title, 'student@example.org', 'Sign out')
+      expect(response.body).to include(other_account_title, 'student@example.org', TextUtils.mask_email(payer.email),
+                                       'Sign out and open the form', submit_form_sign_out_path(payer.slug))
       expect(response.body).not_to include('<submission-form', payer.email)
 
       post submit_form_esign_consent_index_path(payer.slug), params: { step: 'checkbox', agree: '1' }
@@ -199,6 +200,20 @@ describe 'StevensED SIS signing flow' do
 
       post submit_form_decline_index_path(payer.slug), params: { reason: 'No' }
       expect(payer.reload).to have_attributes(completed_at: nil, declined_at: nil)
+    end
+
+    it 'signs out and opens the same form, whatever address the request names', sidekiq: :fake do
+      stevensed_sign_in(email: 'student@example.org', sub: 'u_student', role: 'student', known_adult: true)
+
+      post submit_form_sign_out_path(payer.slug), params: { redir: 'https://elsewhere.example', return_to: '//x.example' }
+      expect(response).to redirect_to(submit_form_path(payer.slug))
+      get my_agreements_path
+      expect(response.body).not_to include('student@example.org')
+
+      get submit_form_path(payer.slug)
+      expect(response.body).not_to include(other_account_title)
+
+      expect { post submit_form_sign_out_path('no-such-form') }.to raise_error(ActiveRecord::RecordNotFound)
     end
 
     it 'works for the signer, signed in or not', sidekiq: :fake do

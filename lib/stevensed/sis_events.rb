@@ -108,8 +108,8 @@ module Stevensed
       end
     end
 
-    # Stores the event (once per id) and queues its delivery. An error while queueing is logged and raised, never
-    # swallowed: the stored event stays available to the reconcile, and the caller's job retries.
+    # Stores the event (once per id) and queues its delivery. An error while queueing is logged, and
+    # StevensedSisSweepJob queues the stored event again.
     def record(type, submission, event_id)
       deliver_later(store(type, submission, event_id))
     end
@@ -139,7 +139,7 @@ module Stevensed
     rescue StandardError => e
       Rails.logger.error("StevensED SIS event #{event.id} stored but not queued: #{e.class}: #{e.message}")
 
-      raise
+      event
     end
 
     # -- The event -------------------------------------------------------------------------------------------------

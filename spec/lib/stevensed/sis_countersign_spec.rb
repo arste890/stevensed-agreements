@@ -178,27 +178,79 @@ describe Stevensed::SisCountersign do
       expect(office(submission).completed_at).to be_nil
     end
 
-    it 'queues the completion again when the signature was saved and the completion was never queued' do
+    def saved_without_completion!
       allow(ProcessSubmitterCompletionJob).to receive(:perform_async).and_raise(RedisClient::CannotConnectError)
       family_signs!(submission)
       expect(office(submission).completed_at).to be_present
       allow(ProcessSubmitterCompletionJob).to receive(:perform_async).and_call_original
+    end
+
+    def sweep
+      StevensedSisSweepJob.new.perform
+    end
+
+    it 'finds a signature that was saved and whose completion was never queued' do
+      saved_without_completion!
 
       # Another signer's job can still be finishing the first try, so a recent signature waits.
-      StevensedSisCountersignJob.new.perform('submission_id' => submission.id)
+      sweep
       expect(completion_jobs).to be_empty
-      expect(StevensedSisCountersignJob.jobs).to be_present
 
       travel 10.minutes
-      StevensedSisCountersignJob.new.perform('submission_id' => submission.id)
+      sweep
       expect(completion_jobs).to eq([{ 'submitter_id' => office(submission).id, 'is_last' => true }])
 
       ProcessSubmitterCompletionJob.drain
       expect(StevensedSisEvent.exists?("agr_#{submission.id}_completed")).to be(true)
       expect(submission.reload.audit_trail).to be_attached
 
-      StevensedSisCountersignJob.new.perform('submission_id' => submission.id)
+      travel 2.hours
+      sweep
       expect(completion_jobs).to be_empty
+    end
+
+    it 'queues a slow completion once for all callers, and again only when that claim has ended' do
+      saved_without_completion!
+      travel 10.minutes
+
+      StevensedSisCountersignJob.new.perform('submission_id' => submission.id)
+      StevensedSisCountersignJob.new.perform('submission_id' => submission.id)
+      sweep
+      expect(completion_jobs.size).to eq(1)
+
+      # The process that claimed it stopped, and its job is gone.
+      ProcessSubmitterCompletionJob.clear
+      travel 2.hours
+      sweep
+      expect(completion_jobs.size).to eq(1)
+    end
+
+    it 'sends the completion emails and webhooks once when two completion jobs run' do
+      create(:webhook_url, account:, events: %w[form.completed submission.completed])
+      family_signs!(submission)
+      SendFormCompletedWebhookRequestJob.clear
+      job = completion_jobs.sole
+      webhooks = [SendFormCompletedWebhookRequestJob, SendSubmissionCompletedWebhookRequestJob]
+
+      ProcessSubmitterCompletionJob.new.perform(job)
+      emails = ActionMailer::Base.deliveries.size + ActiveJob::Base.queue_adapter.try(:enqueued_jobs).to_a.size
+      expect(webhooks.map { |w| w.jobs.size }).to eq([1, 1])
+
+      ProcessSubmitterCompletionJob.new.perform(job)
+      expect(webhooks.map { |w| w.jobs.size }).to eq([1, 1])
+      expect(ActionMailer::Base.deliveries.size + ActiveJob::Base.queue_adapter.try(:enqueued_jobs).to_a.size)
+        .to eq(emails)
+    end
+
+    it 'sends them on the next try when a job stops partway' do
+      family_signs!(submission)
+      job = completion_jobs.sole
+      stopped = ProcessSubmitterCompletionJob.new
+      allow(stopped).to receive(:enqueue_completed_webhooks).and_raise(RedisClient::CannotConnectError)
+      expect { stopped.perform(job) }.to raise_error(RedisClient::CannotConnectError)
+
+      expect { ProcessSubmitterCompletionJob.new.perform(job) }
+        .to change { submission.reload.preferences['stevensed_completion_sent_at'] }.from(nil)
     end
 
     it 'countersigns after the expiry date when the family signed before it' do

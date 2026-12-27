@@ -33,10 +33,10 @@ class SubmitFormDeclineController < ApplicationController
 
     if Users.send_emails?(user) &&
        user.user_configs.find_by(key: UserConfig::RECEIVE_DECLINED_EMAIL)&.value != false
-      SubmitterMailer.declined_email(@submitter, user).deliver_later!
+      Stevensed::QueueOutage.email(SubmitterMailer.declined_email(@submitter, user)) # StevensED
     end
 
-    WebhookUrls.enqueue_events(@submitter, 'form.declined')
+    Stevensed::QueueOutage.tolerate('decline webhook') { WebhookUrls.enqueue_events(@submitter, 'form.declined') }
 
     Stevensed::IdentityEvents.enqueue_declined(@submitter) # StevensED: event for auth.stevensed.org
 

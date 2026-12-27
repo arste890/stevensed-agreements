@@ -127,11 +127,11 @@ describe Stevensed::SisEvents do
     expect(StevensedSisEventJob.jobs).to be_empty
   end
 
-  it 'raises, and keeps the stored event, when the delivery cannot be queued' do
+  it 'keeps the stored event for the sweep when the delivery cannot be queued' do
     submission = sis_submissions(sis_request(form_key: 'FRM-105-M', version: '5.0')).first
     allow(StevensedSisEventJob).to receive(:perform_async).and_raise(RedisClient::CannotConnectError)
 
-    expect { described_class.enqueue_expired(submission) }.to raise_error(RedisClient::CannotConnectError)
+    expect { described_class.enqueue_expired(submission) }.not_to raise_error
     expect(StevensedSisEvent.count).to eq(1)
   end
 end

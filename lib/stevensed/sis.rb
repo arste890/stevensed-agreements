@@ -100,6 +100,14 @@ module Stevensed
       family.any? && family.all?(&:completed_at?)
     end
 
+    # The roles are JSON text, so family_signed? decides in Ruby; few open SIS forms are past their date.
+    def signed_past_expiry_ids
+      sis = Submitter.where('metadata LIKE ?', "%\"#{SIS_KEY}\":true%").select(:submission_id)
+
+      Submission.unscoped.where(id: sis, expire_at: ..Time.current, completed_at: nil).preload(:submitters)
+                .select { |s| family_signed?(s) }.map(&:id)
+    end
+
     # [form key, version] as the SIS asked for them. Kept on the submitters, so a template that is renamed or removed
     # later does not change what the SIS is told was signed.
     def form(submission)

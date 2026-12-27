@@ -95,7 +95,10 @@ class StevensedSisController < ActionController::API
                                                       'user_name' => 'StevensED SIS' })
     end
 
-    WebhookUrls.enqueue_events(submission, 'submission.archived') if voided
+    if voided
+      Stevensed::QueueOutage.tolerate('void webhook') { WebhookUrls.enqueue_events(submission, 'submission.archived') }
+    end
+
     Stevensed::SisEvents.enqueue_archived(submission)
 
     render json: { submission_id: submission.id, archived_at: submission.archived_at.utc.iso8601 }

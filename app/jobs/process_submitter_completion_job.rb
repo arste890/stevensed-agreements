@@ -44,8 +44,6 @@ class ProcessSubmitterCompletionJob
       Stevensed::IdentityEvents.enqueue_completed(submission) # StevensED: event for auth.stevensed.org
 
       Stevensed::SisEvents.enqueue_submission_completed(submission) # StevensED: event for the SIS
-
-      enqueue_completed_emails(submitter)
     end
 
     create_completed_documents!(submitter)
@@ -59,7 +57,12 @@ class ProcessSubmitterCompletionJob
       enqueue_next_submitter_viewer_notification(submission, next_submitters) unless is_last
     end
 
-    enqueue_completed_webhooks(submitter, is_last:)
+    return enqueue_completed_webhooks(submitter) unless is_last
+
+    Stevensed::SisCountersign.notify_once(submission) do # StevensED: a second job for a SIS form sends nothing
+      enqueue_completed_emails(submitter)
+      enqueue_completed_webhooks(submitter, is_last:)
+    end
   end
 
   # StevensED: in line, so a countersigned submission is complete before the next signer (the StevensED slot) would

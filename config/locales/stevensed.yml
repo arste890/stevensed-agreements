@@ -105,6 +105,7 @@ en:
     # StevensED: record lifecycle events (Stevensed::Records)
     submission_event_names:
       stevensed_superseded_by_html: '<b>Superseded</b> by envelope %{envelope} (version %{version}), signed by %{submitter_name}'
+      stevensed_superseded_by_staff_html: '<b>Superseded</b> by envelope %{envelope} (version %{version}), recorded by %{user}'
       stevensed_archived_by_html: '<b>Archived</b> by %{user}. Reason: %{reason}'
       stevensed_unarchived_by_html: '<b>Restored to active</b> by %{user}'
       stevensed_hold_placed_by_html: '<b>Litigation hold placed</b> by %{user}. Note: %{note}'
@@ -188,13 +189,28 @@ en:
         withdrawn: Withdrawn or revoked
         replaced_by_paper: Replaced by a paper record
         replaced_version: Replaced by a newer version of the form
+        wrong_age_version: The date of birth entered is for a different version of the form
         other: Other
       envelope: envelope %{id}
       superseded_by: Superseded by envelope %{envelope}
       archived_reason: 'Archived: %{reason}'
       reason_only: 'Reason: %{reason}'
       earlier_version: Signed on an earlier form version
-      superseded_notice_html: Superseded by %{link}, which the same signer completed on version %{version}. This record stays retrievable here.
+      superseded_notice_html: Replaced by %{link}, a newer version (%{version}) that the same person signed. The signer can still open this record.
+      replacement_title: Replaced by a newer version?
+      replacement_hint:
+        one: '%{signer} has also signed a newer version of this form. Open the newer record to check that it is for the same student. If it is, select it, and then select Mark as replaced. If not, leave this record as it is.'
+        other: '%{signer} has also signed newer versions of this form. Open the newer records to check which are for the same student. Select the latest one that matches, and then select Mark as replaced. If none matches, leave this record as it is.'
+      replacement_after: The signer can still open a replaced record, and you can restore it later.
+      replacement_this: This record
+      replacement_version: Version %{version}, signed %{date}
+      replacement_student: Student
+      replacement_no_student: Student not named
+      replacement_open: Open record
+      replacement_open_label: Open %{reference} in a new tab
+      replacement_submit: Mark as replaced
+      replacement_saved: This record is marked as replaced.
+      replacement_not_found: Choose a newer signed version of this form.
       archived_notice: 'Archived by %{user}. Reason: %{reason}'
       archived_notice_plain: This record is archived. It stays retrievable here.
       archived_marker: Archived

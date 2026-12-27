@@ -37,6 +37,8 @@ module Stevensed
 
     Context = Struct.new(:audience, :variant, :packet, :minor_signer, :contains_consent, keyword_init: true)
 
+    SIGNER_MUST_FINISH = 'This signer has not accepted electronic records and signatures. ' \
+                         'The signer must finish the form on the signing page.'
     REQUIRED_MESSAGE = 'Reload this page and complete the electronic records step before you sign.'
 
     module_function
@@ -143,10 +145,17 @@ module Stevensed
 
     def void!(submitter, ctx, band)
       submission = submitter.submission
-      submission.update!(archived_at: Time.current)
       voided = { 'student_age' => band, 'expected' => expected_label(ctx), 'at' => Time.current.iso8601 }
-      submitter.update!(metadata: submitter.metadata.to_h.merge('stevensed_voided' => voided))
-      Stevensed::ConsentMailer.wrong_version_email(submitter, AGE_BANDS.fetch(band), expected_label(ctx)).deliver_later!
+
+      submission.transaction do
+        submitter.update!(metadata: submitter.metadata.to_h.merge('stevensed_voided' => voided))
+        Records.archive!(submission, signer: submitter, event_type: 'stevensed_archived',
+                                     info: { 'kind' => 'wrong-age', 'reason' => 'wrong_age_version',
+                                             'user_name' => 'StevensED Agreements' })
+      end
+
+      SisEvents.enqueue_archived(submission)
+      QueueOutage.email(ConsentMailer.wrong_version_email(submitter, AGE_BANDS.fetch(band), expected_label(ctx)))
     end
 
     # -- Consent register ----------------------------------------------------------------------------------------
@@ -288,6 +297,12 @@ module Stevensed
     # Whether the signer may finish the form: the server's own check, whatever page or request it came from.
     def may_finish?(submitter, user, sso: nil)
       accepted?(submitter) || (official?(submitter, user, sso:) && signed_as_official?(submitter))
+    end
+
+    # Whether staff or an API may mark a signer finished: only StevensED's own slot, or a signer who has accepted
+    # electronic records on the signing page.
+    def may_be_finished_for?(submitter)
+      Sis.staff_role?(role_name(submitter)) || accepted?(submitter)
     end
 
     # Returns the gate state for the signing page, recording the acceptance when a consent is already on file:
