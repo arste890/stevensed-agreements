@@ -35,13 +35,39 @@ module Stevensed
       submission.preferences.to_h[ARCHIVE_KEY].presence
     end
 
-    # Signer emails that identify the person or family who signed: the StevensED role and staff users (countersigners,
-    # shared office mailboxes; not a family's own account) are left out, so a staff signature never links unrelated families' records.
-    def signer_emails(submission)
+    # The completed signers who identify the person or family. The StevensED role and staff users (countersigners,
+    # shared office mailboxes; not a family's own account) are left out, so a staff signature never links unrelated
+    # families' records.
+    def family_signers(submission)
       staff = submission.account.users.where.not(role: User::CLIENT_ROLE).pluck(:email).map(&:downcase)
 
-      submission.submitters.select { |s| s.completed_at? && !Sis.staff_role?(Consents.role_name(s)) }
-                .filter_map { |s| s.email&.downcase }.uniq - staff
+      submission.submitters.select do |s|
+        s.completed_at? && s.email.present? && staff.exclude?(s.email.downcase) &&
+          !Sis.staff_role?(Consents.role_name(s))
+      end
+    end
+
+    # Two people can share an email address, so the name must match too.
+    def same_signer?(first, second)
+      names = [first, second].map { |s| signer_name(s) }
+
+      maybe_same_signer?(first, second) && names.all?(&:present?) && names.uniq.one?
+    end
+
+    # The same address, and nothing on record that says these are two people. A person whose name changed keeps the
+    # SIS's person ID, or at least a first name; without either, staff can still archive the form with a reason.
+    def maybe_same_signer?(first, second)
+      return false unless first.email.downcase == second.email.downcase
+
+      ids = [first, second].filter_map { |s| s.metadata.to_h[Sis::PERSON_ID_KEY].presence }
+      return ids.uniq.one? if ids.size == 2
+
+      first_names = [first, second].filter_map { |s| signer_name(s).split.first }
+      first_names.size < 2 || first_names.uniq.one?
+    end
+
+    def signer_name(signer)
+      signer.name.to_s.squish.downcase
     end
 
     # Case (a): called once the newer submission is complete.
@@ -50,9 +76,9 @@ module Stevensed
 
       return [] unless key && submission.completed_at?
 
-      emails = signer_emails(submission)
+      signers = family_signers(submission)
 
-      return [] if emails.empty?
+      return [] if signers.empty?
 
       signed_versions(submission, key).filter_map do |earlier|
         earlier_key, earlier_version = form_key_and_version(earlier)
@@ -60,7 +86,7 @@ module Stevensed
         next unless earlier_key == key && earlier_version < version
         next unless same_student?(earlier, submission, key) # one parent signs the same form for each child
 
-        signer = earlier.submitters.find { |s| s.completed_at? && emails.include?(s.email&.downcase) }
+        signer = family_signers(earlier).find { |s| signers.any? { |newer| same_signer?(s, newer) } }
 
         next unless signer
 
@@ -95,22 +121,28 @@ module Stevensed
       signer if signer.all?(&:present?)
     end
 
-    # The completed newer versions of this form that the same person signed, newest first, for staff to choose from. A
-    # record known to be about another student is left out.
+    # The completed newer versions of this form that the same person signed, or may have signed under another name,
+    # newest first, for staff to choose from. A record known to be about another student is left out.
     def newer_versions(submission)
       key, version = form_key_and_version(submission)
 
       return [] unless key && submission.completed_at? && !submission.archived_at?
 
-      emails = signer_emails(submission)
       student = SisEvents.meta(submission, Sis::STUDENT_ID_KEY)
 
       signed_versions(submission, key).select do |newer|
         newer_key, newer_version = form_key_and_version(newer)
 
-        newer_key == key && newer_version > version && signer_emails(newer).intersect?(emails) &&
+        newer_key == key && newer_version > version && matching_signers(submission, newer) &&
           [nil, student].include?(student && SisEvents.meta(newer, Sis::STUDENT_ID_KEY))
       end.sort_by(&:completed_at).reverse
+    end
+
+    # [this form's signer, the newer form's signer]: the pair with the same name if there is one.
+    def matching_signers(submission, newer)
+      pairs = family_signers(submission).product(family_signers(newer))
+
+      pairs.find { |pair| same_signer?(*pair) } || pairs.find { |pair| maybe_same_signer?(*pair) }
     end
 
     # Case (c): staff record that a chosen newer version replaced this one. The family keeps both, and neither the SIS

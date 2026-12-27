@@ -38,11 +38,12 @@ describe 'Signed records and archived templates' do
   end
 
   describe 'Replaced by a newer version' do
-    def consent_form(version, email: 'family@example.org', completed_at: Time.current, student: nil)
+    def consent_form(version, email: 'family@example.org', name: 'Pat Lee', completed_at: Time.current, student: nil)
       template = stevensed_form_template(account:, author: admin, external_id: "FRM-108_v#{version}",
                                          fields: [['Parent', 'text', '1. Student legal name']])
       form = stevensed_envelope(template, family_email: email, staff_email: 'office@example.org', completed_at:)
       form.update!(source: 'invite')
+      form.submitters.min_by(&:id).update!(name:)
       form.submitters.each { |s| s.update!(metadata: { 'stevensed_student_id' => student }) } if student
       form
     end
@@ -90,9 +91,36 @@ describe 'Signed records and archived templates' do
       expect(response.body).to include('Replaced by version 4.7')
     end
 
+    it 'shows both names, and claims no single signer, when the newer form has another name', sidekiq: :fake do
+      newer = consent_form('4.7', name: 'Pat Jordan', student: 'S1')
+      Stevensed::Records.supersede_earlier!(newer)
+      expect(earlier.reload.archived_at).to be_nil
+
+      get submission_path(earlier)
+      section = Nokogiri::HTML(response.body).at_css('.se-replacement').text.squish
+      expect(section).to include('Signer Pat Lee', 'Signer Pat Jordan', 'a different name')
+      expect(section).not_to include('has also signed')
+
+      post submission_replacement_path(earlier), params: { newer_id: newer.id }
+      follow_redirect!
+      expect(response.body).to include('This record is marked as replaced.')
+      expect(response.body).not_to include('same person')
+    end
+
+    it 'shows both names when the SIS says a changed first name is the same person' do
+      newer = consent_form('4.7', name: 'Robin Lee', student: 'S1')
+      [earlier, newer].each do |form|
+        signer = form.submitters.min_by(&:id)
+        signer.update!(metadata: signer.metadata.merge('stevensed_person_id' => 'P1'))
+      end
+
+      get submission_path(earlier)
+      expect(response.body).to include('Pat Lee', 'Robin Lee', 'a different name')
+    end
+
     it 'refuses a record that is not a newer version of the form signed by the same person for that student' do
       wrong = [consent_form('4.7', email: 'other@example.org'), consent_form('4.5'), consent_form('4.8', student: 'S2'),
-               record]
+               consent_form('4.9', name: 'Kim Lee'), record]
 
       get submission_path(earlier)
       expect(response.body).not_to include(question)

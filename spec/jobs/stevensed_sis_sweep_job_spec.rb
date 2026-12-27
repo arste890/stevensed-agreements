@@ -18,6 +18,21 @@ RSpec.describe StevensedSisSweepJob do
     expect(described_class.jobs.size).to eq(2)
   end
 
+  it 'leaves a finished form that did not come from the SIS alone', sidekiq: :fake do
+    author = create(:user)
+    template = create(:template, account: author.account, author:)
+    form = create(:submission, template:, created_by_user: author)
+    signer = create(:submitter, submission: form, uuid: template.submitters.first['uuid'],
+                                completed_at: 10.minutes.ago)
+
+    described_class.new.perform
+    expect(ProcessSubmitterCompletionJob.jobs).to be_empty
+
+    signer.update!(metadata: { 'stevensed_sis' => true })
+    described_class.new.perform
+    expect(ProcessSubmitterCompletionJob.jobs.size).to eq(1)
+  end
+
   it 'tries again at the next heartbeat when the queue is down' do
     allow(described_class).to receive(:perform_async).and_raise(RedisClient::CannotConnectError)
     expect { described_class.beat }.to raise_error(RedisClient::CannotConnectError)

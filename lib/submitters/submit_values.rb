@@ -29,7 +29,9 @@ module Submitters
       unless submitter.submission_events.exists?(event_type: 'start_form')
         SubmissionEvents.create_with_tracking_data(submitter, 'start_form', request)
 
-        WebhookUrls.enqueue_events(submitter, 'form.started')
+        Stevensed::QueueOutage.tolerate('form.started webhook') do # StevensED
+          WebhookUrls.enqueue_events(submitter, 'form.started')
+        end
       end
 
       update_submitter!(submitter, params, request, validate_required:)
@@ -39,10 +41,20 @@ module Submitters
       if submitter.completed_at?
         is_last = Submissions.maybe_update_completed_at(submitter.submission)
 
-        ProcessSubmitterCompletionJob.perform_async('submitter_id' => submitter.id, 'is_last' => is_last)
+        enqueue_completion(submitter, is_last)
       end
 
       submitter
+    end
+
+    # StevensED: the signature is saved by now, so a SIS form answers success when the queue is down, and
+    # StevensedSisSweepJob queues the completion later. Nothing would pick up another form, so that one still fails.
+    def enqueue_completion(submitter, is_last)
+      ProcessSubmitterCompletionJob.perform_async('submitter_id' => submitter.id, 'is_last' => is_last)
+    rescue RedisClient::Error => e
+      raise unless Stevensed::Sis.sis_submitter?(submitter)
+
+      Rails.logger.error("StevensED: completion of submitter #{submitter.id} not queued: #{e.class}")
     end
 
     def update_submitter!(submitter, params, request, validate_required: true)
@@ -67,7 +79,9 @@ module Submitters
         submitter.save!
       end
 
-      SearchEntries.enqueue_reindex(submitter) if submitter.completed_at?
+      if submitter.completed_at?
+        Stevensed::QueueOutage.tolerate('search index') { SearchEntries.enqueue_reindex(submitter) } # StevensED
+      end
 
       submitter
     end

@@ -7,6 +7,19 @@ describe 'StevensED SIS signing flow' do
   let(:account) { create(:account) }
   let(:staff) { create(:user, account:, role: User::ADMIN_ROLE, email: 'registrar@example.org') }
   let(:secret) { 'test-sis-secret' }
+  let(:enrollment_values) do
+    {
+      '1. Student legal name' => 'Test Student',
+      '1. Academic term' => 'Spring 2027',
+      '1. Course' => 'Piano',
+      '1. Lesson length' => '45 minutes',
+      '1. Weekly lesson day and time' => 'Monday 4:00 p.m.',
+      '1. Last day to withdraw (Academic Calendar, as published when registration opened)' =>
+        'March 5, 2027',
+      '1. Delivery and location (online / studio / student’s home or other location)' =>
+        'Online'
+    }
+  end
 
   around do |example|
     with_env(Stevensed::Sis::SECRET_ENV => secret,
@@ -50,7 +63,17 @@ describe 'StevensED SIS signing flow' do
   # The Payer accepts the electronic records consent, then signs, through the public signing page.
   def payer_signs!(submission)
     payer = submission.submitters.min_by(&:id)
+    values = payer_ready!(submission, payer)
 
+    put submit_form_path(payer.slug), params: { completed: 'true', values: }
+    expect(response).to have_http_status(:ok), response.body
+
+    ProcessSubmitterCompletionJob.drain
+    submission.reload
+  end
+
+  # Consents, opens the form, and returns the answers that finish it.
+  def payer_ready!(submission, payer)
     post submit_form_esign_consent_index_path(payer.slug), params: { step: 'checkbox', agree: '1' }
     get submit_form_path(payer.slug)
     expect(response).to have_http_status(:ok)
@@ -59,31 +82,14 @@ describe 'StevensED SIS signing flow' do
                                                   filename: 'signature.png')
     signature = ActiveStorage::Attachment.create!(blob:, name: 'attachments', record: payer)
 
-    put submit_form_path(payer.slug), params: {
-      completed: 'true',
-      values: { uuid_of(submission, 'Payer 1 — Signature') => signature.uuid,
-                uuid_of(submission, 'Payer 1 — Date') => Date.current.iso8601,
-                uuid_of(submission, 'Payer 1 — Printed name') => 'Signer 1' }
-    }
-    expect(response).to have_http_status(:ok), response.body
-
-    ProcessSubmitterCompletionJob.drain
-    submission.reload
+    { uuid_of(submission, 'Payer 1 — Signature') => signature.uuid,
+      uuid_of(submission, 'Payer 1 — Date') => Date.current.iso8601,
+      uuid_of(submission, 'Payer 1 — Printed name') => 'Signer 1' }
   end
 
   it 'FRM-201 for a minor: signed by the Payer, countersigned, sealed, and reported', sidekiq: :fake do
     template_for('FRM-201-M_v6.0')
-    submission = post_request('FRM-201-M', '6.0', {
-                                '1. Student legal name' => 'Test Student',
-                                '1. Academic term' => 'Spring 2027',
-                                '1. Course' => 'Piano',
-                                '1. Lesson length' => '45 minutes',
-                                '1. Weekly lesson day and time' => 'Monday 4:00 p.m.',
-                                '1. Last day to withdraw (Academic Calendar, as published when registration opened)' =>
-                                  'March 5, 2027',
-                                '1. Delivery and location (online / studio / student’s home or other location)' =>
-                                  'Online'
-                              })
+    submission = post_request('FRM-201-M', '6.0', enrollment_values)
     expect_readonly(submission, "1. Delivery and location (online / studio / student's home or other location)")
 
     payer_signs!(submission)
@@ -125,6 +131,37 @@ describe 'StevensED SIS signing flow' do
     office = Stevensed::Sis.staff_submitter(submission)
     expect(office.values[uuid_of(submission, "1. Date the Term's FRM-201 was confirmed")]).to eq('2027-01-04')
     expect(office.completed_at).to be_present
+  end
+
+  it 'keeps a signature saved while the job queue is down, and finishes the form later', sidekiq: :fake do
+    create(:webhook_url, account:, events: %w[form.started form.completed])
+    template_for('FRM-201-M_v6.0')
+    submission = post_request('FRM-201-M', '6.0', enrollment_values)
+    payer = submission.submitters.min_by(&:id)
+    values = payer_ready!(submission, payer)
+
+    queue_down do
+      put submit_form_path(payer.slug), params: { completed: 'true', values: }
+      expect(response).to have_http_status(:ok)
+      get submit_form_completed_path(payer.slug)
+      expect(response).to have_http_status(:ok)
+    end
+    expect(payer.reload.completed_at).to be_present
+
+    StevensedSisSweepJob.new.perform
+    expect(ProcessSubmitterCompletionJob.jobs).to be_empty
+
+    travel 6.minutes
+    StevensedSisSweepJob.new.perform
+    expect(ProcessSubmitterCompletionJob.jobs.pluck('args')).to eq([[{ 'submitter_id' => payer.id }]])
+
+    ProcessSubmitterCompletionJob.drain
+    expect(StevensedSisEvent.pluck(:id)).to include("agr_#{submission.id}_submitter_#{payer.id}_completed")
+    expect(submission.reload.completed_at).to be_present
+
+    travel 6.minutes
+    StevensedSisSweepJob.new.perform
+    expect(ProcessSubmitterCompletionJob.jobs).to be_empty
   end
 
   describe 'the electronic records consent' do

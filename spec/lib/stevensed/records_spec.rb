@@ -14,10 +14,10 @@ describe Stevensed::Records do
     template
   end
 
-  def signed(template, parent_email, completed_at: Time.current)
+  def signed(template, parent_email, completed_at: Time.current, name: 'Parent')
     submission = create(:submission, template:, created_by_user: staff, completed_at:)
     create(:submitter, submission:, account:, uuid: template.submitters.first['uuid'], email: parent_email,
-                       name: 'Parent', completed_at:)
+                       name:, completed_at:)
     create(:submitter, submission:, account:, uuid: template.submitters.second['uuid'], email: staff.email,
                        name: 'StevensED Admin', completed_at:)
     submission
@@ -123,6 +123,34 @@ describe Stevensed::Records do
 
       newer.update!(template_submitters: new_template.submitters)
       expect(described_class.supersede_earlier!(newer.reload)).to eq([earlier])
+    end
+
+    # Two people who share one address, on the signer's own consents and on a two-parent registration.
+    %w[FRM-102-M FRM-102-A FRM-103-M].each do |form|
+      it "never replaces another person's #{form} signed with the same address" do
+        [old_template, new_template].each { |t| t.update!(external_id: t.external_id.sub('FRM-108', form)) }
+        earlier = for_student(signed(old_template, 'home@example.org', completed_at: 2.days.ago, name: 'Pat Lee'), 'S1')
+        newer = for_student(signed(new_template, 'home@example.org', name: 'Kim Lee'), 'S1')
+
+        expect(described_class.supersede_earlier!(newer)).to be_empty
+        expect(earlier.reload.archived_at).to be_nil
+        expect(described_class.newer_versions(earlier)).to be_empty
+
+        newer.submitters.min_by(&:id).update!(name: ' pat  LEE ')
+        expect(described_class.supersede_earlier!(newer.reload)).to eq([earlier])
+      end
+    end
+
+    it 'tells two people with one address and one name apart by the person IDs the SIS sent' do
+      earlier = for_student(signed(old_template, 'home@example.org', completed_at: 2.days.ago, name: 'Pat Lee'), 'S1')
+      newer = for_student(signed(new_template, 'home@example.org', name: 'Pat Lee'), 'S1')
+      { earlier => 'P1', newer => 'P2' }.each do |submission, person|
+        signer = submission.submitters.min_by(&:id)
+        signer.update!(metadata: signer.metadata.merge('stevensed_person_id' => person))
+      end
+
+      expect(described_class.supersede_earlier!(newer)).to be_empty
+      expect(described_class.newer_versions(earlier)).to be_empty
     end
 
     it 'still knows a family that has its own account here' do

@@ -185,17 +185,6 @@ describe 'StevensED SIS events' do
         allow(WebhookUrls).to receive(:enqueue_events).and_raise(RedisClient::CannotConnectError)
       end
 
-      # Every push to the job queue fails, as when Redis is down.
-      def queue_down
-        client = instance_double(Sidekiq::Client)
-        allow(client).to receive(:push).and_raise(RedisClient::CannotConnectError)
-        allow(client).to receive(:push_bulk).and_raise(RedisClient::CannotConnectError)
-        allow(Sidekiq::Client).to receive(:new).and_return(client)
-        yield
-      ensure
-        allow(Sidekiq::Client).to receive(:new).and_call_original
-      end
-
       def expect_sent_by_the_sweep(id)
         expect(StevensedSisEventJob.jobs).to be_empty
         travel 10.minutes

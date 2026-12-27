@@ -205,7 +205,8 @@
   .se-replacement__label--this { padding-left: 1.75rem; }
   .se-replacement__label small { font-size: inherit; font-weight: 400; color: var(--sd-text, #3a4461); }
   .se-replacement__facts { display: grid; grid-template-columns: 19rem minmax(0, 1fr); gap: 0 1rem; overflow-wrap: anywhere; }
-  .se-replacement__student strong { color: var(--sd-head, #1f2948); font-weight: 600; }
+  .se-replacement__row:has(.se-replacement__signer) { padding-block: 0.375rem; }
+  .se-replacement__student strong, .se-replacement__signer strong { color: var(--sd-head, #1f2948); font-weight: 600; }
   .se-replacement__open { display: inline-flex; align-items: center; min-height: 2.75rem; padding-left: 0.5rem; }
   .se-replacement .base-radio { border-color: var(--sd-control, #2f3e68); }
   .se-replacement__submit { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-top: 0.75rem; }

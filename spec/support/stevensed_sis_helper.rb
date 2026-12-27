@@ -37,6 +37,17 @@ module StevensedSisHelper
                     end }.merge(form.stringify_keys)] }
   end
 
+  # Every push to the job queue fails, as when Redis is down.
+  def queue_down
+    client = instance_double(Sidekiq::Client)
+    allow(client).to receive(:push).and_raise(RedisClient::CannotConnectError)
+    allow(client).to receive(:push_bulk).and_raise(RedisClient::CannotConnectError)
+    allow(Sidekiq::Client).to receive(:new).and_return(client)
+    yield
+  ensure
+    allow(Sidekiq::Client).to receive(:new).and_call_original
+  end
+
   def sis_signed_headers(method, path, body = '', key:, at: Time.current)
     ts = at.to_i.to_s
 
