@@ -1,16 +1,24 @@
-<% content_for(:preheader, @one ? 'The family has signed. StevensED signs next.' : 'The families have signed. StevensED signs next.') %>
+<% content_for(:preheader, @preheader) %>
 <%= render 'shared/email_heading', eyebrow: 'Your turn', title: @title %>
-<p><%= @one ? 'The family has signed. Open the form to finish it.' : 'The families have signed. Open each form to finish it.' %></p>
-<% @items.each do |kind, items| %>
-  <p class="se-strong" style="margin:0 0 8px 0;"><b><%= Stevensed::OfficialDigestMailer::KIND_LABELS[kind] %></b></p>
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="se-sans se-details" style="width:100%;margin:4px 0 24px 0;border:1px solid #D8D0C1;">
+<p style="margin:0;"><%= @intro %></p>
+<% @items.each_with_index do |(kind, items), group| %>
+  <p class="se-strong" style="margin:<%= group.zero? ? 24 : 32 %>px 0 8px 0;font-family:Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif;font-size:16px;line-height:22px;font-weight:600;color:#1F2948;"><%= Stevensed::OfficialDigestMailer::KIND_LABELS[kind].sub(/the (?=parent|family)/, items.uniq(&:student_id).one? ? 'the ' : 'each ') %></p>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="se-sans se-details" style="width:100%;border:1px solid #D8D0C1;">
     <% items.each_with_index do |item, index| %>
+      <% cell = "padding:0;#{'border-bottom:1px solid #D8D0C1;' if index < items.size - 1}font-family:Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif;" %>
       <tr>
-        <td class="se-cell" style="padding:12px 14px;<%= 'border-bottom:1px solid #E9E3D8;' if index < items.size - 1 %>font-family:Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif;font-size:13px;line-height:20px;">
-          <a href="<%= item.url %>" class="se-link" style="font-size:15px;line-height:24px;font-weight:600;color:#2F3E68;text-decoration:underline;"><%= item.title %></a><br>
-          <span class="se-muted" style="color:#59697A;"><%= item.form_key %>, student ID <%= item.student_id %><br>Waiting on you for <%= Stevensed::OfficialDigest.waited(item.waiting_since, @now) %></span>
+        <td class="se-cell" style="<%= cell %>">
+          <a href="<%= item.url %>" style="display:block;padding:14px 0 14px 16px;font-size:13px;line-height:20px;color:#2F3E68;text-decoration:none;">
+            <span style="display:block;padding-bottom:4px;font-size:15px;line-height:22px;font-weight:600;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;"><%= item.title %></span>
+            <span class="se-strong" style="display:block;font-weight:500;color:#1F2948;">Waiting since <%= Stevensed::OfficialDigestMailer.date(item.waiting_since) %></span>
+            <span class="se-muted" style="display:block;font-size:12px;color:#59697A;">Student ID <%= item.student_id %> · <%= item.form_key %></span>
+          </a>
+        </td>
+        <td class="se-cell" width="40" valign="middle" align="center" style="width:40px;<%= cell %>">
+          <a href="<%= item.url %>" aria-hidden="true" tabindex="-1" style="display:block;font-size:22px;line-height:44px;color:#2F3E68;text-decoration:none;">›</a>
         </td>
       </tr>
     <% end %>
   </table>
 <% end %>
+<p style="margin:0;font-size:12px;line-height:12px;">&nbsp;</p>

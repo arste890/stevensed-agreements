@@ -172,6 +172,90 @@ describe 'StevensED SIS events' do
       expect(signed.reload.archived_at).to be_nil
     end
 
+    context 'when something fails right after the change' do
+      let(:event_id) { "agr_#{submission.id}_archived" }
+
+      def void!(target)
+        body = { reason: 'Replaced by a new request.' }.to_json
+        path = "/stevensed/sis/submissions/#{target.id}/void"
+        post path, params: body, headers: sis_signed_headers('POST', path, body, key: secret)
+      end
+
+      def fail_webhooks
+        allow(WebhookUrls).to receive(:enqueue_events).and_raise(RedisClient::CannotConnectError)
+      end
+
+      it 'has stored the event of a void, and a repeated void sends it' do
+        fail_webhooks
+        expect { void!(submission) }.to raise_error(RedisClient::CannotConnectError)
+        expect(StevensedSisEvent.find(event_id).payload['archived']['by']).to eq('sis')
+        expect(StevensedSisEventJob.jobs).to be_empty
+
+        void!(submission)
+        expect(response).to have_http_status(:ok)
+        expect(StevensedSisEventJob.jobs.pluck('args').flatten).to eq([{ 'event_id' => event_id }])
+      end
+
+      it 'stores a missing event when a void is repeated' do
+        void!(submission)
+        StevensedSisEvent.delete_all
+
+        void!(submission)
+        expect(StevensedSisEvent.find(event_id).payload['archived'])
+          .to eq('by' => 'sis', 'reason' => 'Replaced by a new request.')
+      end
+
+      it 'has stored the event of an archive by staff, by the API, and by the form sync' do
+        fail_webhooks
+        sign_in(staff)
+        api = { headers: { 'x-auth-token': staff.access_token.token } }
+        changes = [
+          ->(s) { delete submission_path(s), params: { archive_reason: 'duplicate' } },
+          ->(s) { delete "/api/submissions/#{s.id}", **api },
+          ->(s) { put "/api/submissions/#{s.id}", params: { archived: true }.to_json, **api },
+          ->(_) { Stevensed::SisEvents.archive_replaced!(frm105) }
+        ]
+
+        changes.each do |change|
+          target = sis_submissions(sis_request(form_key: 'FRM-105-M', version: '5.0')).first
+          expect { change.call(target) }.to raise_error(RedisClient::CannotConnectError)
+          expect(target.reload.archived_at).to be_present
+          expect(StevensedSisEvent.exists?("agr_#{target.id}_archived")).to be(true)
+        end
+      end
+
+      it 'has stored the event of a decline before the email and the webhook' do
+        parent = submission.submitters.first
+        fail_webhooks
+
+        expect { post submit_form_decline_index_path(parent.slug), params: { reason: 'Not now.' } }
+          .to raise_error(RedisClient::CannotConnectError)
+        expect(StevensedSisEvent.find("agr_#{submission.id}_declined_#{parent.id}").payload['declined'])
+          .to eq('role' => 'Parent', 'reason' => 'Not now.')
+      end
+
+      it 'undoes the change when the event cannot be stored' do
+        allow(StevensedSisEvent).to receive(:create!).and_raise(ActiveRecord::StatementInvalid)
+
+        expect { void!(submission) }.to raise_error(ActiveRecord::StatementInvalid)
+        expect(submission.reload.archived_at).to be_nil
+      end
+    end
+
+    it 'does not expire a form that the whole family has signed' do
+      stevensed_form_template(account:, author: staff, external_id: 'FRM-108_v5.0',
+                              fields: [['Parent', 'text', '1. Student legal name']])
+      signed = sis_submissions(sis_request(form_key: 'FRM-108', version: '5.0', age: 10)).first
+      signed.update!(expire_at: 1.minute.ago)
+      expect(signed.expired?).to be(true)
+
+      signed.submitters.min_by(&:id).update!(completed_at: 1.day.ago)
+      ProcessSubmissionExpiredJob.new.perform('submission_id' => signed.id)
+
+      expect(StevensedSisEvent.count).to eq(0)
+      expect(signed.reload.expired?).to be(false)
+    end
+
     it 'records submission.expired' do
       submission.update!(expire_at: 1.minute.ago)
 

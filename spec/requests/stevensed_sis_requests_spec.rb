@@ -323,6 +323,26 @@ describe 'StevensED SIS request endpoints' do
         expect(response).to have_http_status(:created)
       end
 
+      it 'missing_role: a role left out that has required fields, except in a co-parent invitation' do
+        template = Template.find_by!(external_id: 'FRM-106-M_v7.0')
+        parent, student = template.submitters.pluck('uuid')
+        require_fields = lambda do |uuid|
+          template.update!(fields: template.fields.map { |f| f.merge('required' => f['submitter_uuid'] == uuid) })
+        end
+        body = one_form(form_key: 'FRM-106-M', version: '7.0')
+
+        require_fields.call(student)
+        expect(refusal(body)).to include('error' => 'missing_role', 'message' => /Student/)
+
+        invite = JSON.parse(body).merge('step' => 'co-parent-invite', 'request_id' => 'sisreq_coparentinvite01')
+        post_signed('/stevensed/sis/requests', invite.to_json)
+        expect(response).to have_http_status(:created)
+
+        require_fields.call(parent)
+        post_signed('/stevensed/sis/requests', body)
+        expect(response).to have_http_status(:created)
+      end
+
       it 'checks every form before creating any' do
         body = JSON.parse(example_body)
         body['forms'][1]['version'] = '9.9'

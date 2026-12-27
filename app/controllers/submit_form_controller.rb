@@ -25,6 +25,9 @@ class SubmitFormController < ApplicationController
 
     return render :email_2fa unless Submitters::AuthorizedForForm.pass_email_2fa?(@submitter, request)
 
+    # StevensED: a SIS form opened while signed in as someone else.
+    return render :other_account unless Submitters::AuthorizedForForm.pass_signed_in_account?(@submitter, current_user)
+
     if @submitter.completed_at? || submission.completed_at?
       return redirect_to submit_form_completed_path(@submitter.slug, lang:)
     end
@@ -84,6 +87,13 @@ class SubmitFormController < ApplicationController
       Rollbar.warning("Submit viewer: #{@submitter.id}") if defined?(Rollbar)
 
       return render json: { error: I18n.t('form_is_view_only') }, status: :unprocessable_content
+    end
+
+    # StevensED: a draft may be saved before the electronic records step; a form is finished only after it.
+    if params[:completed] == 'true' &&
+       !Stevensed::Consents.may_finish?(@submitter, current_user,
+                                        sso: Stevensed::Sso.session_for(session, current_user))
+      return render json: { error: Stevensed::Consents::REQUIRED_MESSAGE }, status: :unprocessable_content
     end
 
     Submitters::SubmitValues.call(@submitter, params, request)

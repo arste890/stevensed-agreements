@@ -62,7 +62,7 @@ module Stevensed
         earlier_key, earlier_version = form_key_and_version(earlier)
 
         next unless earlier_key == key && earlier_version < version
-        next if other_student?(earlier, submission) # one parent signs the same form for each child
+        next unless same_student?(earlier, submission, key) # one parent signs the same form for each child
 
         signer = earlier.submitters.find { |s| s.completed_at? && emails.include?(s.email&.downcase) }
 
@@ -74,10 +74,14 @@ module Stevensed
       end
     end
 
-    def other_student?(first, second)
-      return false unless [first, second].all? { |s| Sis.sis_submission?(s) }
+    # When either family form does not say which student it is for, staff decide (archive_by_staff!). A form about no
+    # student, such as an employment form, has none to compare.
+    def same_student?(first, second, key)
+      return true unless Consents.audience_for(key, '') == 'family'
 
-      [first, second].map { |s| SisEvents.meta(s, Sis::STUDENT_ID_KEY) }.uniq.size > 1
+      ids = [first, second].map { |s| SisEvents.meta(s, Sis::STUDENT_ID_KEY) }
+
+      ids.all?(&:present?) && ids.uniq.one?
     end
 
     # Case (b): staff archive with a recorded reason.
@@ -112,9 +116,18 @@ module Stevensed
                            preferences: submission.preferences.to_h.merge(ARCHIVE_KEY => info))
 
         SubmissionEvent.create!(submitter: signer, event_type:, data: info) if signer
+        SisEvents.store_archived(submission)
       end
 
       submission
+    end
+
+    # The reason, then the note, as the event log words them.
+    def archive_reason_text(info)
+      return if info['reason'].blank?
+
+      [I18n.t("stevensed.records.reasons.#{info['reason']}", default: info['reason'].to_s), info['note']]
+        .compact_blank.join(': ')
     end
 
     # Text for the event log and audit log. Returns nil for other events.
@@ -127,9 +140,7 @@ module Stevensed
                envelope: data['superseded_by_submission_id'], version: data['superseded_by_version'], submitter_name:)
       when 'stevensed_archived'
         I18n.t('submission_event_names.stevensed_archived_by_html',
-               user: data['user_name'].presence || I18n.t('stevensed.records.staff'),
-               reason: [I18n.t("stevensed.records.reasons.#{data['reason']}", default: data['reason'].to_s),
-                        data['note']].compact_blank.join(': '))
+               user: data['user_name'].presence || I18n.t('stevensed.records.staff'), reason: archive_reason_text(data))
       when 'stevensed_unarchived'
         I18n.t('submission_event_names.stevensed_unarchived_by_html',
                user: data['user_name'].presence || I18n.t('stevensed.records.staff'))

@@ -123,13 +123,25 @@ module Stevensed
         classify(submission, today, apply, result)
       end
 
-      # The SIS channel's outbox and stored answers, kept for the time the contract gives (400 days).
-      [StevensedSisEvent, StevensedSisRequest].each do |model|
-        model.where(created_at: ...StevensedSisEvent::RETENTION.ago).delete_all if apply
-      end
+      delete_sis_records! if apply
 
       result.merge('counts' => result.slice('disposed', 'due', 'held', 'envelopes_for_decision', 'errors')
                                      .transform_values(&:size))
+    end
+
+    # The SIS channel's outbox and stored answers, kept for the time the contract gives (400 days). An event the SIS
+    # never received stays, and so does everything about a form on hold.
+    def delete_sis_records!
+      held = Submission.where('preferences LIKE ?', "%\"#{HOLD_KEY}\"%").select { |s| held?(s) }.to_set(&:id)
+      old = { created_at: ...StevensedSisEvent::RETENTION.ago }
+
+      StevensedSisEvent.where(old).where.not(delivered_at: nil).find_each do |event|
+        event.delete unless held.include?(event.id[/\Aagr_(\d+)_/, 1].to_i)
+      end
+
+      StevensedSisRequest.where(old).find_each do |request|
+        request.delete if held.disjoint?(request.response['forms'].to_a.pluck('submission_id'))
+      end
     end
 
     def candidates

@@ -126,8 +126,9 @@ class Submission < ApplicationRecord
     preserved: 'preserved'
   }, scope: false, prefix: true
 
+  # StevensED: the date limits the family. A SIS form that they signed in time stays open for StevensED.
   def expired?
-    expire_at && expire_at <= Time.current
+    expire_at && expire_at <= Time.current && !Stevensed::Sis.family_signed?(self)
   end
 
   def schema_documents

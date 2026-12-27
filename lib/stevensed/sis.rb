@@ -90,6 +90,16 @@ module Stevensed
       submission.submitters.find { |s| staff_role?(Consents.role_name(s)) }
     end
 
+    # Every family signer of a SIS form has signed; only the StevensED slot, if there is one, can still be open.
+    def family_signed?(submission)
+      return false unless sis_submission?(submission)
+
+      office = staff_submitter(submission)
+      family = submission.submitters.reject { |s| s.id == office&.id }
+
+      family.any? && family.all?(&:completed_at?)
+    end
+
     # [form key, version] as the SIS asked for them. Kept on the submitters, so a template that is renamed or removed
     # later does not change what the SIS is told was signed.
     def form(submission)

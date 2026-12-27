@@ -107,10 +107,17 @@ module Api
     def update
       @submission = assign_submission_attrs(@submission, submission_params)
 
-      @submission.save!
+      # StevensED: the SIS event is stored with the change, then sent.
+      @submission.transaction do
+        @submission.save!
+        Stevensed::SisEvents.store_archived(@submission) if @submission.saved_change_to_archived_at? &&
+                                                            @submission.archived_at?
+      end
 
       if @submission.saved_change_to_archived_at? && @submission.archived_at?
         WebhookUrls.enqueue_events(@submission, 'submission.archived')
+
+        Stevensed::SisEvents.enqueue_archived(@submission)
       end
 
       if @submission.saved_change_to_expire_at? && @submission.expire_at?
@@ -127,11 +134,15 @@ module Api
       if params[:permanently].in?(['true', true])
         @submission.destroy!
       else
-        @submission.update!(archived_at: Time.current)
+        # StevensED: the SIS event is stored with the change, then sent.
+        @submission.transaction do
+          @submission.update!(archived_at: Time.current)
+          Stevensed::SisEvents.store_archived(@submission)
+        end
 
         WebhookUrls.enqueue_events(@submission, 'submission.archived')
 
-        Stevensed::SisEvents.enqueue_archived(@submission, by: 'staff') # StevensED: event for the SIS
+        Stevensed::SisEvents.enqueue_archived(@submission)
       end
 
       render json: @submission.as_json(only: %i[id archived_at])

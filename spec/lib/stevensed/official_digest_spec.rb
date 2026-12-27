@@ -83,7 +83,8 @@ describe Stevensed::OfficialDigest do
       expect(mail.to).to eq(['officials@example.org'])
       expect(mail.subject).to include('4 forms to sign')
       expect(body).to include('FRM-108', 'FRM-301-U13', 'FRM-103-M', 'FRM-106-M', 'S0001001',
-                              'Waiting on you for 3 days', 'Waiting on you for 2 hours')
+                              'Waiting since December 7', 'Waiting since December 10',
+                              'Verify the parent’s identity', 'Check the family’s answers, then sign')
       waiting.each { |s| expect(body).to include("/submissions/#{s.id}") }
       expect(StevensedOfficialDigest.sole).to have_attributes(sent_on: Date.new(2026, 12, 10),
                                                               submission_ids: waiting.map(&:id))
@@ -119,6 +120,13 @@ describe Stevensed::OfficialDigest do
       expect(deliveries).to be_empty
       expect(StevensedOfficialDigest.count).to eq(0)
     end
+  end
+
+  it 'keeps a form on the list after its expiry date when the family signed before it' do
+    family_done!(sis_submission('FRM-108', '5.0')).update!(expire_at: 1.hour.ago)
+    sis_submission('FRM-108', '5.0').update!(expire_at: 1.hour.ago)
+
+    expect(described_class.waiting.size).to eq(1)
   end
 
   it 'sends nothing when nothing waits' do

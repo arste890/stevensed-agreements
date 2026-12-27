@@ -9,6 +9,12 @@ class SubmitFormInviteController < ApplicationController
 
     return head :unprocessable_content unless can_invite?(@submitter)
 
+    # StevensED: this also finishes the form, so the electronic records step comes first (SubmitFormController#update).
+    unless Stevensed::Consents.may_finish?(@submitter, current_user,
+                                           sso: Stevensed::Sso.session_for(session, current_user))
+      return render json: { error: Stevensed::Consents::REQUIRED_MESSAGE }, status: :unprocessable_content
+    end
+
     invite_submitters = filter_invite_submitters(@submitter, 'invite_by_uuid')
     optional_invite_submitters = filter_invite_submitters(@submitter, 'optional_invite_by_uuid')
 

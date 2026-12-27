@@ -30,6 +30,8 @@ module Stevensed
     # Read by Stevensed::SisEvents (submission.countersigned "automatic").
     COUNTERSIGNED_KEY = 'stevensed_countersigned'
 
+    RESUME_AFTER = 5.minutes
+
     module_function
 
     # A SIS submission of a countersigned form whose family signers have all completed and whose StevensED slot is
@@ -38,12 +40,11 @@ module Stevensed
       office = Sis.staff_submitter(submission)
 
       return false unless FORMS.include?(IdentityEvents.form_base(Sis.form(submission).first))
-      return false unless office && Sis.sis_submission?(submission)
-      return false if office.completed_at? || office.declined_at? || submission.archived_at? || submission.expired?
+      return false unless office && Sis.family_signed?(submission)
+      return false if office.completed_at? || office.declined_at? || submission.archived_at?
 
-      family = submission.submitters.reject { |s| s.id == office.id }
-
-      family.any? && family.all?(&:completed_at?)
+      # StevensED never binds itself to a form whose signer did not agree to sign electronically.
+      submission.submitters.all? { |s| s.id == office.id || Consents.accepted?(s) }
     end
 
     # Completes the StevensED slot when it is due and nothing is missing. Returns the submitter, or nil. Callers use
@@ -68,7 +69,7 @@ module Stevensed
     # Two family signers can finish at once: the row lock lets one of them countersign, and the other then finds
     # the slot completed. The completion job is queued after the commit.
     def call_locked(submission)
-      return unless due?(submission)
+      return resume(submission.reload) unless due?(submission)
 
       office = submission.transaction do
         submission.lock!
@@ -79,8 +80,26 @@ module Stevensed
       office
     end
 
+    # A signature that was saved while its completion was never queued: no audit trail and no submission.completed.
+    # A recent one may still be under way in another signer's job, so it is looked at again later.
+    def resume(submission)
+      office = Sis.staff_submitter(submission)
+
+      return if submission.archived_at? || !office&.completed_at?
+      return unless office.metadata.to_h[COUNTERSIGNED_KEY] == 'automatic'
+      return if StevensedSisEvent.exists?(id: "agr_#{submission.id}_completed")
+
+      if office.completed_at > RESUME_AFTER.ago
+        StevensedSisCountersignJob.perform_in(RESUME_AFTER, 'submission_id' => submission.id)
+      else
+        enqueue_completion(office)
+      end
+
+      nil
+    end
+
     def enqueue_completion(office)
-      is_last = Submissions.maybe_update_completed_at(office.submission)
+      is_last = Submissions.maybe_update_completed_at(office.submission) || office.submission.reload.completed_at?
 
       ProcessSubmitterCompletionJob.perform_async('submitter_id' => office.id, 'is_last' => is_last)
     end

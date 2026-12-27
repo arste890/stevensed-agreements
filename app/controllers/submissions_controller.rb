@@ -101,7 +101,7 @@ class SubmissionsController < ApplicationController
 
         Stevensed::IdentityEvents.enqueue_archived(@submission) # StevensED: event for auth.stevensed.org
 
-        Stevensed::SisEvents.enqueue_archived(@submission, by: 'staff', reason: sis_archive_reason) # StevensED
+        Stevensed::SisEvents.enqueue_archived(@submission) # StevensED: event for the SIS
 
         I18n.t('submission_has_been_archived')
       end
@@ -117,14 +117,6 @@ class SubmissionsController < ApplicationController
   end
 
   private
-
-  # StevensED: the staff archive reason for the SIS event, as the event log words it (reason, then the note).
-  def sis_archive_reason
-    info = Stevensed::Records.archive_info(@submission) || {}
-
-    [I18n.t("stevensed.records.reasons.#{info['reason']}", default: info['reason'].to_s), info['note']]
-      .compact_blank.join(': ')
-  end
 
   # StevensED: "Send as" requester chosen in the send dialog.
   def assign_requester(submissions, value)

@@ -23,6 +23,13 @@ describe Stevensed::Records do
     submission
   end
 
+  def for_student(submission, student_id)
+    submission.submitters.each do |s|
+      s.update!(metadata: s.metadata.to_h.merge('stevensed_student_id' => student_id))
+    end
+    submission.reload
+  end
+
   describe '.document_id' do
     it 'is the upper-case MD5 of the slug, as the audit trail and identity have it' do
       submission = signed(new_template, 'parent@example.org')
@@ -34,9 +41,9 @@ describe Stevensed::Records do
 
   describe '.supersede_earlier!' do
     it 'archives the same family\'s earlier version, links it and records an event' do
-      earlier = signed(old_template, 'family@example.org', completed_at: 2.days.ago)
+      earlier = for_student(signed(old_template, 'family@example.org', completed_at: 2.days.ago), 'S1')
       other_family = signed(old_template, 'other@example.org', completed_at: 2.days.ago)
-      newer = signed(new_template, 'Family@Example.org')
+      newer = for_student(signed(new_template, 'Family@Example.org'), 'S1')
 
       expect(described_class.supersede_earlier!(newer)).to eq([earlier])
 
@@ -78,6 +85,25 @@ describe Stevensed::Records do
       end
 
       expect(described_class.supersede_earlier!(newer.reload)).to be_empty
+    end
+
+    it 'leaves a family form for staff when either form does not say which student it is for' do
+      earlier = signed(old_template, 'family@example.org', completed_at: 2.days.ago)
+      newer = for_student(signed(new_template, 'family@example.org'), 'S2')
+      expect(described_class.supersede_earlier!(newer)).to be_empty
+
+      for_student(earlier, 'S2')
+      for_student(newer, nil)
+      expect(described_class.supersede_earlier!(newer)).to be_empty
+      expect(earlier.reload.archived_at).to be_nil
+    end
+
+    it 'still supersedes a form that is about no student' do
+      [old_template, new_template].each { |t| t.update!(external_id: t.external_id.sub('FRM-108', 'FRM-601')) }
+      earlier = signed(old_template, 'staff.member@example.org', completed_at: 2.days.ago)
+      newer = signed(new_template, 'staff.member@example.org')
+
+      expect(described_class.supersede_earlier!(newer)).to eq([earlier])
     end
 
     it 'leaves a newer version alone when an older one is completed later' do

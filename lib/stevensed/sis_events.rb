@@ -55,19 +55,42 @@ module Stevensed
       record('submission.completed', submission, "agr_#{submission.id}_completed")
     end
 
-    def enqueue_declined(submitter)
+    # A decline or an archive is stored in the transaction that makes the change, so neither exists without the other;
+    # enqueue_declined and enqueue_archived then send it.
+    def store_declined(submitter)
       submission = submitter.submission
 
-      record('submitter.declined', submission, "agr_#{submission.id}_declined_#{submitter.id}", submitter:)
+      store('submitter.declined', submission, "agr_#{submission.id}_declined_#{submitter.id}", submitter:)
+    end
+
+    def enqueue_declined(submitter)
+      deliver_later(store_declined(submitter))
     end
 
     def enqueue_expired(submission)
       record('submission.expired', submission, "agr_#{submission.id}_expired")
     end
 
-    # by: "sis" (the void endpoint), "staff" (archived in Agreements), or "policy-sync".
-    def enqueue_archived(submission, by:, reason: nil)
-      record('submission.archived', submission, "agr_#{submission.id}_archived", archived: { by:, reason: })
+    # A form that a newer signed version superseded stays signed for the SIS, so it sends nothing.
+    def store_archived(submission)
+      return if Records.archive_info(submission).to_h['kind'] == 'superseded'
+
+      store('submission.archived', submission, "agr_#{submission.id}_archived", archived: archived_by(submission))
+    end
+
+    def enqueue_archived(submission)
+      deliver_later(store_archived(submission))
+    end
+
+    # by: "sis" (the void endpoint), "policy-sync", or "staff" (archived in Agreements, on the page or by the API).
+    def archived_by(submission)
+      info = Records.archive_info(submission).to_h
+
+      case info['kind']
+      when 'sis' then { by: 'sis', reason: info['note'] }
+      when 'policy-sync' then { by: 'policy-sync' }
+      else { by: 'staff', reason: Records.archive_reason_text(info) }
+      end
     end
 
     # PolicySync is archiving the form's template, which closes the signing page for everyone who has not signed. The
@@ -75,42 +98,44 @@ module Stevensed
     # signed is left alone: staff restore the template to add the StevensED signature.
     def archive_replaced!(template)
       template.submissions.where(archived_at: nil, completed_at: nil).preload(:submitters).find_each do |submission|
-        next unless Sis.sis_submission?(submission)
-
-        office = Sis.staff_submitter(submission)
-        next if (submission.submitters.to_a - [office]).all?(&:completed_at?)
+        next if !Sis.sis_submission?(submission) || Sis.family_signed?(submission)
 
         Records.archive!(submission, signer: submission.submitters.min_by(&:id), event_type: 'stevensed_archived',
                                      info: { 'kind' => 'policy-sync', 'reason' => 'replaced_version',
                                              'user_name' => 'StevensED Agreements' })
         WebhookUrls.enqueue_events(submission, 'submission.archived')
-        enqueue_archived(submission, by: 'policy-sync')
+        enqueue_archived(submission)
       end
     end
 
     # Stores the event (once per id) and queues its delivery. An error while queueing is logged and raised, never
     # swallowed: the stored event stays available to the reconcile, and the caller's job retries.
-    def record(type, submission, event_id, submitter: nil, archived: nil)
-      return unless Sis.sis_submission?(submission)
-
-      event = StevensedSisEvent.find_by(id: event_id)
-      event ||= create_event(event_id, build(type, submission, event_id:, submitter:, archived:))
-
-      deliver_later(event)
-
-      event
+    def record(type, submission, event_id)
+      deliver_later(store(type, submission, event_id))
     end
 
+    def store(type, submission, event_id, submitter: nil, archived: nil)
+      return unless Sis.sis_submission?(submission)
+
+      StevensedSisEvent.find_by(id: event_id) ||
+        create_event(event_id, build(type, submission, event_id:, submitter:, archived:))
+    end
+
+    # The savepoint keeps a caller's transaction usable when another process stored the same event first.
     def create_event(event_id, payload)
-      StevensedSisEvent.create!(id: event_id, event_type: payload['type'], payload:)
+      StevensedSisEvent.transaction(requires_new: true) do
+        StevensedSisEvent.create!(id: event_id, event_type: payload['type'], payload:)
+      end
     rescue ActiveRecord::RecordNotUnique
       StevensedSisEvent.find(event_id)
     end
 
     def deliver_later(event)
-      return if event.delivered_at? || !configured?
+      return event if event.nil? || event.delivered_at? || !configured?
 
       StevensedSisEventJob.perform_async('event_id' => event.id)
+
+      event
     rescue StandardError => e
       Rails.logger.error("StevensED SIS event #{event.id} stored but not queued: #{e.class}: #{e.message}")
 
@@ -120,7 +145,7 @@ module Stevensed
     # -- The event -------------------------------------------------------------------------------------------------
 
     def build(type, submission, event_id:, submitter: nil, archived: nil, at: Time.current)
-      submission = submission.reload if submission.persisted?
+      submission = Submission.find(submission.id) # a fresh copy; the caller may still need its own
       completion = type.end_with?('.completed')
 
       {

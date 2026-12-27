@@ -42,8 +42,9 @@ describe Stevensed::SisCountersign do
     Stevensed::SisRequests.create!(body, plans, raw_body: body.to_json).last.first.reload
   end
 
-  def family_signs!(submission)
+  def family_signs!(submission, consent: true)
     family = submission.submitters.min_by(&:id)
+    SubmissionEvent.create!(submitter: family, event_type: :accept_esign_consent, data: {}) if consent
     family.update!(completed_at: Time.current)
     submission.update!(template_fields: submission.template_fields || submission.template.fields)
 
@@ -159,5 +160,52 @@ describe Stevensed::SisCountersign do
 
     expect(described_class.call_locked(plain)).to be_nil
     expect(plain.submitters.max_by(&:id).reload.completed_at).to be_nil
+  end
+
+  context 'with a signed FRM-103' do
+    let(:submission) do
+      form('FRM-103-M_v8.0', 'Parent', ['1. Student legal name'])
+      sis_submission('FRM-103-M', '8.0')
+    end
+
+    def completion_jobs
+      ProcessSubmitterCompletionJob.jobs.pluck('args').flatten.select { |a| a['submitter_id'] == office(submission).id }
+    end
+
+    it 'leaves the slot for an official when a family signer never accepted electronic records' do
+      family_signs!(submission, consent: false)
+
+      expect(office(submission).completed_at).to be_nil
+    end
+
+    it 'queues the completion again when the signature was saved and the completion was never queued' do
+      allow(ProcessSubmitterCompletionJob).to receive(:perform_async).and_raise(RedisClient::CannotConnectError)
+      family_signs!(submission)
+      expect(office(submission).completed_at).to be_present
+      allow(ProcessSubmitterCompletionJob).to receive(:perform_async).and_call_original
+
+      # Another signer's job can still be finishing the first try, so a recent signature waits.
+      StevensedSisCountersignJob.new.perform('submission_id' => submission.id)
+      expect(completion_jobs).to be_empty
+      expect(StevensedSisCountersignJob.jobs).to be_present
+
+      travel 10.minutes
+      StevensedSisCountersignJob.new.perform('submission_id' => submission.id)
+      expect(completion_jobs).to eq([{ 'submitter_id' => office(submission).id, 'is_last' => true }])
+
+      ProcessSubmitterCompletionJob.drain
+      expect(StevensedSisEvent.exists?("agr_#{submission.id}_completed")).to be(true)
+      expect(submission.reload.audit_trail).to be_attached
+
+      StevensedSisCountersignJob.new.perform('submission_id' => submission.id)
+      expect(completion_jobs).to be_empty
+    end
+
+    it 'countersigns after the expiry date when the family signed before it' do
+      submission.update!(expire_at: 1.minute.ago)
+      family_signs!(submission)
+
+      expect(office(submission).completed_at).to be_present
+    end
   end
 end

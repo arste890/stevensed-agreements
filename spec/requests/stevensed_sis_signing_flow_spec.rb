@@ -126,4 +126,102 @@ describe 'StevensED SIS signing flow' do
     expect(office.values[uuid_of(submission, "1. Date the Term's FRM-201 was confirmed")]).to eq('2027-01-04')
     expect(office.completed_at).to be_present
   end
+
+  describe 'the electronic records consent' do
+    let(:submission) do
+      template_for('FRM-201-M_v6.0')
+      post_request('FRM-201-M', '6.0', {})
+    end
+    let(:payer) { submission.submitters.min_by(&:id) }
+
+    def expect_consent_refusal
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body['error']).to include('electronic records')
+    end
+
+    it 'is required to finish a form, and not to save a draft', sidekiq: :fake do
+      name = uuid_of(submission, 'Payer 1 — Printed name')
+
+      put submit_form_path(payer.slug), params: { values: { name => 'Signer 1' } }
+      expect(response).to have_http_status(:ok)
+      expect(payer.reload.values).to include(name => 'Signer 1')
+
+      put submit_form_path(payer.slug), params: { completed: 'true', values: { name => 'Signer 1' } }
+      expect_consent_refusal
+      expect(payer.reload.completed_at).to be_nil
+      expect(ProcessSubmitterCompletionJob.jobs).to be_empty
+    end
+
+    it 'is required on the path that names the next signer too', sidekiq: :fake do
+      post submit_form_invite_index_path(payer.slug), params: { submission: { submitters: [{ uuid: 'x', email: '' }] } }
+
+      expect_consent_refusal
+      expect(payer.reload.completed_at).to be_nil
+    end
+
+    it 'cannot be accepted by a minor whose parent has not given it', sidekiq: :fake do
+      stevensed_form_template(account:, author: staff, external_id: 'FRM-106-M_v7.0', roles: %w[Parent Student],
+                              fields: [['Parent', 'text', '1. Student legal name'], ['Student', 'text', '2. Initials']])
+      form = sis_submissions(sis_request(form_key: 'FRM-106-M', version: '7.0', roles: %w[Parent Student])).first
+      student = form.submitters.max_by(&:id)
+
+      post submit_form_esign_consent_index_path(student.slug), params: { step: 'checkbox', agree: '1' }
+      expect_consent_refusal
+
+      put submit_form_path(student.slug), params: { completed: 'true', values: {} }
+      expect_consent_refusal
+      expect(student.reload.completed_at).to be_nil
+      expect(Stevensed::Consents.accepted?(student)).to be(false)
+    end
+  end
+
+  describe 'an emailed link opened while signed in' do
+    let(:submission) do
+      template_for('FRM-201-M_v6.0')
+      post_request('FRM-201-M', '6.0', {})
+    end
+    let(:payer) { submission.submitters.min_by(&:id) }
+    let(:other_account_title) { 'This form was sent to a&nbsp;different email address' }
+
+    it 'is refused for another account, on the page and on the server', sidekiq: :fake do
+      payer
+      stevensed_sign_in(email: 'student@example.org', sub: 'u_student', role: 'student', known_adult: true)
+
+      get submit_form_path(payer.slug)
+      expect(response.body).to include(other_account_title, 'student@example.org', 'Sign out')
+      expect(response.body).not_to include('<submission-form', payer.email)
+
+      post submit_form_esign_consent_index_path(payer.slug), params: { step: 'checkbox', agree: '1' }
+      expect(response).to have_http_status(:unprocessable_content)
+
+      put submit_form_path(payer.slug), params: { completed: 'true', values: {} }
+      expect(response).to have_http_status(:unprocessable_content)
+
+      post submit_form_decline_index_path(payer.slug), params: { reason: 'No' }
+      expect(payer.reload).to have_attributes(completed_at: nil, declined_at: nil)
+    end
+
+    it 'works for the signer, signed in or not', sidekiq: :fake do
+      payer
+      stevensed_sign_in(email: payer.email.upcase, sub: 'u_parent')
+      get submit_form_path(payer.slug)
+      expect(response.body).not_to include(other_account_title)
+
+      delete destroy_user_session_path
+      payer_signs!(submission)
+      expect(payer.reload.completed_at).to be_present
+    end
+
+    it 'still opens the StevensED slot for signed-in staff, whose address is not the office mailbox', sidekiq: :fake do
+      office = Stevensed::Sis.staff_submitter(submission)
+      office.update!(email: 'office@example.org')
+      sign_in(staff)
+
+      get submit_form_path(office.slug)
+      expect(response.body).not_to include(other_account_title)
+
+      get submit_form_path(payer.slug)
+      expect(response.body).to include(other_account_title)
+    end
+  end
 end

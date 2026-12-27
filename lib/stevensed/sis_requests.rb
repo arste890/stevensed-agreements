@@ -51,6 +51,9 @@ module Stevensed
     Refusal = Struct.new(:code, :message, :form_index, :form_key, keyword_init: true)
     Plan = Struct.new(:form, :template, :roles, :family_values, :stevensed_values, keyword_init: true)
 
+    # The second parent signs a copy of their own, so this step names only them.
+    CO_PARENT_STEP = 'co-parent-invite'
+
     module_function
 
     # -- Shape (schemas/request.schema.json) --------------------------------------------------------------------
@@ -159,7 +162,7 @@ module Stevensed
       student = body['student']
 
       plans = body['forms'].each_with_index.map do |form, index|
-        refusal_or_plan = plan_form(form, student, today)
+        refusal_or_plan = plan_form(form, student, today, step: body['step'])
 
         if refusal_or_plan.is_a?(Refusal)
           refusal_or_plan.form_index = index
@@ -174,7 +177,7 @@ module Stevensed
       [plans, nil]
     end
 
-    def plan_form(form, student, today)
+    def plan_form(form, student, today, step: nil)
       age = student['age']
       external_id = "#{form['form_key']}_v#{form['version']}"
       templates = Template.where(external_id:).order(:id).to_a
@@ -195,6 +198,10 @@ module Stevensed
       roles = signer_roles(template, form, student)
 
       return roles if roles.is_a?(Refusal)
+
+      left_out = required_role_left_out(template, roles) unless step == CO_PARENT_STEP
+
+      return refuse('missing_role', "#{external_id} needs a signer for #{left_out}") if left_out
 
       Plan.new(form:, template:, roles:,
                family_values: assign_values(template, roles, form['values'].to_h, external_id),
@@ -261,6 +268,13 @@ module Stevensed
         seen << role['uuid']
         { 'name' => role['name'], 'uuid' => role['uuid'], 'signer' => signer }
       end
+    end
+
+    # A family role that the request does not name and whose required fields would then stay empty.
+    def required_role_left_out(template, roles)
+      required = template.fields.select { |f| f['required'] }.pluck('submitter_uuid') - roles.pluck('uuid')
+
+      template.submitters.find { |s| required.include?(s['uuid']) && !Sis.staff_role?(s['name']) }&.dig('name')
     end
 
     def staff_role(template)

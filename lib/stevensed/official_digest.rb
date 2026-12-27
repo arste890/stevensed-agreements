@@ -56,7 +56,7 @@ module Stevensed
 
       StevensedOfficialDigest.transaction do
         StevensedOfficialDigest.create!(sent_on: day, sent_at: now, counts:, submission_ids: items.map(&:submission_id))
-        Stevensed::OfficialDigestMailer.digest_email(address, items, now:).deliver_now
+        Stevensed::OfficialDigestMailer.digest_email(address, items).deliver_now
       end
 
       { 'sent' => true, 'day' => day.iso8601, 'counts' => counts }
@@ -77,14 +77,13 @@ module Stevensed
     end
 
     def item_for(submission, now)
-      return if submission.expired?
+      return unless Sis.family_signed?(submission)
 
       office = Sis.staff_submitter(submission)
-      family = submission.submitters.reject { |s| s.id == office&.id }
 
       return if office.nil? || office.completed_at? || office.declined_at?
-      return if family.empty? || !family.all?(&:completed_at?)
 
+      family = submission.submitters.reject { |s| s.id == office.id }
       since = family.filter_map(&:completed_at).max
       kind = kind_for(submission)
 
@@ -112,18 +111,6 @@ module Stevensed
       if VERIFICATION_FORMS.include?(key) || VERIFICATION_FORMS.include?(key[/\AFRM-\d{3}/]) then 'verification'
       elsif SisCountersign::FORMS.include?(key[/\AFRM-\d{3}/]) then 'countersign'
       else 'other'
-      end
-    end
-
-    # "3 days", "5 hours", "less than an hour".
-    def waited(since, now)
-      hours = ((now - since) / 1.hour).floor
-
-      if hours >= 48 then "#{hours / 24} days"
-      elsif hours >= 24 then '1 day'
-      elsif hours >= 2 then "#{hours} hours"
-      elsif hours == 1 then '1 hour'
-      else 'less than an hour'
       end
     end
   end

@@ -24,10 +24,10 @@ All requests carry:
 Rules for `POST /stevensed/sis/requests`:
 
 - `request_id` is idempotent. The same id with the same body returns the first answer with `"repeated": true` (200). The same id with a different body returns 409 `request_conflict`.
-- Agreements picks the template by `form_key` and `version`. It refuses (422) a version it has no active template for (`unknown_version`), an archived template (`archived_template`), a version not yet issuable (`not_issuable`), a band that does not match the student's age (`wrong_band`), and an unknown role (`unknown_role`).
+- Agreements picks the template by `form_key` and `version`. It refuses (422) a version it has no active template for (`unknown_version`), an archived template (`archived_template`), a version not yet issuable (`not_issuable`), a band that does not match the student's age (`wrong_band`), an unknown role (`unknown_role`), and a request that leaves out a role with required fields (`missing_role`). The step `co-parent-invite` names only the second parent, so it may leave the others out.
 - `delivery: "embed"` creates the submitters with no email. `delivery: "email"` sends Agreements' normal invitation.
 - The StevensED countersignature is added by Agreements, not named in the request. Values for fields that StevensED fills (FRM-201 and FRM-202 Section 1) come in `forms[].stevensed_values`.
-- The answer never contains a slug or a signing URL. Those come only from the `embed` endpoint, one at a time, after the SIS has checked who is signing.
+- The answer never contains a slug or a signing URL. Those come only from the `embed` endpoint, one at a time, after the SIS has checked who is signing. `expires_at` is how long the SIS may hold the URL before it asks for a new one. The link itself keeps working until the form is signed, voided, or expires, so it is never stored or shown to anyone else.
 
 ## 2. Agreements to SIS: events
 

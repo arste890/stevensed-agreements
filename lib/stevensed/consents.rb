@@ -37,6 +37,8 @@ module Stevensed
 
     Context = Struct.new(:audience, :variant, :packet, :minor_signer, :contains_consent, keyword_init: true)
 
+    REQUIRED_MESSAGE = 'Reload this page and complete the electronic records step before you sign.'
+
     module_function
 
     # -- Envelope classification ---------------------------------------------------------------------------------
@@ -281,6 +283,11 @@ module Stevensed
 
     def accepted?(submitter)
       submitter.submission_events.exists?(event_type: :accept_esign_consent)
+    end
+
+    # Whether the signer may finish the form: the server's own check, whatever page or request it came from.
+    def may_finish?(submitter, user, sso: nil)
+      accepted?(submitter) || (official?(submitter, user, sso:) && signed_as_official?(submitter))
     end
 
     # Returns the gate state for the signing page, recording the acceptance when a consent is already on file:

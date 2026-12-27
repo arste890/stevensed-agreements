@@ -80,7 +80,10 @@ class StevensedSisController < ActionController::API
 
     # The lock keeps a void and the automatic countersignature from both taking effect.
     voided = submission.with_lock do
-      next if submission.archived_at?
+      if submission.archived_at?
+        Stevensed::SisEvents.store_archived(submission) # in case an earlier try did not
+        next
+      end
 
       if submission.submitters.all?(&:completed_at?)
         return error('not_signable', 'every signer has signed this form', :unprocessable_content)
@@ -92,10 +95,8 @@ class StevensedSisController < ActionController::API
                                                       'user_name' => 'StevensED SIS' })
     end
 
-    if voided
-      WebhookUrls.enqueue_events(submission, 'submission.archived')
-      Stevensed::SisEvents.enqueue_archived(submission, by: 'sis', reason:)
-    end
+    WebhookUrls.enqueue_events(submission, 'submission.archived') if voided
+    Stevensed::SisEvents.enqueue_archived(submission)
 
     render json: { submission_id: submission.id, archived_at: submission.archived_at.utc.iso8601 }
   end
