@@ -98,7 +98,7 @@ describe 'Signed records and archived templates' do
 
       get submission_path(earlier)
       section = Nokogiri::HTML(response.body).at_css('.se-replacement').text.squish
-      expect(section).to include('Signer Pat Lee', 'Signer Pat Jordan', 'a different name')
+      expect(section).to include('Signer Pat Lee', 'Signer Pat Jordan', 'a different signer name')
       expect(section).not_to include('has also signed')
 
       post submission_replacement_path(earlier), params: { newer_id: newer.id }
@@ -115,7 +115,7 @@ describe 'Signed records and archived templates' do
       end
 
       get submission_path(earlier)
-      expect(response.body).to include('Pat Lee', 'Robin Lee', 'a different name')
+      expect(response.body).to include('Pat Lee', 'Robin Lee', 'a different signer name')
     end
 
     it 'refuses a record that is not a newer version of the form signed by the same person for that student' do
