@@ -29,8 +29,12 @@ RSpec.describe StevensedSisSweepJob do
     expect(ProcessSubmitterCompletionJob.jobs).to be_empty
 
     signer.update!(metadata: { 'stevensed_sis' => true })
-    described_class.new.perform
+    2.times { described_class.new.perform } # one per web server process
     expect(ProcessSubmitterCompletionJob.jobs.size).to eq(1)
+
+    travel 61.minutes
+    described_class.new.perform
+    expect(ProcessSubmitterCompletionJob.jobs.size).to eq(2)
   end
 
   it 'tries again at the next heartbeat when the queue is down' do

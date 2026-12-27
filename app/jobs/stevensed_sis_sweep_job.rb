@@ -2,8 +2,8 @@
 
 # StevensED: finds what was saved and never queued (the job queue was down, or a process stopped between the two): SIS
 # events that were never sent, signatures whose completion was never queued, and automatic countersignatures whose
-# completion never finished. Sidekiq's heartbeat
-# queues it every five minutes (config/initializers/sidekiq.rb), so it runs again as soon as the queue is back.
+# completion never finished. Sidekiq's heartbeat queues it every five minutes (config/initializers/sidekiq.rb), so it
+# runs again as soon as the queue is back.
 class StevensedSisSweepJob
   include Sidekiq::Job
 
@@ -28,6 +28,8 @@ class StevensedSisSweepJob
                      .each { |event| Stevensed::SisEvents.deliver_later(event) }
 
     lost_completions(window).each do |signer|
+      next unless claim(signer)
+
       Submissions.maybe_update_completed_at(signer.submission)
       ProcessSubmitterCompletionJob.perform_async('submitter_id' => signer.id)
       SearchEntries.enqueue_reindex(signer)
@@ -39,6 +41,19 @@ class StevensedSisSweepJob
   end
 
   private
+
+  # Every web server process sweeps, so one of them takes the signer. A claim ends after an hour, in case that process
+  # stopped before it queued the job.
+  def claim(signer)
+    signer.with_lock do
+      claimed_at = signer.preferences.to_h[Stevensed::SisCountersign::CLAIMED_KEY]&.to_time
+      next if claimed_at && claimed_at > Stevensed::SisCountersign::CLAIM_FOR.ago
+
+      signer.update!(preferences: signer.preferences.to_h.merge(
+        Stevensed::SisCountersign::CLAIMED_KEY => Time.current.iso8601
+      ))
+    end
+  end
 
   # The completion job writes its CompletedSubmitter first and shares this job's queue, so one that is only waiting
   # has started by the time this runs. SIS_KEY is set on SIS forms only. SisCountersign.resume has the automatic ones.

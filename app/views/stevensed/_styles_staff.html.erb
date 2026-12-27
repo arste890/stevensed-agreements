@@ -209,6 +209,10 @@
   .se-replacement__label--this { padding-left: 1.75rem; }
   .se-replacement__label small { font-size: inherit; font-weight: 400; color: var(--sd-text, #3a4461); }
   .se-replacement__facts { display: grid; grid-template-columns: 19rem minmax(0, 1fr); gap: 0 1rem; overflow-wrap: anywhere; }
+  @media (min-width: 768px) and (max-width: 1099px) {
+    .se-replacement--names .se-replacement__row { padding-block: 0.375rem; }
+    .se-replacement--names .se-replacement__facts { grid-template-columns: minmax(0, 1fr); }
+  }
   @media (min-width: 1100px) {
     .se-replacement--names .se-replacement__row { grid-template-columns: 14.5rem minmax(0, 1fr) 6.5rem; }
     .se-replacement--names .se-replacement__open { justify-self: end; }
