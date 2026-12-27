@@ -88,7 +88,7 @@ module Stevensed
     def resume(submission)
       office = Sis.staff_submitter(submission)
 
-      return if submission.archived_at? || !office&.completed_at?
+      return if submission.archived_at? || !office&.completed_at? || submission.preferences.to_h[NOTIFIED_KEY]
       return unless office.metadata.to_h[COUNTERSIGNED_KEY] == 'automatic'
 
       enqueue_completion(office) if claim_resume(submission, office)

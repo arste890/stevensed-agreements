@@ -75,6 +75,15 @@ describe 'Signed records and archived templates' do
       expect(StevensedIdentityEventJob.jobs).to be_empty
       expect(StevensedSisEvent.count).to eq(0)
 
+      get submission_path(earlier)
+      expect(response.body).to include(Stevensed::Records.reference(newer))
+      Stevensed::Records.archive_info(earlier.reload).then do |info|
+        gone = earlier.preferences.merge('stevensed_archive' => info.merge('superseded_by_submission_id' => 0))
+        earlier.update!(preferences: gone)
+      end
+      get submission_path(earlier)
+      expect(response).to have_http_status(:ok)
+
       sign_out(admin)
       stevensed_sign_in(email: 'family@example.org', sub: 'u_family')
       get my_agreements_path
