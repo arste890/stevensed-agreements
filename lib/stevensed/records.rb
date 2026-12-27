@@ -109,11 +109,19 @@ module Stevensed
       submission
     end
 
+    # A type that a later version recorded and this one does not know.
+    def unknown_event_text(event)
+      type = event.read_attribute_before_type_cast('event_type').to_s.delete_prefix('stevensed_')
+
+      "<b>Other event:</b> #{ERB::Util.html_escape(type.humanize(capitalize: false))}"
+    end
+
     # Text for the event log and audit log. Returns nil for other events.
     def event_text(event, submitter_name)
       data = event.data.to_h
 
       case event.event_type
+      when nil then unknown_event_text(event)
       when 'stevensed_superseded'
         I18n.t('submission_event_names.stevensed_superseded_by_html',
                envelope: data['superseded_by_submission_id'], version: data['superseded_by_version'], submitter_name:)
