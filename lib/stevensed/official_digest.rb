@@ -100,7 +100,7 @@ module Stevensed
       Sis.form(submission).first
     end
 
-    # "Term Registration Confirmation" from the template's "Term Registration Confirmation (FRM-201-M, Version 6.0)".
+    # "Term Registration Confirmation" from the template's "Term Registration Confirmation (FRM-201-M, Version ...)".
     def title(submission)
       submission.template&.name.to_s.sub(/\s*\(FRM-[^)]*\)\z/, '').presence || form_key(submission)
     end

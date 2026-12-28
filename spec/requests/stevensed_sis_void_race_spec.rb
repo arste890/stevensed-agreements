@@ -17,9 +17,15 @@ describe 'StevensED SIS form changed twice at once' do
   end
   let(:parent) { submission.submitters.first }
 
+  # Every session gives up on a lock after ten seconds, and each example after a minute, so a failure never hangs.
   around do |example|
-    with_env(Stevensed::Sis::SECRET_ENV => secret) { example.run }
+    pool = ActiveRecord::Base.connection_pool
+    with_env(Stevensed::Sis::SECRET_ENV => secret, 'PGOPTIONS' => '-c lock_timeout=10s') do
+      pool.disconnect!
+      Timeout.timeout(60) { example.run }
+    end
   ensure
+    pool.disconnect!
     connection = ActiveRecord::Base.connection
     connection.truncate_tables(*(connection.tables - %w[schema_migrations ar_internal_metadata]))
   end
@@ -64,16 +70,18 @@ describe 'StevensED SIS form changed twice at once' do
     SQL
   end
 
-  # Runs `first` up to the point where `pause` is called, inside its transaction. Starts `second`, and lets `first`
+  # Runs `first` up to the point where `pause` is first called, inside its transaction. Starts `second`, and lets `first`
   # finish once `second` waits for a lock (or after three seconds, when it does not wait).
   def race(pause:, first:, second:)
     reached = Queue.new
     resume = Queue.new
     receiver, method, only = pause
+    paused = false
     allow(receiver).to receive(method).and_wrap_original do |original, *args, **options|
-      if only.nil? || args.include?(only)
+      if !paused && (only.nil? || args.include?(only))
+        paused = true
         reached << true
-        resume.pop
+        resume.pop(timeout: 10)
       end
       original.call(*args, **options)
     end
@@ -84,7 +92,10 @@ describe 'StevensED SIS form changed twice at once' do
     waited = 30.times.any? { sleep(0.1) || waiting_for_lock? }
     resume << true
 
+    [one, two].each { |thread| thread.join(20) || raise('a request did not finish') }
     [one.value, two.value, waited]
+  ensure
+    [one, two].compact.each(&:kill)
   end
 
   it 'refuses the void when the signature holds the lock first' do

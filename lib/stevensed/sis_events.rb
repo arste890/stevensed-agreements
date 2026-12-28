@@ -25,7 +25,7 @@ module Stevensed
     # Set on the StevensED submitter's metadata when Agreements countersigned automatically.
     COUNTERSIGNED_KEY = 'stevensed_countersigned'
     COURT_ORDER_FIELD = /\A3\.\s*Court orders\z/i
-    # FRM-105-M and FRM-105-A 5.0: "There is no court order that limits either ..." or "There is a court order ...".
+    # FRM-105-M and FRM-105-A: "There is no court order that limits either ..." or "There is a court order ...".
     NO_COURT_ORDER = /\AThere is no court order\b/i
     SHA256 = /\A[0-9a-f]{64}\z/
 
