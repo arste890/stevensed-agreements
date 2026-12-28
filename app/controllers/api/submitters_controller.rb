@@ -58,6 +58,8 @@ module Api
       assign_submitter_attrs(@submitter, normalized_params)
 
       ApplicationRecord.transaction do
+        Stevensed::Sis.lock_for_signature!(@submitter) if @submitter.completed_at? # StevensED
+
         Submissions::NormalizeParamUtils.save_default_value_attachments!(new_attachments, [@submitter])
 
         @submitter.save!

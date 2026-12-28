@@ -18,7 +18,7 @@ All requests carry:
 | `POST /stevensed/sis/requests` | `schemas/request.schema.json` | 201 (or 200 for a repeat), `schemas/request-response.schema.json` |
 | `POST /stevensed/sis/submitters/:id/embed` | `{}` | 200 `{ "embed_url": "https://…/s/<slug>", "expires_at": "<ISO>" }` |
 | `POST /stevensed/sis/submitters/:id/email` | `{}` | 200 `{ "submitter_id": 9021, "sent_at": "<ISO>" }` |
-| `POST /stevensed/sis/submissions/:id/void` | `{ "reason": "…" }` | 200 `{ "submission_id": 812, "archived_at": "<ISO>" }` |
+| `POST /stevensed/sis/submissions/:id/void` | `{ "reason": "…" }` | 200 `{ "submission_id": 812, "archived_at": "<ISO>" }`, or 422 `already_signed` |
 | `GET /stevensed/sis/events?since=<Unix s>&limit=<1..100>` | none | 200 `schemas/events-page.schema.json` |
 
 Rules for `POST /stevensed/sis/requests`:
@@ -28,6 +28,13 @@ Rules for `POST /stevensed/sis/requests`:
 - `delivery: "embed"` creates the submitters with no email. `delivery: "email"` sends Agreements' normal invitation.
 - The StevensED countersignature is added by Agreements, not named in the request. Values for fields that StevensED fills (FRM-201 and FRM-202 Section 1) come in `forms[].stevensed_values`.
 - The answer never contains a slug or a signing URL. Those come only from the `embed` endpoint, one at a time, after the SIS has checked who is signing. `expires_at` is how long the SIS may hold the URL before it asks for a new one. The link itself keeps working until the form is signed, voided, or expires, so it is never stored or shown to anyone else.
+
+Rules for `POST /stevensed/sis/submissions/:id/void`:
+
+- A form that any signer other than StevensED has signed is not voided. The answer is 422 `{ "error": "already_signed", "message": "…" }`, and the form stays as it was. No other refusal uses that code.
+- A void and a signature never both take effect. The one that comes first counts: the void is refused, or the signer is told that the form is archived.
+- Voiding a form that is already archived answers 200 with the first `archived_at`, whoever signed it.
+- Staff can still archive a partly signed form in Agreements. The SIS learns of it from `submission.archived` with `by` set to `staff`.
 
 ## 2. Agreements to SIS: events
 

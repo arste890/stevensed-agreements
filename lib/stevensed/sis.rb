@@ -78,6 +78,15 @@ module Stevensed
       submitter.metadata.to_h[SIS_KEY] == true
     end
 
+    # Called in the transaction that saves a signature. A void holds the same lock (StevensedSisController#void), so the
+    # void sees this signature, or this signer sees that the form is withdrawn.
+    def lock_for_signature!(submitter)
+      return unless sis_submitter?(submitter)
+      return unless Submission.lock.where(id: submitter.submission_id).pick(:archived_at)
+
+      raise Submitters::SubmitValues::ValidationError, I18n.t('form_has_been_archived')
+    end
+
     def sis_submission?(submission)
       submission.submitters.any? { |s| sis_submitter?(s) }
     end

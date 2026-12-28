@@ -423,15 +423,52 @@ describe 'StevensED SIS request endpoints' do
       expect(response.parsed_body['error']).to eq('not_signable')
     end
 
-    it 'void: refuses a form that every signer has signed' do
+    it 'void: refuses a form that a family signer has signed' do
       submission = Submission.find(answer['submission_id'])
-      submission.submitters.each { |s| s.update!(completed_at: Time.current) }
+      payer.update!(completed_at: Time.current)
 
       post_signed("/stevensed/sis/submissions/#{submission.id}/void", { reason: 'Too late.' }.to_json)
 
       expect(response).to have_http_status(:unprocessable_content)
-      expect(response.parsed_body['error']).to eq('not_signable')
+      expect(response.parsed_body['error']).to eq('already_signed')
       expect(submission.reload.archived_at).to be_nil
+      expect(StevensedSisEvent.count).to eq(0)
+    end
+
+    it 'void: withdraws a form that only StevensED has signed' do
+      submission = Submission.find(answer['submission_id'])
+      office.update!(completed_at: Time.current)
+
+      post_signed("/stevensed/sis/submissions/#{submission.id}/void", { reason: 'Wrong amount.' }.to_json)
+
+      expect(response).to have_http_status(:ok)
+      expect(submission.reload.archived_at).to be_present
+    end
+
+    it 'void: staff can still withdraw a partly signed form in Agreements, and a later void answers as before' do
+      submission = Submission.find(answer['submission_id'])
+      payer.update!(completed_at: Time.current)
+
+      sign_in(staff)
+      delete submission_path(submission), params: { archive_reason: 'duplicate' }
+
+      expect(submission.reload.archived_at).to be_present
+      expect(StevensedSisEvent.find("agr_#{submission.id}_archived").payload['archived']['by']).to eq('staff')
+
+      post_signed("/stevensed/sis/submissions/#{submission.id}/void", { reason: 'again' }.to_json)
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body['archived_at']).to eq(submission.archived_at.utc.iso8601)
+    end
+
+    it 'a withdrawn form is not finished through the API' do
+      Stevensed::Records.archive_by_staff!(payer.submission, user: staff, reason: 'duplicate')
+      allow(Stevensed::Consents).to receive(:may_be_finished_for?).and_return(true)
+
+      put "/api/submitters/#{payer.id}", headers: { 'x-auth-token': staff.access_token.token },
+                                         params: { completed: true }, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(payer.reload.completed_at).to be_nil
     end
 
     it 'keeps the signer the SIS named: no delegation, even when the account allows it' do

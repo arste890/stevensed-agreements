@@ -9,7 +9,7 @@
     <h2 id="replacement_title" class="se-replacement__title"><%= t('stevensed.records.replacement_title', count: newer_versions.size) %></h2>
     <p><%= t('stevensed.records.replacement_source', count: newer_versions.size) %> <%= t("stevensed.records.replacement_check#{'_same' if same.any?}", count: signers, same: same.to_sentence) %> <%= t('stevensed.records.replacement_leave', count: newer_versions.size) %></p>
     <%= form_with url: submission_replacement_path(submission) do %>
-      <div class="se-replacement__records"><div style="--records: <%= newer_versions.size + 1 %>; --facts: <%= 3 + scope.size + (same.any? ? 1 : 0) %>">
+      <div class="se-replacement__records"><div style="--facts: <%= 3 + scope.size + (same.any? ? 1 : 0) %>">
         <% [submission, *newer_versions].each do |record| %>
           <% this = record == submission %>
           <% student = student_of.call(record) %>

@@ -13,8 +13,8 @@
 # Only submitters and submissions created through POST /stevensed/sis/requests can be reached. Errors are
 # { "error": "<code>", "message": "..." }: 401 stale_timestamp or bad_signature, 503 not_configured when
 # STEVENSED_SIS_SECRET is unset, 400 invalid_request for a body that does not match the schema, 409 request_conflict,
-# 422 with the codes of Stevensed::SisRequests, 404 not_found, and 422 not_signable (also for voiding a form that every
-# signer has signed).
+# 422 with the codes of Stevensed::SisRequests, 404 not_found, 422 not_signable, and 422 already_signed for voiding a form
+# that a family signer has signed.
 class StevensedSisController < ActionController::API
   EMBED_LIFETIME = 5.minutes
   EVENTS_LIMIT = 100
@@ -78,15 +78,16 @@ class StevensedSisController < ActionController::API
 
     reason = parsed_body.to_h['reason'].to_s.delete('<>').squish.first(VOID_REASON_LIMIT).presence
 
-    # The lock keeps a void and the automatic countersignature from both taking effect.
+    # The lock keeps a void and a signature, or the automatic countersignature, from both taking effect
+    # (Stevensed::Sis.lock_for_signature!).
     voided = submission.with_lock do
       if submission.archived_at?
         Stevensed::SisEvents.store_archived(submission) # in case an earlier try did not
         next
       end
 
-      if submission.submitters.all?(&:completed_at?)
-        return error('not_signable', 'every signer has signed this form', :unprocessable_content)
+      if submission.submitters.any? { |s| s.completed_at? && !staff_signer?(s) }
+        return error('already_signed', 'someone has already signed this form', :unprocessable_content)
       end
 
       Stevensed::Records.archive!(submission, signer: submission.submitters.min_by(&:id),
@@ -187,9 +188,13 @@ class StevensedSisController < ActionController::API
 
   # The StevensED slot is signed in Agreements (by Agreements or an official), never through the SIS.
   def signable?(submitter)
-    !Stevensed::Sis.staff_role?(Stevensed::Consents.role_name(submitter)) &&
+    !staff_signer?(submitter) &&
       !submitter.completed_at? && !submitter.declined_at? &&
       !submitter.submission.archived_at? && !submitter.submission.expired? && !submitter.template&.archived_at?
+  end
+
+  def staff_signer?(submitter)
+    Stevensed::Sis.staff_role?(Stevensed::Consents.role_name(submitter))
   end
 
   def sis_submission?(submission)
