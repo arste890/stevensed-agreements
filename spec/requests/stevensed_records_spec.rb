@@ -62,7 +62,7 @@ describe 'Signed records and archived templates' do
       expect(earlier.reload.archived_at).to be_nil
 
       get submission_path(earlier)
-      expect(response.body).to include(question, '4.7')
+      expect(response.body).to include(question, '4.7', "Mark as replaced by #{Stevensed::Records.reference(newer)}")
 
       post submission_replacement_path(earlier), params: { newer_id: newer.id }
       follow_redirect!
@@ -98,7 +98,7 @@ describe 'Signed records and archived templates' do
 
       get submission_path(earlier)
       section = Nokogiri::HTML(response.body).at_css('.se-replacement').text.squish
-      expect(section).to include(question, 'Signer Pat Lee', 'Signer Pat Jordan Different name')
+      expect(section).to include(question, 'Signer Pat Lee', 'Signer Pat Jordan Differs from this record')
 
       post submission_replacement_path(earlier), params: { newer_id: newer.id }
       follow_redirect!
@@ -112,7 +112,7 @@ describe 'Signed records and archived templates' do
       get submission_path(earlier)
       section = Nokogiri::HTML(response.body).at_css('.se-replacement').text.squish
       expect(section).to include('Signer Pat Lee', 'Signer No name on record')
-      expect(section).not_to include('Different name')
+      expect(section).not_to include('Differs from')
     end
 
     it 'names who has not signed the newer form' do
@@ -125,8 +125,9 @@ describe 'Signed records and archived templates' do
       Stevensed::Records.supersede_earlier!(newer)
 
       get submission_path(earlier)
-      expect(Nokogiri::HTML(response.body).at_css('.se-replacement').text.squish)
-        .to include('and that no signature is missing.', 'Signers', 'Kim Lee has not signed')
+      section = Nokogiri::HTML(response.body).at_css('.se-replacement')
+      expect(section.text.squish).to include('and that everyone has signed.', 'Kim Lee has not signed')
+      expect(section.css('dt').map { |dt| dt.text.squish }.grep(/Signer/)).to eq(%w[Signers Signers])
       expect(response.body).not_to include('Pat Lee has not')
     end
 
@@ -138,7 +139,7 @@ describe 'Signed records and archived templates' do
       end
 
       get submission_path(earlier)
-      expect(response.body).to include('Pat Lee', 'Robin Lee', 'Different name')
+      expect(response.body).to include('Pat Lee', 'Robin Lee', 'Differs from this record')
     end
 
     it 'refuses a record that is not a newer version of the form signed by the same person for that student' do

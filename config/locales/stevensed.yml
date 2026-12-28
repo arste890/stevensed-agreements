@@ -201,17 +201,17 @@ en:
         one: Does the newer record replace this one?
         other: Does one of these newer records replace this one?
       replacement_source:
-        one: The newer record was signed from the same email address as this one.
-        other: The newer records were signed from the same email address as this one.
+        one: Both came from the same email address.
+        other: All came from the same email address.
       replacement_check:
-        one: Check that the same person signed.
-        other: Check that no signature is missing.
+        one: Two people can share an address, so check that the same person signed, even if a name changed.
+        other: Check that everyone has signed.
       replacement_check_same:
-        one: Check that the same person signed for the same %{same}.
-        other: Check that it is for the same %{same}, and that no signature is missing.
+        one: Two people can share an address, so check that the same person signed for the same %{same}, even if a name changed.
+        other: Check that they are for the same %{same}, and that everyone has signed.
       replacement_leave:
         one: If not, leave this record as it is.
-        other: Then select the one that replaces this record. If none does, leave this record as it is.
+        other: Select the one that replaces this record, or leave this record as it is.
       replacement_same:
         student: student
         term: term
@@ -233,13 +233,13 @@ en:
       replacement_student: Student
       replacement_no_name: No name on record
       replacement_no_value: Not on record
-      replacement_other_name: Different name
-      replacement_other_course: Different course
+      replacement_differs: Differs from this record
       replacement_missing:
         one: '%{names} has not signed'
         other: '%{names} have not signed'
       replacement_open_label: Open %{reference} in a new tab
-      replacement_submit: Mark this record as replaced
+      replacement_submit: Mark as replaced by the selected record
+      replacement_submit_named: Mark as replaced by %{reference}
       replacement_after:
         one: This record moves to Archived. Its signer can still open it, and you can restore it later.
         other: This record moves to Archived. Its signers can still open it, and you can restore it later.

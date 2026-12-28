@@ -199,27 +199,36 @@
   .se-replacement { padding: 1rem; border: 1px solid var(--sd-rule, #d8d0c1); border-radius: 0.75rem; background: var(--sd-raised, #fff); color: var(--sd-text, #3a4461); font-size: 0.875rem; line-height: 1.5; }
   .se-replacement__title { margin-bottom: 0.125rem; color: var(--sd-head, #1f2948); font-size: 1.125rem; font-weight: 600; }
   .se-replacement h2 { text-wrap: balance; }
-  .se-replacement p { max-width: 80ch; text-wrap: pretty; }
+  .se-replacement p { max-width: 100ch; text-wrap: balance; }
   /* One subgrid row for each fact, so the same fact lines up in every record. */
   .se-replacement__records { margin: 0.75rem -1rem 1rem; overflow: hidden; border-block: 1px solid var(--sd-rule, #d8d0c1); }
-  .se-replacement__records > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); }
+  .se-replacement__records > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); }
   .se-replacement__record { display: grid; grid-row: span calc(var(--facts) + 1); grid-template-rows: subgrid; margin: -1px 0 0 -1px; padding: 0.25rem 1rem 0.75rem; border: solid var(--sd-rule, #d8d0c1); border-width: 1px 0 0 1px; }
-  .se-replacement__record:has(:checked) { background: color-mix(in srgb, var(--sd-selected, #2f3e68) 8%, transparent); box-shadow: inset 0 0 0 2px var(--sd-control, #2f3e68); }
-  .se-replacement__record:first-child { background: color-mix(in srgb, var(--sd-rule, #d8d0c1) 18%, transparent); }
+  /* Three records side by side, or one above the other: never two and one. */
+  .se-replacement__records > div:has(> :nth-child(3)) { grid-template-columns: repeat(auto-fit, minmax(14.5rem, 1fr)); }
+  @media (max-width: 739px) { .se-replacement__records > div:has(> :nth-child(3)) { grid-template-columns: minmax(0, 1fr); } }
+  .se-replacement__record:has(:checked) { background: var(--sd-selected-tint, #e6ebf8); }
   .se-replacement__head { display: flex; align-items: center; gap: 0 0.75rem; min-height: 2.75rem; }
   .se-replacement__head h3 { color: var(--sd-head, #1f2948); font-weight: 600; }
   .se-replacement__head :is(label, a) { display: inline-flex; align-items: center; gap: 0.75rem; min-height: 2.75rem; }
   /* The ring keeps clear of the section's lines and of the reference. */
   .se-replacement__head a { margin-inline: -0.5rem; padding-inline: 0.5rem; border-radius: 0.5rem; }
   .se-replacement__head a:focus-visible { outline-offset: -4px; }
+  /* Three narrow columns: the reference takes its own line. */
+  @media (min-width: 740px) and (max-width: 899px) {
+    .se-replacement__records > div:has(> :nth-child(3)) .se-replacement__record { padding-inline: 0.75rem; }
+    .se-replacement__records > div:has(> :nth-child(3)) .se-replacement__head { flex-wrap: wrap; align-content: center; padding-block: 0.375rem; }
+    .se-replacement__records > div:has(> :nth-child(3)) .se-replacement__head :is(h3, label, a) { min-height: 1.75rem; }
+    .se-replacement__records > div:has(> :nth-child(3)) .se-replacement__head h3 { display: flex; align-items: center; width: 100%; }
+    .se-replacement__records > div:has(> :nth-child(3)) .se-replacement__head a:focus-visible { outline-offset: -2px; }
+  }
   .se-replacement dl { display: grid; grid-row: span var(--facts); grid-template-rows: subgrid; }
-  .se-replacement dl > div { display: grid; grid-template-columns: 6rem minmax(0, 1fr); align-items: baseline; align-content: start; padding-block: 0.125rem; }
-  @media (min-width: 768px) and (max-width: 1023px) { .se-replacement dl > div { grid-template-columns: 4rem minmax(0, 1fr); } }
+  .se-replacement dl > div { display: grid; grid-template-columns: 4rem minmax(0, 1fr); align-items: baseline; align-content: start; padding-block: 0.125rem; }
   .se-replacement dt { color: var(--sd-muted, #59697a); }
   .se-replacement dd { grid-column: 2; color: var(--sd-head, #1f2948); font-weight: 500; overflow-wrap: anywhere; }
-  .se-replacement__tag { display: inline-block; padding: 0 0.5rem; border-radius: 0.25rem; background: #f7e6bf; color: #5f4300; font-size: 0.75rem; font-weight: 500; line-height: 1.25rem; }
-  .se-replacement__after { margin-top: 0.625rem; }
-  .se-replacement .base-radio { border-color: var(--sd-control, #2f3e68); }
+  .se-replacement__tag { display: block; width: fit-content; padding: 0 0.5rem; border-radius: 0.25rem; background: #f7e6bf; color: #5f4300; font-size: 0.75rem; font-weight: 500; line-height: 1.25rem; }
+  .se-replacement__action { display: grid; justify-items: start; gap: 0.625rem; }
+  .se-replacement .base-radio { border-color: var(--sd-text, #3a4461); }
   @media (max-width: 767px) { .se-replacement .se-archived-banner__action { width: 100%; height: 2.75rem; } }
   /* Record panel and summary: the real status first, the archived marker beside it. */
   .se-record__head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem 0.625rem; }

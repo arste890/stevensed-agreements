@@ -3,6 +3,7 @@
 <% if newer_versions.any? %>
   <% scope = Stevensed::Records.scope(submission) %>
   <% signers = Stevensed::Records.signing_people(submission).size %>
+  <% most_signers = [submission, *newer_versions].map { |s| Stevensed::Records.signing_people(s).size }.max %>
   <% student_of = ->(s) { Stevensed::IdentityEvents.value_for(s, Stevensed::IdentityEvents::STUDENT_NAME_FIELD).to_s.squish.presence } %>
   <% same = [('student' if Stevensed::Records.same_student_needed?(submission)), *scope.keys].compact.map { |name| t("stevensed.records.replacement_same.#{name}") } %>
   <section class="se-replacement mt-3 mb-3 mr-4" aria-labelledby="replacement_title">
@@ -21,7 +22,7 @@
                 <h3><%= t('stevensed.records.replacement_newer') %></h3>
                 <%= hidden_field_tag :newer_id, record.id, id: nil %>
               <% else %>
-                <h3><label><%= radio_button_tag :newer_id, record.id, false, id: "newer_#{record.id}", class: 'base-radio', required: true, aria: { label: "#{t('stevensed.records.replacement_newer')} #{Stevensed::Records.reference(record)}" } %> <%= t('stevensed.records.replacement_newer') %></label></h3>
+                <h3><label><%= radio_button_tag :newer_id, record.id, false, id: "newer_#{record.id}", class: 'base-radio', required: true, data: { reference: Stevensed::Records.reference(record) }, aria: { label: "#{t('stevensed.records.replacement_newer')} #{Stevensed::Records.reference(record)}" } %> <%= t('stevensed.records.replacement_newer') %></label></h3>
               <% end %>
               <% if this %>
                 <span><%= Stevensed::Records.reference(record) %></span>
@@ -33,9 +34,9 @@
               <div><dt><%= t('stevensed.records.replacement_version') %></dt><dd><%= Stevensed::Records.form_key_and_version(record).last %></dd></div>
               <div><dt><%= t('stevensed.records.replacement_signed') %></dt><dd><%= l(record.completed_at.in_time_zone(record.account.timezone).to_date, format: :long, locale: record.account.locale) %></dd></div>
               <div>
-                <dt><%= t('stevensed.records.replacement_signer', count: Stevensed::Records.signing_people(record).size) %></dt>
+                <dt><%= t('stevensed.records.replacement_signer', count: most_signers) %></dt>
                 <% Stevensed::Records.signing_people(record).each do |signer| %>
-                  <dd><%= signer.name.presence || t('stevensed.records.replacement_no_name') %><% if !this && Stevensed::Records.renamed?(signer, submission) %> <span class="se-replacement__tag"><%= t('stevensed.records.replacement_other_name') %></span><% end %></dd>
+                  <dd><%= signer.name.presence || t('stevensed.records.replacement_no_name') %><% if !this && Stevensed::Records.renamed?(signer, submission) %> <span class="se-replacement__tag"><%= t('stevensed.records.replacement_differs') %></span><% end %></dd>
                 <% end %>
                 <% missing = this ? [] : Stevensed::Records.not_on_newer(submission, record) %>
                 <% if missing.any? %>
@@ -43,17 +44,32 @@
                 <% end %>
               </div>
               <% if same.any? %>
-                <div><dt><%= t('stevensed.records.replacement_student') %></dt><dd><%= student || t('stevensed.records.replacement_no_name') %><% if !this && student && student_of.call(submission)&.casecmp?(student) == false %> <span class="se-replacement__tag"><%= t('stevensed.records.replacement_other_name') %></span><% end %></dd></div>
+                <div><dt><%= t('stevensed.records.replacement_student') %></dt><dd><%= student || t('stevensed.records.replacement_no_name') %><% if !this && student && student_of.call(submission)&.casecmp?(student) == false %> <span class="se-replacement__tag"><%= t('stevensed.records.replacement_differs') %></span><% end %></dd></div>
               <% end %>
               <% Stevensed::Records.scope(record).each do |name, value| %>
-                <div><dt><%= t("stevensed.records.replacement_scope.#{name}") %></dt><dd><%= value || t('stevensed.records.replacement_no_value') %><% if name == :course && value && scope[name] && !value.casecmp?(scope[name]) %> <span class="se-replacement__tag"><%= t('stevensed.records.replacement_other_course') %></span><% end %></dd></div>
+                <div><dt><%= t("stevensed.records.replacement_scope.#{name}") %></dt><dd><%= value || t('stevensed.records.replacement_no_value') %><% if name == :course && value && scope[name] && !value.casecmp?(scope[name]) %> <span class="se-replacement__tag"><%= t('stevensed.records.replacement_differs') %></span><% end %></dd></div>
               <% end %>
             </dl>
           </div>
         <% end %>
       </div></div>
-      <button type="submit" class="btn btn-outline btn-sm se-archived-banner__action"><%= t('stevensed.records.replacement_submit') %></button>
-      <p class="se-replacement__after"><%= t('stevensed.records.replacement_after', count: signers) %></p>
+      <div class="se-replacement__action">
+        <p><%= t('stevensed.records.replacement_after', count: signers) %></p>
+        <button type="submit" class="btn btn-outline btn-sm se-archived-banner__action" data-named="<%= t('stevensed.records.replacement_submit_named', reference: '%{reference}') %>"><%= newer_versions.one? ? t('stevensed.records.replacement_submit_named', reference: Stevensed::Records.reference(newer_versions.first)) : t('stevensed.records.replacement_submit') %></button>
+      </div>
     <% end %>
+    <%# The button names the chosen record. Without script it keeps its general label. %>
+    <script nonce="<%= content_security_policy_nonce %>">
+      (() => {
+        const form = document.currentScript?.parentElement?.querySelector('form')
+        const button = form?.querySelector('[data-named]')
+        const name = () => {
+          const reference = form.querySelector('input[type=radio]:checked')?.dataset.reference
+          if (reference) button.textContent = button.dataset.named.replace('%{reference}', reference)
+        }
+        form?.addEventListener('change', name)
+        if (form) name()
+      })()
+    </script>
   </section>
 <% end %>
