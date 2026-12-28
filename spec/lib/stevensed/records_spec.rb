@@ -153,6 +153,80 @@ describe Stevensed::Records do
       expect(described_class.newer_versions(earlier)).to be_empty
     end
 
+    it 'replaces a form with several signers only when all of them, staff who signed as a parent too, sign the newer' do
+      roles = %w[Parent StevensED Student].map { |name| { 'name' => name, 'uuid' => SecureRandom.uuid } }
+      [old_template, new_template].each { |t| t.update!(submitters: roles) }
+      earlier, newer = [old_template, new_template].map { |t| for_student(signed(t, 'family@example.org'), 'S1') }
+      sign = lambda do |form, name, email|
+        create(:submitter, submission: form, account:, uuid: roles.last['uuid'], email:, name:,
+                           completed_at: Time.current)
+      end
+
+      other = sign.call(earlier, 'Kim Lee', 'kim@example.org')
+      expect(described_class.supersede_earlier!(newer.reload)).to be_empty
+
+      other.update!(email: staff.email)
+      expect(described_class.supersede_earlier!(newer.reload)).to be_empty
+      expect(described_class.not_on_newer(earlier.reload, newer)).to eq([other])
+
+      sign.call(newer, 'Kim Lee', staff.email)
+      expect(described_class.supersede_earlier!(newer.reload)).to eq([earlier])
+    end
+
+    # Forms that are for one term, invoice, year, or course (Policy Library forms/signing.json).
+    {
+      'FRM-201-M' => [['1. Academic term', 'Spring 2027', 'Fall 2027'], ['1. Course', 'Piano', 'Violin']],
+      'FRM-202-M' => [['1. Academic Term', 'Spring 2027', 'Fall 2027'],
+                      ['1. Term invoice number', 'INV-021441', 'INV-021442']],
+      'FRM-303-M' => [['1. First Term to which this release applies', 'Spring 2027', 'Fall 2027'],
+                      ['1. Performance Course', 'Studio Recital', 'Chamber Music']],
+      'FRM-106-M' => [['1. Academic year', '2026-27', '2027-28']],
+      'FRM-107-M' => [['Academic year', '2026-27', '2027-28']],
+      'FRM-301-M' => [['1. Academic year', '2026-27', '2027-28']],
+      'FRM-302-M' => [['1. Academic Year (July 1 to June 30)', '2026-27', '2027-28']]
+    }.each do |key, facts|
+      it "replaces #{key} only when #{facts.map(&:first).to_sentence} match" do
+        make = lambda do |version, values|
+          t = stevensed_form_template(account:, author: staff, external_id: "#{key}_v#{version}",
+                                      fields: facts.map { |name,| ['StevensED', 'text', name] })
+          form = stevensed_envelope(t, family_email: 'family@example.org', staff_email: staff.email, values:)
+          form.submitters.min_by(&:id).update!(name: 'Pat Lee')
+          for_student(form, 'S1')
+        end
+        same = facts.to_h { |name, value| [name, value] }
+        earlier = make.call('4.0', same)
+
+        facts.each do |name, _, other|
+          different = make.call('5.0', same.merge(name => other))
+          expect(described_class.supersede_earlier!(different)).to be_empty
+          # Staff judge a changed course; a form for another term, invoice, or year is not offered.
+          expect(described_class.newer_versions(earlier).include?(different)).to be(name.include?('ourse'))
+
+          unknown = make.call('5.0', same.except(name))
+          expect(described_class.supersede_earlier!(unknown)).to be_empty
+          expect(described_class.newer_versions(earlier)).to include(unknown)
+        end
+
+        expect(described_class.supersede_earlier!(make.call('5.0', same))).to eq([earlier])
+      end
+    end
+
+    it 'reads an older FRM-202 with the invoice date after its number, and either way to write a year' do
+      expect(described_class.scope_id(:invoice, 'INV-021441, January 4, 2027')).to eq('INV-021441')
+      expect(described_class.scope_id(:year, '2026-2027')).to eq(described_class.scope_id(:year, '2026-27'))
+    end
+
+    %w[FRM-109 FRM-401-M FRM-402-M FRM-403-M FRM-404-M].each do |key|
+      it "never replaces #{key}, which is a request of its own" do
+        [old_template, new_template].each { |t| t.update!(external_id: t.external_id.sub('FRM-108', key)) }
+        earlier = for_student(signed(old_template, 'family@example.org', completed_at: 2.days.ago), 'S1')
+        newer = for_student(signed(new_template, 'family@example.org'), 'S1')
+
+        expect(described_class.supersede_earlier!(newer)).to be_empty
+        expect(described_class.newer_versions(earlier)).to be_empty
+      end
+    end
+
     it 'still knows a family that has its own account here' do
       create(:user, account:, role: User::CLIENT_ROLE, email: 'family@example.org')
       earlier = for_student(signed(old_template, 'family@example.org', completed_at: 2.days.ago), 'S1')

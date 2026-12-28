@@ -2,13 +2,23 @@
 
 module Stevensed
   # StevensED: lifecycle of signed records. A record stays active even when PolicySync archives its template as a
-  # superseded version. It leaves the active list only when (a) the same signer completes a newer version of the same
-  # form, which supersedes it automatically, (b) staff archive it and record a reason, or (c) staff record which newer
+  # superseded version. It leaves the active list only when (a) everyone who signed it completes a newer version of the
+  # same form for the same matter (SCOPES), which supersedes it automatically, (b) staff archive it and record a reason, or (c) staff record which newer
   # version replaced it, when (a) could not tell whose form it is. Nothing is deleted; every case keeps the record under
   # Archived and adds an event to its event log.
   module Records
     ARCHIVE_KEY = 'stevensed_archive'
     ARCHIVE_REASONS = %w[entered_in_error duplicate withdrawn replaced_by_paper other].freeze
+
+    # What one signed form is for, beyond its student: a form for another term, invoice, or year replaces nothing.
+    # Policy Library's forms/signing.json has each form's scope. A form that is not here stands until a newer one.
+    SCOPES = { 'FRM-106' => %i[year], 'FRM-107' => %i[year], 'FRM-301' => %i[year], 'FRM-302' => %i[year],
+               'FRM-201' => %i[term course], 'FRM-202' => %i[term invoice], 'FRM-303' => %i[term course] }.freeze
+    SCOPE_FIELDS = { term: /\A1\.\s*(?:Academic Term\z|First Term to which)/i, invoice: /\A1\.\s*Term invoice number/i,
+                     year: /\A(?:1\.\s*)?Academic year\b/i, course: /\A1\.\s*(?:Performance )?Course\z/i }.freeze
+    # Each of these is a notice or request of its own (one debt, release, withdrawal, dispute, or leave), so a later one
+    # never replaces it. Staff can still archive one with a reason.
+    SEPARATE_FORMS = %w[FRM-109 FRM-401 FRM-402 FRM-403 FRM-404].freeze
 
     module_function
 
@@ -47,6 +57,31 @@ module Stevensed
       end
     end
 
+    # Someone on the newer form who may be a signer of the earlier one under another name.
+    def renamed?(signer, earlier)
+      people = signing_people(earlier).select { |s| signer_name(s).present? && maybe_same_signer?(s, signer) }
+
+      signer_name(signer).present? && people.any? && people.none? { |s| same_signer?(s, signer) }
+    end
+
+    # Everyone who signed for themselves, staff who signed as a parent included.
+    def signing_people(submission)
+      submission.submitters.select { |s| s.completed_at? && !Sis.staff_role?(Consents.role_name(s)) }
+    end
+
+    # The people who signed this form and, as far as the records show, did not sign the newer one. Someone on the newer
+    # form who is known to be one of them is not taken for another.
+    def not_on_newer(submission, newer)
+      people = signing_people(submission).reject do |s|
+        signing_people(newer).any? { |other| same_signer?(s, other) }
+      end
+      others = signing_people(newer).reject do |other|
+        signing_people(submission).any? { |s| same_signer?(s, other) }
+      end
+
+      people.reject { |s| others.any? { |other| maybe_same_signer?(s, other) } }
+    end
+
     # Two people can share an email address, so the name must match too.
     def same_signer?(first, second)
       names = [first, second].map { |s| signer_name(s) }
@@ -57,7 +92,7 @@ module Stevensed
     # The same address, and nothing on record that says these are two people. A person whose name changed keeps the
     # SIS's person ID, or at least a first name; without either, staff can still archive the form with a reason.
     def maybe_same_signer?(first, second)
-      return false unless first.email.downcase == second.email.downcase
+      return false unless first.email.present? && first.email.downcase == second.email.to_s.downcase
 
       ids = [first, second].filter_map { |s| s.metadata.to_h[Sis::PERSON_ID_KEY].presence }
       return ids.uniq.one? if ids.size == 2
@@ -74,17 +109,21 @@ module Stevensed
     def supersede_earlier!(submission)
       key, version = form_key_and_version(submission)
 
-      return [] unless key && submission.completed_at?
+      return [] unless key && submission.completed_at? && !separate_form?(key)
 
       signers = family_signers(submission)
 
       return [] if signers.empty?
+
+      people = signing_people(submission)
 
       signed_versions(submission, key).filter_map do |earlier|
         earlier_key, earlier_version = form_key_and_version(earlier)
 
         next unless earlier_key == key && earlier_version < version
         next unless same_student?(earlier, submission, key) # one parent signs the same form for each child
+        next unless same_scope?(earlier, submission)
+        next unless signing_people(earlier).all? { |s| people.any? { |newer| same_signer?(s, newer) } }
 
         signer = family_signers(earlier).find { |s| signers.any? { |newer| same_signer?(s, newer) } }
 
@@ -93,6 +132,13 @@ module Stevensed
         archive!(earlier, signer:, event_type: 'stevensed_superseded',
                           info: superseded_info(submission))
       end
+    end
+
+    # A form about no student, and the signer's own consent, are for the signer alone.
+    def same_student_needed?(submission)
+      key, = form_key_and_version(submission)
+
+      Consents.audience_for(key, '') == 'family' && !key.start_with?('FRM-102')
     end
 
     # When either family form does not say which student it is for, staff decide (supersede_by_staff!). A form about no
@@ -110,6 +156,46 @@ module Stevensed
       signers.all? && signers.uniq.one?
     end
 
+    def separate_form?(key)
+      SEPARATE_FORMS.include?(key[/\AFRM-\d{3}/])
+    end
+
+    # { term: 'Spring 2027', course: nil }: what this form says it is for, or nil where it does not say.
+    def scope(submission)
+      key, = form_key_and_version(submission)
+
+      SCOPES.fetch(key.to_s[/\AFRM-\d{3}/], []).index_with do |name|
+        IdentityEvents.value_for(submission, SCOPE_FIELDS[name]).to_s.squish.presence
+      end
+    end
+
+    # Older FRM-202 versions write the invoice's date after its number, and a year can be 2026-27 or 2026-2027.
+    def scope_id(name, value)
+      case name
+      when :invoice then value.to_s.upcase[/[A-Z]+(?:-[A-Z0-9]+)+/] || value.to_s.downcase
+      when :year then value.to_s[/\d{4}/] || value.to_s.downcase
+      else value.to_s.downcase
+      end
+    end
+
+    # When either form does not say, staff decide.
+    def same_scope?(first, second)
+      scope(first).all? do |name, value|
+        other = scope(second)[name]
+
+        value && other && scope_id(name, value) == scope_id(name, other)
+      end
+    end
+
+    # Known to be for another term, invoice, or year. A changed course is for staff to judge.
+    def other_scope?(first, second)
+      scope(first).except(:course).any? do |name, value|
+        other = scope(second)[name]
+
+        value && other && scope_id(name, value) != scope_id(name, other)
+      end
+    end
+
     # The signer of an adult student's form who signed it as the student, by address and name. A payer's form does not
     # say whether the payer is the student.
     def adult_student_signer(submission, key)
@@ -122,11 +208,12 @@ module Stevensed
     end
 
     # The completed newer versions of this form that the same person signed, or may have signed under another name,
-    # newest first, for staff to choose from. A record known to be about another student is left out.
+    # newest first, for staff to choose from. A record known to be for another student, term, invoice, or year is left
+    # out.
     def newer_versions(submission)
       key, version = form_key_and_version(submission)
 
-      return [] unless key && submission.completed_at? && !submission.archived_at?
+      return [] unless key && submission.completed_at? && !submission.archived_at? && !separate_form?(key)
 
       student = SisEvents.meta(submission, Sis::STUDENT_ID_KEY)
 
@@ -134,7 +221,7 @@ module Stevensed
         newer_key, newer_version = form_key_and_version(newer)
 
         newer_key == key && newer_version > version && matching_signers(submission, newer) &&
-          [nil, student].include?(student && SisEvents.meta(newer, Sis::STUDENT_ID_KEY))
+          !other_scope?(submission, newer) && [nil, student].include?(student && SisEvents.meta(newer, Sis::STUDENT_ID_KEY))
       end.sort_by(&:completed_at).reverse
     end
 

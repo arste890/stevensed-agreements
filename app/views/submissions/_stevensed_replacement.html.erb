@@ -1,41 +1,59 @@
-<%# StevensED: staff mark a record as replaced by a newer version when the forms do not show that they have the same signer and student (Stevensed::Records.newer_versions). Locals: submission. %>
+<%# StevensED: staff mark a record as replaced by a newer version when the forms do not show that they are for the same people and the same matter (Stevensed::Records.newer_versions). Locals: submission. %>
 <% newer_versions = Stevensed::Records.newer_versions(submission) %>
 <% if newer_versions.any? %>
-  <% pairs = newer_versions.index_with { |newer| Stevensed::Records.matching_signers(submission, newer) } %>
-  <% signers = pairs.values.map(&:first).uniq %>
-  <% names_differ = signers.many? || pairs.values.any? { |pair| !Stevensed::Records.same_signer?(*pair) } %>
-  <% name = ->(s) { s.name.presence || s.email } %>
-  <% student_of = ->(s) { Stevensed::IdentityEvents.value_for(s, Stevensed::IdentityEvents::STUDENT_NAME_FIELD).presence } %>
-  <% this_student = student_of.call(submission) %>
-  <% facts = lambda do |s, signed_by, other_name = false| %>
-    <% student = student_of.call(s) %>
-    <% date = l(s.completed_at.in_time_zone(s.account.timezone).to_date, format: :long, locale: s.account.locale) %>
-    <span><%= t('stevensed.records.replacement_version', version: Stevensed::Records.form_key_and_version(s).last, date:) %></span>
-    <% if names_differ %><span class="se-replacement__signer"><%= t('stevensed.records.replacement_signer') %> <strong><%= signed_by.map(&name).to_sentence %></strong><% if other_name %> <span class="se-replacement__tag"><%= t('stevensed.records.replacement_other_name') %></span><% end %></span><% end %>
-    <span class="se-replacement__student"><% if student %><%= t('stevensed.records.replacement_student') %> <strong><%= student %></strong><% if names_differ && this_student && student.squish.casecmp?(this_student.squish) == false %> <span class="se-replacement__tag"><%= t('stevensed.records.replacement_other_name') %></span><% end %><% else %><%= t('stevensed.records.replacement_no_student') %><% end %></span>
-  <% end %>
-  <section class="se-replacement <%= 'se-replacement--names' if names_differ %> mt-3 mb-3 mr-4" aria-labelledby="replacement_title">
-    <h2 id="replacement_title" class="se-replacement__title"><%= t('stevensed.records.replacement_title') %></h2>
-    <p class="se-replacement__hint"><%= t(names_differ ? 'stevensed.records.replacement_hint_names' : 'stevensed.records.replacement_hint', count: newer_versions.size, signer: name.call(signers.first)) %></p>
-    <%= form_with url: submission_replacement_path(submission), class: 'se-replacement__form' do %>
-      <div class="se-replacement__row">
-        <span class="se-replacement__label se-replacement__label--this"><%= Stevensed::Records.reference(submission) %> <small><%= t('stevensed.records.replacement_this') %></small></span>
-        <span class="se-replacement__facts"><% facts.call(submission, signers) %></span>
-      </div>
-      <% newer_versions.each do |newer| %>
-        <div class="se-replacement__row">
-          <label class="se-replacement__label" for="newer_<%= newer.id %>">
-            <%= radio_button_tag :newer_id, newer.id, false, id: "newer_#{newer.id}", class: 'base-radio', required: true %>
-            <%= Stevensed::Records.reference(newer) %>
-          </label>
-          <span class="se-replacement__facts"><% facts.call(newer, [pairs[newer].last], !Stevensed::Records.same_signer?(*pairs[newer])) %></span>
-          <%= link_to t('stevensed.records.replacement_open'), submission_path(newer), class: 'link se-replacement__open', target: '_blank', rel: 'noopener', aria: { label: t('stevensed.records.replacement_open_label', reference: Stevensed::Records.reference(newer)) } %>
-        </div>
-      <% end %>
-      <div class="se-replacement__submit">
-        <button type="submit" class="btn btn-outline btn-sm se-archived-banner__action"><%= t('stevensed.records.replacement_submit') %></button>
-        <p><%= t('stevensed.records.replacement_after') %></p>
-      </div>
+  <% scope = Stevensed::Records.scope(submission) %>
+  <% signers = Stevensed::Records.signing_people(submission).size %>
+  <% student_of = ->(s) { Stevensed::IdentityEvents.value_for(s, Stevensed::IdentityEvents::STUDENT_NAME_FIELD).to_s.squish.presence } %>
+  <% same = [('student' if Stevensed::Records.same_student_needed?(submission)), *scope.keys].compact.map { |name| t("stevensed.records.replacement_same.#{name}") } %>
+  <section class="se-replacement mt-3 mb-3 mr-4" aria-labelledby="replacement_title">
+    <h2 id="replacement_title" class="se-replacement__title"><%= t('stevensed.records.replacement_title', count: newer_versions.size) %></h2>
+    <p><%= t('stevensed.records.replacement_source', count: newer_versions.size) %> <%= t("stevensed.records.replacement_check#{'_same' if same.any?}", count: signers, same: same.to_sentence) %> <%= t('stevensed.records.replacement_leave', count: newer_versions.size) %></p>
+    <%= form_with url: submission_replacement_path(submission) do %>
+      <div class="se-replacement__records"><div style="--records: <%= newer_versions.size + 1 %>; --facts: <%= 3 + scope.size + (same.any? ? 1 : 0) %>">
+        <% [submission, *newer_versions].each do |record| %>
+          <% this = record == submission %>
+          <% student = student_of.call(record) %>
+          <div class="se-replacement__record">
+            <div class="se-replacement__head">
+              <% if this %>
+                <h3><%= t('stevensed.records.replacement_this') %></h3>
+              <% elsif newer_versions.one? %>
+                <h3><%= t('stevensed.records.replacement_newer') %></h3>
+                <%= hidden_field_tag :newer_id, record.id, id: nil %>
+              <% else %>
+                <h3><label><%= radio_button_tag :newer_id, record.id, false, id: "newer_#{record.id}", class: 'base-radio', required: true, aria: { label: "#{t('stevensed.records.replacement_newer')} #{Stevensed::Records.reference(record)}" } %> <%= t('stevensed.records.replacement_newer') %></label></h3>
+              <% end %>
+              <% if this %>
+                <span><%= Stevensed::Records.reference(record) %></span>
+              <% else %>
+                <%= link_to Stevensed::Records.reference(record), submission_path(record), class: 'link', target: '_blank', rel: 'noopener', aria: { label: t('stevensed.records.replacement_open_label', reference: Stevensed::Records.reference(record)) } %>
+              <% end %>
+            </div>
+            <dl>
+              <div><dt><%= t('stevensed.records.replacement_version') %></dt><dd><%= Stevensed::Records.form_key_and_version(record).last %></dd></div>
+              <div><dt><%= t('stevensed.records.replacement_signed') %></dt><dd><%= l(record.completed_at.in_time_zone(record.account.timezone).to_date, format: :long, locale: record.account.locale) %></dd></div>
+              <div>
+                <dt><%= t('stevensed.records.replacement_signer', count: Stevensed::Records.signing_people(record).size) %></dt>
+                <% Stevensed::Records.signing_people(record).each do |signer| %>
+                  <dd><%= signer.name.presence || t('stevensed.records.replacement_no_name') %><% if !this && Stevensed::Records.renamed?(signer, submission) %> <span class="se-replacement__tag"><%= t('stevensed.records.replacement_other_name') %></span><% end %></dd>
+                <% end %>
+                <% missing = this ? [] : Stevensed::Records.not_on_newer(submission, record) %>
+                <% if missing.any? %>
+                  <dd><span class="se-replacement__tag"><%= t('stevensed.records.replacement_missing', count: missing.size, names: missing.map { |s| s.name.presence || s.email }.to_sentence) %></span></dd>
+                <% end %>
+              </div>
+              <% if same.any? %>
+                <div><dt><%= t('stevensed.records.replacement_student') %></dt><dd><%= student || t('stevensed.records.replacement_no_name') %><% if !this && student && student_of.call(submission)&.casecmp?(student) == false %> <span class="se-replacement__tag"><%= t('stevensed.records.replacement_other_name') %></span><% end %></dd></div>
+              <% end %>
+              <% Stevensed::Records.scope(record).each do |name, value| %>
+                <div><dt><%= t("stevensed.records.replacement_scope.#{name}") %></dt><dd><%= value || t('stevensed.records.replacement_no_value') %><% if name == :course && value && scope[name] && !value.casecmp?(scope[name]) %> <span class="se-replacement__tag"><%= t('stevensed.records.replacement_other_course') %></span><% end %></dd></div>
+              <% end %>
+            </dl>
+          </div>
+        <% end %>
+      </div></div>
+      <button type="submit" class="btn btn-outline btn-sm se-archived-banner__action"><%= t('stevensed.records.replacement_submit') %></button>
+      <p class="se-replacement__after"><%= t('stevensed.records.replacement_after', count: signers) %></p>
     <% end %>
   </section>
 <% end %>

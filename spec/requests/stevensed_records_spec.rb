@@ -49,7 +49,7 @@ describe 'Signed records and archived templates' do
     end
 
     let!(:earlier) { consent_form('4.6', completed_at: 2.days.ago, student: 'S1') }
-    let(:question) { 'Replaced by a newer version?' }
+    let(:question) { 'Does the newer record replace this one?' }
 
     around do |example|
       with_env(Stevensed::IdentityEvents::URL_ENV => 'https://identity.test/events',
@@ -62,7 +62,7 @@ describe 'Signed records and archived templates' do
       expect(earlier.reload.archived_at).to be_nil
 
       get submission_path(earlier)
-      expect(response.body).to include(question, 'Version 4.7')
+      expect(response.body).to include(question, '4.7')
 
       post submission_replacement_path(earlier), params: { newer_id: newer.id }
       follow_redirect!
@@ -98,13 +98,36 @@ describe 'Signed records and archived templates' do
 
       get submission_path(earlier)
       section = Nokogiri::HTML(response.body).at_css('.se-replacement').text.squish
-      expect(section).to include('Signer Pat Lee', 'Signer Pat Jordan', 'a different signer name')
-      expect(section).not_to include('has also signed')
+      expect(section).to include(question, 'Signer Pat Lee', 'Signer Pat Jordan Different name')
 
       post submission_replacement_path(earlier), params: { newer_id: newer.id }
       follow_redirect!
       expect(response.body).to include('This record is marked as replaced.')
       expect(response.body).not_to include('same person')
+    end
+
+    it 'says that no name is on record instead of calling a blank name different' do
+      consent_form('4.7', name: nil, student: 'S1')
+
+      get submission_path(earlier)
+      section = Nokogiri::HTML(response.body).at_css('.se-replacement').text.squish
+      expect(section).to include('Signer Pat Lee', 'Signer No name on record')
+      expect(section).not_to include('Different name')
+    end
+
+    it 'names who has not signed the newer form' do
+      template = earlier.template
+      template.submitters << { 'name' => 'Parent 2', 'uuid' => SecureRandom.uuid }
+      earlier.update!(template_submitters: template.submitters)
+      create(:submitter, submission: earlier, account:, uuid: template.submitters.last['uuid'], name: 'Kim Lee',
+                         email: 'family@example.org', completed_at: 2.days.ago)
+      newer = consent_form('4.7', student: 'S1')
+      Stevensed::Records.supersede_earlier!(newer)
+
+      get submission_path(earlier)
+      expect(Nokogiri::HTML(response.body).at_css('.se-replacement').text.squish)
+        .to include('and that no signature is missing.', 'Signers', 'Kim Lee has not signed')
+      expect(response.body).not_to include('Pat Lee has not')
     end
 
     it 'shows both names when the SIS says a changed first name is the same person' do
@@ -115,7 +138,7 @@ describe 'Signed records and archived templates' do
       end
 
       get submission_path(earlier)
-      expect(response.body).to include('Pat Lee', 'Robin Lee', 'a different signer name')
+      expect(response.body).to include('Pat Lee', 'Robin Lee', 'Different name')
     end
 
     it 'refuses a record that is not a newer version of the form signed by the same person for that student' do

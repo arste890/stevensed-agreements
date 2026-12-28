@@ -37,6 +37,21 @@ RSpec.describe StevensedSisSweepJob do
     expect(ProcessSubmitterCompletionJob.jobs.size).to eq(2)
   end
 
+  it 'leaves a completion that started after the list was read', sidekiq: :fake do
+    author = create(:user)
+    template = create(:template, account: author.account, author:)
+    form = create(:submission, template:, created_by_user: author)
+    signer = create(:submitter, submission: form, uuid: template.submitters.first['uuid'],
+                                completed_at: 10.minutes.ago, metadata: { 'stevensed_sis' => true })
+    CompletedSubmitter.create!(submitter: signer, submission: form, account: author.account, template:,
+                               completed_at: signer.completed_at, source: 'link', sms_count: 0)
+    job = described_class.new
+    allow(job).to receive(:lost_completions).and_return([signer])
+
+    job.perform
+    expect(ProcessSubmitterCompletionJob.jobs).to be_empty
+  end
+
   it 'tries again at the next heartbeat when the queue is down' do
     allow(described_class).to receive(:perform_async).and_raise(RedisClient::CannotConnectError)
     expect { described_class.beat }.to raise_error(RedisClient::CannotConnectError)

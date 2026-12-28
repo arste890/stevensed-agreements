@@ -48,6 +48,7 @@ class StevensedSisSweepJob
     signer.with_lock do
       claimed_at = signer.preferences.to_h[Stevensed::SisCountersign::CLAIMED_KEY]&.to_time
       next if claimed_at && claimed_at > Stevensed::SisCountersign::CLAIM_FOR.ago
+      next if CompletedSubmitter.exists?(submitter_id: signer.id) # its completion started after the list was read
 
       signer.update!(preferences: signer.preferences.to_h.merge(
         Stevensed::SisCountersign::CLAIMED_KEY => Time.current.iso8601
