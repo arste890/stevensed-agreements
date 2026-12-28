@@ -12,7 +12,8 @@ module Stevensed
 
     # What one signed form is for, beyond its student: a form for another term, invoice, or year replaces nothing.
     # Policy Library's forms/signing.json has each form's scope. A form that is not here stands until a newer one.
-    SCOPES = { 'FRM-106' => %i[year], 'FRM-107' => %i[year], 'FRM-301' => %i[year], 'FRM-302' => %i[year],
+    SCOPES = { 'FRM-105' => %i[year], 'FRM-106' => %i[year], 'FRM-107' => %i[year],
+               'FRM-301' => %i[year], 'FRM-302' => %i[year],
                'FRM-201' => %i[term course], 'FRM-202' => %i[term invoice], 'FRM-303' => %i[term course] }.freeze
     SCOPE_FIELDS = { term: /\A1\.\s*(?:Academic Term\z|First Term to which)/i, invoice: /\A1\.\s*Term invoice number/i,
                      year: /\A(?:1\.\s*)?Academic year\b/i, course: /\A1\.\s*(?:Performance )?Course\z/i }.freeze
@@ -165,8 +166,22 @@ module Stevensed
       key, = form_key_and_version(submission)
 
       SCOPES.fetch(key.to_s[/\AFRM-\d{3}/], []).index_with do |name|
+        next signed_year(submission) if key.start_with?('FRM-105')
+
         IdentityEvents.value_for(submission, SCOPE_FIELDS[name]).to_s.squish.presence
       end
+    end
+
+    # FRM-105 has no field for its academic year (July 1 to June 30), so the year comes from the date it was signed, as
+    # in the SIS. One signed in June may be for the year about to start, so it does not say.
+    def signed_year(submission)
+      date = Retention.completed_on(submission)
+
+      return if date.nil? || date.month == 6
+
+      first = date.month > 6 ? date.year : date.year - 1
+
+      format('%<first>d-%<last>02d', first:, last: (first + 1) % 100)
     end
 
     # Older FRM-202 versions write the invoice's date after its number, and a year can be 2026-27 or 2026-2027.

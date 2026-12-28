@@ -98,11 +98,19 @@ module Stevensed
     # signed is left alone: staff restore the template to add the StevensED signature.
     def archive_replaced!(template)
       template.submissions.where(archived_at: nil, completed_at: nil).preload(:submitters).find_each do |submission|
-        next if !Sis.sis_submission?(submission) || Sis.family_signed?(submission)
+        next unless Sis.sis_submission?(submission)
 
-        Records.archive!(submission, signer: submission.submitters.min_by(&:id), event_type: 'stevensed_archived',
-                                     info: { 'kind' => 'policy-sync', 'reason' => 'replaced_version',
-                                             'user_name' => 'StevensED Agreements' })
+        # A signature takes the same lock (Sis.lock_for_signature!), so the last one counts or its signer is told.
+        archived = submission.with_lock do
+          next if submission.archived_at? || submission.completed_at? || Sis.family_signed?(submission)
+
+          Records.archive!(submission, signer: submission.submitters.min_by(&:id), event_type: 'stevensed_archived',
+                                       info: { 'kind' => 'policy-sync', 'reason' => 'replaced_version',
+                                               'user_name' => 'StevensED Agreements' })
+        end
+
+        next unless archived
+
         WebhookUrls.enqueue_events(submission, 'submission.archived')
         enqueue_archived(submission)
       end

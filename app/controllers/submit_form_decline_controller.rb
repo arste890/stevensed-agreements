@@ -22,6 +22,8 @@ class SubmitFormDeclineController < ApplicationController
                                                                                                 with_order: true)
 
     ApplicationRecord.transaction do
+      Stevensed::Sis.lock_for_signature!(@submitter) # StevensED
+
       @submitter.update!(declined_at: Time.current, values: @submitter.preferences['default_values'] || {})
 
       SubmissionEvents.create_with_tracking_data(@submitter, 'decline_form', request, { reason: params[:reason] })
@@ -42,6 +44,8 @@ class SubmitFormDeclineController < ApplicationController
 
     Stevensed::SisEvents.enqueue_declined(@submitter) # StevensED: event for the SIS
 
+    redirect_to submit_form_path(@submitter.slug)
+  rescue Submitters::SubmitValues::ValidationError # StevensED: signed or withdrawn a moment ago, which the page says
     redirect_to submit_form_path(@submitter.slug)
   end
 

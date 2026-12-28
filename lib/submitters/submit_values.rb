@@ -66,7 +66,7 @@ module Submitters
       assign_completed_attributes(submitter, request, validate_required:) if params[:completed] == 'true'
 
       ApplicationRecord.transaction do
-        Stevensed::Sis.lock_for_signature!(submitter) if params[:completed] == 'true' # StevensED
+        Stevensed::Sis.lock_for_signature!(submitter) # StevensED
 
         reason_field = maybe_set_signature_reason!(values, submitter, params)
         validate_values!(reason_field ? values.except(reason_field['uuid']) : values, submitter, params, request)

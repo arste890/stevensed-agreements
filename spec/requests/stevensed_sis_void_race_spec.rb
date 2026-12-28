@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
-# A signature and a void at the same moment, each in its own database session. Whichever holds the submission's row
-# lock first counts, and the other one, which was waiting for that lock, is refused.
-describe 'StevensED SIS void and signature at once' do
+# Two of a signature, a refusal, a void, and the form sync's archive at the same moment, each in its own database
+# session. Whichever holds the submission's row lock first counts, and the other one, which was waiting, is refused.
+describe 'StevensED SIS form changed twice at once' do
   self.use_transactional_tests = false # the two sessions must see each other's rows
 
   let(:secret) { 'test-sis-secret' }
@@ -36,6 +36,26 @@ describe 'StevensED SIS void and signature at once' do
   def sign!(session)
     session.put(submit_form_path(parent.slug), params: { completed: 'true', values: {} })
     session.response
+  end
+
+  def decline!(session)
+    session.post(submit_form_decline_index_path(parent.slug), params: { reason: 'Not now.' })
+    session.follow_redirect! while session.response.redirect?
+    session.response
+  end
+
+  def replace_version!(_session)
+    Stevensed::SisEvents.archive_replaced!(submission.template)
+  end
+
+  def signature_first(second)
+    race(pause: [SubmissionEvents, :create_with_tracking_data, 'complete_form'], first: :sign!, second:)
+  end
+
+  def expect_signed_once
+    expect(parent.reload).to have_attributes(completed_at: be_present, declined_at: nil)
+    expect(submission.reload.archived_at).to be_nil
+    expect(parent.submission_events.where(event_type: 'complete_form').count).to eq(1)
   end
 
   def waiting_for_lock?
@@ -89,5 +109,54 @@ describe 'StevensED SIS void and signature at once' do
     expect(parent.reload.completed_at).to be_nil
     expect(submission.reload.archived_at).to be_present
     expect(parent.submission_events.where(event_type: 'complete_form')).to be_empty
+  end
+
+  it 'signs once when the same signer finishes in two tabs' do
+    first, second, waited = signature_first(:sign!)
+
+    expect(waited).to be(true)
+    expect(first).to have_http_status(:ok)
+    expect(second).to have_http_status(:unprocessable_content)
+    expect(second.parsed_body['error']).to eq(I18n.t('form_has_been_completed_already'))
+    expect_signed_once
+  end
+
+  it 'keeps the signature when the same signer declines in another tab' do
+    signed, declined, waited = signature_first(:decline!)
+
+    expect(waited).to be(true)
+    expect(signed).to have_http_status(:ok)
+    expect(declined).to have_http_status(:ok) # the page of a completed form
+    expect(declined.request.path).to eq(submit_form_completed_path(parent.slug))
+    expect_signed_once
+    expect(StevensedSisEvent.where(event_type: 'submitter.declined')).to be_empty
+  end
+
+  it 'keeps the refusal when the same signer finishes in another tab' do
+    declined, signed, waited = race(pause: [SubmissionEvents, :create_with_tracking_data, 'decline_form'],
+                                    first: :decline!, second: :sign!)
+
+    expect(waited).to be(true)
+    expect(declined).to have_http_status(:ok)
+    expect(signed).to have_http_status(:unprocessable_content)
+    expect(signed.parsed_body['error']).to eq(I18n.t('form_has_been_declined'))
+    expect(parent.reload).to have_attributes(completed_at: nil, declined_at: be_present)
+  end
+
+  it 'leaves a form signed while the form sync was replacing its version' do
+    signed, _, waited = signature_first(:replace_version!)
+
+    expect(waited).to be(true)
+    expect(signed).to have_http_status(:ok)
+    expect_signed_once
+    expect(StevensedSisEvent.where(event_type: 'submission.archived')).to be_empty
+  end
+
+  it 'takes no lock for a form that is not from the SIS' do
+    parent.update!(metadata: {})
+
+    expect { Stevensed::Sis.lock_for_signature!(parent) }.not_to raise_error
+    submission.update!(archived_at: Time.current)
+    expect { Stevensed::Sis.lock_for_signature!(parent) }.not_to raise_error
   end
 end

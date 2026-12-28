@@ -211,6 +211,27 @@ describe Stevensed::Records do
       end
     end
 
+    it 'replaces FRM-105 only within the academic year in which it was signed' do
+      make = lambda do |version, signed_on|
+        t = stevensed_form_template(account:, author: staff, external_id: "FRM-105-M_v#{version}",
+                                    fields: [['Parent', 'text', '1. Legal name']])
+        form = stevensed_envelope(t, family_email: 'family@example.org', staff_email: staff.email,
+                                     completed_at: Time.utc(*signed_on, 18))
+        form.submitters.min_by(&:id).update!(name: 'Pat Lee')
+        for_student(form, 'S1')
+      end
+      earlier = make.call('5.0', [2026, 8, 20])
+      next_year = make.call('5.1', [2027, 7, 1])
+      june = make.call('5.1', [2027, 6, 15])
+
+      expect([earlier, next_year, june].map { |f| described_class.scope(f) })
+        .to eq([{ year: '2026-27' }, { year: '2027-28' }, { year: nil }])
+      expect(described_class.supersede_earlier!(next_year)).to be_empty
+      expect(described_class.supersede_earlier!(june)).to be_empty
+      expect(described_class.newer_versions(earlier)).to eq([june]) # staff decide
+      expect(described_class.supersede_earlier!(make.call('5.1', [2027, 3, 2]))).to eq([earlier])
+    end
+
     it 'reads an older FRM-202 with the invoice date after its number, and either way to write a year' do
       expect(described_class.scope_id(:invoice, 'INV-021441, January 4, 2027')).to eq('INV-021441')
       expect(described_class.scope_id(:year, '2026-2027')).to eq(described_class.scope_id(:year, '2026-27'))
