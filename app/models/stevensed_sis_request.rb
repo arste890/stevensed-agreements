@@ -36,8 +36,10 @@ class StevensedSisRequest < ApplicationRecord
 
   # Allow only the task identifiers needed to record the send, even if creation later returns more details.
   def task_forms
-    response.fetch('forms').map do |form|
-      signers = form.fetch('submitters').map { |signer| signer.slice('submitter_id', 'role', 'person_id') }
+    Stevensed::SisInvitations.with_status(response).fetch('forms').map do |form|
+      signers = form.fetch('submitters').map do |signer|
+        signer.slice('submitter_id', 'role', 'person_id', 'invitation', 'sent_at')
+      end
       form.slice('form_key', 'form_version', 'submission_id', 'document_id').merge('submitters' => signers)
     end
   end

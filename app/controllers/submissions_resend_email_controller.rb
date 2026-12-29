@@ -20,6 +20,13 @@ class SubmissionsResendEmailController < ApplicationController
       submitters = submitters.reject { |s| recent_submitter_ids.include?(s.id) }
     end
 
+    if Stevensed::Sis.sis_submission?(@submission)
+      notices = submitters.select { |signer| Stevensed::Sis.sis_submitter?(signer) }.map do |signer|
+        Stevensed::SisInvitations.notice(Stevensed::SisInvitations.request!(signer))
+      end
+      return redirect_back(fallback_location: submission_path(@submission), notice: notices.uniq.join(' '))
+    end
+
     submitters.each do |submitter|
       SendSubmitterInvitationEmailJob.perform_async('submitter_id' => submitter.id)
 

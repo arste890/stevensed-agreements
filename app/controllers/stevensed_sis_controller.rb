@@ -7,7 +7,7 @@
 #                                                "repeated": true for the same request_id and body
 #   POST /stevensed/sis/requests/lookup          read-only check by request_id and SHA-256 of the original body
 #   POST /stevensed/sis/submitters/:id/embed     { embed_url, expires_at } for one family signer
-#   POST /stevensed/sis/submitters/:id/email     sends the normal invitation; { submitter_id, sent_at }
+#   POST /stevensed/sis/submitters/:id/email     returns { submitter_id, invitation, sent_at }
 #   POST /stevensed/sis/submissions/:id/void     { reason }: archives the submission; { submission_id, archived_at }
 #   GET  /stevensed/sis/events?since=&limit=     stored events after `since`, oldest first (the SIS's reconcile)
 #
@@ -52,7 +52,7 @@ class StevensedSisController < ActionController::API
     answer, submissions = result
     Stevensed::SisRequests.after_commit!(body, submissions)
 
-    render json: answer, status: :created
+    render json: Stevensed::SisInvitations.with_status(answer), status: :created
   rescue ActiveRecord::RecordNotUnique
     request_pending unless answered_before?(body)
   rescue Submissions::CreateFromSubmitters::BaseError, Submitters::NormalizeValues::BaseError => e
@@ -94,12 +94,15 @@ class StevensedSisController < ActionController::API
 
     return unless submitter
 
-    submitter.preferences = submitter.preferences.to_h.merge('send_email' => true)
-    submitter.save!
+    return error('not_signable', 'this signer cannot sign now', :unprocessable_content) unless
+      Stevensed::SisInvitations.ready?(submitter)
 
-    SendSubmitterInvitationEmailJob.perform_async('submitter_id' => submitter.id)
+    Stevensed::SisInvitations.request!(submitter)
+    state = submitter.sis_invitation_state || 'uncertain'
+    status = { 'sent' => :ok, 'owed' => :accepted }.fetch(state, :conflict)
 
-    render json: { submitter_id: submitter.id, sent_at: Time.current.utc.iso8601 }
+    render json: { submitter_id: submitter.id, invitation: state,
+                   sent_at: submitter.sis_invitation_sent_at&.utc&.iso8601 }, status:
   end
 
   def void
@@ -199,7 +202,7 @@ class StevensedSisController < ActionController::API
     return false unless stored
 
     if stored.matches?(Stevensed::SisRequests.body_sha256(request.raw_post))
-      render json: stored.response.merge('repeated' => true)
+      render json: Stevensed::SisInvitations.with_status(stored.response).merge('repeated' => true)
     else
       request_conflict
     end

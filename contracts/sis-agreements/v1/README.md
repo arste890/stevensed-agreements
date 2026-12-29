@@ -18,15 +18,17 @@ All requests carry:
 | `POST /stevensed/sis/requests` | `schemas/request.schema.json` | 201 (or 200 for a repeat), `schemas/request-response.schema.json` |
 | `POST /stevensed/sis/requests/lookup` | `request_id` and `body_sha256` only | 200 with both fields and a status of `found` or `absent` |
 | `POST /stevensed/sis/submitters/:id/embed` | `{}` | 200 `{ "embed_url": "https://…/s/<slug>", "expires_at": "<ISO>" }` |
-| `POST /stevensed/sis/submitters/:id/email` | `{}` | 200 `{ "submitter_id": 9021, "sent_at": "<ISO>" }` |
+| `POST /stevensed/sis/submitters/:id/email` | `{}` | 200 sent, 202 owed, or 409 uncertain with `submitter_id`, `invitation`, and `sent_at` |
 | `POST /stevensed/sis/submissions/:id/void` | `{ "reason": "…" }` | 200 `{ "submission_id": 812, "archived_at": "<ISO>" }`, or 422 `already_signed` |
 | `GET /stevensed/sis/events?since=<Unix s>&limit=<1..100>` | none | 200 `schemas/events-page.schema.json` |
 
 Rules for `POST /stevensed/sis/requests`:
 
-- `request_id` is idempotent. The same id with the same body returns the first answer with `"repeated": true` (200). The same id with a different body returns 409 `request_conflict`.
+- `request_id` is idempotent. The same id with the same body returns the same IDs with current invitation details and `"repeated": true` (200). The same id with a different body returns 409 `request_conflict`.
 - Agreements picks the template by `form_key` and `version`. It refuses (422) a version it has no active template for (`unknown_version`), an archived template (`archived_template`), a version not yet issuable (`not_issuable`), a band that does not match the student's age (`wrong_band`), an unknown role (`unknown_role`), and a request that leaves out a role with required fields (`missing_role`). The step `co-parent-invite` names only the second parent, so it may leave the others out.
-- `delivery: "embed"` creates the submitters with no email. `delivery: "email"` sends Agreements' normal invitation.
+- `delivery: "embed"` creates the submitters with no email. `delivery: "email"` saves one invitation per signer and queues them in signing order.
+- Creation, repeat, and lookup report each signer's current `invitation`. The value is `none` when no email was requested, `owed` while waiting to send, `uncertain` when acceptance could not be confirmed, or `sent` when the mail server accepted the invitation. Only `sent` confirms the current attempt. `sent_at` is the last confirmed acceptance in UTC, or null. An older acceptance may still be present during a resend.
+- An email request within five minutes of acceptance returns the last confirmed time without sending another invitation. Repeating a pending or uncertain request never starts a second delivery. A sweep retries owed invitations. Staff must check uncertain ones.
 - The StevensED countersignature is added by Agreements, not named in the request. Values for fields that StevensED fills (FRM-201 and FRM-202 Section 1) come in `forms[].stevensed_values`.
 - The answer never contains a slug or a signing URL. Those come only from the `embed` endpoint, one at a time, after the SIS has checked who is signing. `expires_at` is how long the SIS may hold the URL before it asks for a new one. The link itself keeps working until the form is signed, voided, or expires, so it is never stored or shown to anyone else.
 

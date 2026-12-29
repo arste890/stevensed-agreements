@@ -21,6 +21,7 @@ class StevensedSisSweepJob
   end
 
   def perform
+    Stevensed::SisInvitations.sweep(limit: LIMIT)
     window = LOOK_BACK.ago..EVERY.ago
 
     # An event with an attempt is Sidekiq's to retry (StevensedSisEventJob).

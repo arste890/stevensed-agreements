@@ -6,11 +6,7 @@ class SendSubmitterInvitationEmailJob
   def perform(params = {})
     submitter = Submitter.find(params['submitter_id'])
 
-    return if submitter.completed_at?
-    return if submitter.declined_at?
-    return if submitter.submission.archived_at?
-    return if submitter.submission.expired?
-    return if submitter.template&.archived_at?
+    return if closed?(submitter)
     return if submitter.submission.source == 'invite' && !Accounts.can_send_emails?(submitter.account, on_events: true)
 
     unless Accounts.can_send_invitation_emails?(submitter.account)
@@ -22,6 +18,11 @@ class SendSubmitterInvitationEmailJob
     reminder = params['reminder'] == true
 
     return if reminder && (submitter.viewer? || submitter.email.blank?)
+
+    if Stevensed::Sis.sis_submitter?(submitter)
+      return Stevensed::SisInvitations.deliver(submitter) unless reminder
+      return unless submitter.sis_invitation_state == 'sent'
+    end
 
     mail =
       if submitter.viewer?
@@ -42,5 +43,12 @@ class SendSubmitterInvitationEmailJob
     submitter.save!
 
     Stevensed::Reminders.schedule(submitter) if first_send && !reminder
+  end
+
+  private
+
+  def closed?(submitter)
+    submitter.completed_at? || submitter.declined_at? || submitter.submission.archived_at? ||
+      submitter.submission.expired? || submitter.template&.archived_at?
   end
 end

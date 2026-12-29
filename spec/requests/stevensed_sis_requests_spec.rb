@@ -126,7 +126,10 @@ describe 'StevensED SIS request endpoints' do
       answer['forms'].each do |form|
         expect(form.keys).to contain_exactly('form_key', 'form_version', 'submission_id', 'template_id',
                                              'document_id', 'submitters')
-        form['submitters'].each { |s| expect(s.keys).to contain_exactly('submitter_id', 'role', 'person_id') }
+        form['submitters'].each do |s|
+          expect(s.keys).to contain_exactly('submitter_id', 'role', 'person_id', 'invitation', 'sent_at')
+          expect(s).to include('invitation' => 'none', 'sent_at' => nil)
+        end
       end
 
       first, second = answer['forms']
@@ -197,6 +200,66 @@ describe 'StevensED SIS request endpoints' do
                     field_uuid(template, '1. Academic term') => 'Spring 2027')
       expect(payer.preferences['send_email']).to be(true)
       expect(SendSubmitterInvitationEmailJob.jobs.pluck('args').flatten.pluck('submitter_id')).to eq([payer.id])
+    end
+
+    it 'recovers owed invitations in order after a queue outage, including the second signer', sidekiq: :fake do
+      body = request_body(delivery: 'email')
+      queue_down { post_signed('/stevensed/sis/requests', body) }
+      expect(response).to have_http_status(:created)
+      stored = response.parsed_body
+      signers = stored['forms'].flat_map { |form| form.fetch('submitters') }
+      expect(signers.pluck('invitation')).to eq(%w[owed owed owed])
+      first, parent, student = signers.pluck('submitter_id')
+      expect(Submitter.where(id: [first, parent, student]).pluck(:sent_at)).to eq([nil, nil, nil])
+      expect(SendSubmitterInvitationEmailJob.jobs).to be_empty
+
+      travel 6.minutes
+      2.times { StevensedSisSweepJob.new.perform }
+      expect(SendSubmitterInvitationEmailJob.jobs.pluck('args').flatten.pluck('submitter_id'))
+        .to contain_exactly(first, parent)
+      # A duplicate wake-up and an early job for the next signer cannot send another invitation.
+      job = SendSubmitterInvitationEmailJob.new
+      expect do
+        [first, first, student, parent].each { |id| job.perform('submitter_id' => id) }
+      end.to change { ActionMailer::Base.deliveries.size }.by(2)
+
+      post_signed('/stevensed/sis/requests', body)
+      expect(response.parsed_body['repeated']).to be(true)
+      states = response.parsed_body.fetch('forms').flat_map { |form| form.fetch('submitters') }
+      expect(states.pluck('invitation')).to eq(%w[sent sent owed])
+      expect(states.first['sent_at']).to eq(Submitter.find(first).sent_at.utc.iso8601)
+      query = { request_id: stored['request_id'], body_sha256: Digest::SHA256.hexdigest(body) }
+      post_signed('/stevensed/sis/requests/lookup', query.to_json)
+      expect(response.parsed_body.fetch('forms').flat_map { |form| form.fetch('submitters') }).to eq(states)
+
+      Submitter.find(parent).update!(completed_at: Time.current)
+      travel 6.minutes
+      StevensedSisSweepJob.new.perform
+      expect(SendSubmitterInvitationEmailJob.jobs.last['args']).to eq([{ 'submitter_id' => student }])
+    end
+
+    it 'leaves a delivery uncertain when acceptance cannot be recorded', sidekiq: :fake do
+      body = request_body(delivery: 'email')
+      post_signed('/stevensed/sis/requests', body)
+      id = response.parsed_body.dig('forms', 0, 'submitters', 0, 'submitter_id')
+      signer = Submitter.find(id)
+      job = SendSubmitterInvitationEmailJob.new
+      allow(SubmissionEvent).to receive(:create!).and_call_original
+      allow(SubmissionEvent).to receive(:create!).with(submitter: signer, event_type: 'send_email')
+                                                .and_raise('Sample interruption')
+
+      expect { job.perform('submitter_id' => id) }.to raise_error('Sample interruption')
+      expect(signer.reload.sis_invitation_state).to eq('uncertain')
+      expect(signer.sent_at).to be_nil
+      travel 6.minutes
+      expect do
+        job.perform('submitter_id' => id)
+        post_signed("/stevensed/sis/submitters/#{id}/email")
+      end.not_to(change { ActionMailer::Base.deliveries.size })
+      expect(response).to have_http_status(:conflict)
+      expect(response.parsed_body).to include('invitation' => 'uncertain', 'sent_at' => nil)
+      post_signed('/stevensed/sis/requests', body)
+      expect(response.parsed_body.dig('forms', 0, 'submitters', 0, 'invitation')).to eq('uncertain')
     end
 
     it 'shows the StevensED Section 1 terms, read-only, to the Payer who signs first' do
@@ -490,6 +553,26 @@ describe 'StevensED SIS request endpoints' do
       expect(response.parsed_body['sent_at']).to be_present
       expect(ActionMailer::Base.deliveries.last.to).to eq(['parent@example.org'])
       expect(payer.reload.sent_at).to be_present
+    end
+
+    it 'limits invitation retries to one per signer in five minutes, measured from acceptance', sidekiq: :fake do
+      path = "/stevensed/sis/submitters/#{payer.id}/email"
+      2.times { post_signed(path) }
+      expect(response).to have_http_status(:accepted)
+      expect(response.parsed_body).to include('invitation' => 'owed', 'sent_at' => nil)
+      expect(SendSubmitterInvitationEmailJob.jobs.size).to eq(1)
+      travel 6.minutes
+      SendSubmitterInvitationEmailJob.new.perform('submitter_id' => payer.id)
+      sent = payer.reload.sent_at
+      expect(sent).to be_present
+      travel 4.minutes
+      post_signed(path)
+      expect(response.parsed_body).to include('invitation' => 'sent', 'sent_at' => sent.utc.iso8601)
+      expect(SendSubmitterInvitationEmailJob.jobs.size).to eq(1)
+      travel 1.minute
+      post_signed(path)
+      expect(response.parsed_body).to include('invitation' => 'owed', 'sent_at' => sent.utc.iso8601)
+      expect(SendSubmitterInvitationEmailJob.jobs.size).to eq(2)
     end
 
     it 'void: archives the submission with the reason, once' do

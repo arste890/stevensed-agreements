@@ -65,7 +65,11 @@ class SubmittersController < ApplicationController
                                             event_type: 'send',
                                             created_at: 4.hours.ago..Time.current)
 
-      SendSubmitterInvitationEmailJob.perform_async('submitter_id' => submitter.id) unless is_sent_recently
+      if !is_sent_recently && Stevensed::Sis.sis_submitter?(submitter)
+        Stevensed::SisInvitations.request!(submitter)
+      elsif !is_sent_recently
+        SendSubmitterInvitationEmailJob.perform_async('submitter_id' => submitter.id)
+      end
     end
 
     return if submitter.phone.blank?

@@ -98,6 +98,36 @@ describe 'StevensED SIS form changed twice at once' do
     [one, two].compact.each(&:kill)
   end
 
+  it 'commits an uncertain claim before delivery so a second worker cannot invite the same signer' do
+    Stevensed::SisInvitations.prepare!(parent, 'email')
+    id = parent.id
+    reached = Queue.new
+    resume = Queue.new
+    mail = instance_double(ActionMailer::MessageDelivery)
+    allow(SubmitterMailer).to receive(:invitation_email).and_return(mail)
+    allow(mail).to receive(:deliver_now!) do
+      reached << true
+      resume.pop(timeout: 10)
+    end
+    worker = Thread.new do
+      ActiveRecord::Base.connection_pool.with_connection do
+        SendSubmitterInvitationEmailJob.new.perform('submitter_id' => id)
+      end
+    end
+    reached.pop(timeout: 10) || raise('The first worker did not reach delivery.')
+    expect(parent.reload.sis_invitation_state).to eq('uncertain')
+    expect(parent.sent_at).to be_nil
+    SendSubmitterInvitationEmailJob.new.perform('submitter_id' => id)
+    resume << true
+    worker.value
+    expect(mail).to have_received(:deliver_now!).once
+    expect(parent.reload.sis_invitation_state).to eq('sent')
+    expect(parent.submission_events.where(event_type: 'send_email').count).to eq(1)
+  ensure
+    resume << true if resume
+    worker&.join(15)
+  end
+
   it 'refuses the void when the signature holds the lock first' do
     signed, voided, waited = race(pause: [SubmissionEvents, :create_with_tracking_data, 'complete_form'],
                                   first: :sign!, second: :void!)

@@ -12,7 +12,9 @@
         {
           "submitter_id": 9020,
           "role": "Parent",
-          "person_id": "P0002002"
+          "person_id": "P0002002",
+          "invitation": "none",
+          "sent_at": null
         }
       ]
     },
@@ -26,12 +28,16 @@
         {
           "submitter_id": 9021,
           "role": "Parent",
-          "person_id": "P0002002"
+          "person_id": "P0002002",
+          "invitation": "none",
+          "sent_at": null
         },
         {
           "submitter_id": 9022,
           "role": "Student",
-          "person_id": "S0001001"
+          "person_id": "S0001001",
+          "invitation": "none",
+          "sent_at": null
         }
       ]
     }

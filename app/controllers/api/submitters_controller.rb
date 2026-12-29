@@ -76,6 +76,8 @@ module Api
         is_last = Submissions.maybe_update_completed_at(@submitter.submission)
 
         ProcessSubmitterCompletionJob.perform_async('submitter_id' => @submitter.id, 'is_last' => is_last)
+      elsif normalized_params[:send_email] && Stevensed::Sis.sis_submitter?(@submitter)
+        Stevensed::SisInvitations.request!(@submitter)
       elsif normalized_params[:send_email] || normalized_params[:send_sms]
         Submitters.send_signature_requests([@submitter])
       end

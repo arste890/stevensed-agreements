@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_130000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "btree_gin"
   enable_extension "pg_catalog.plpgsql"
@@ -503,6 +503,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_120000) do
     t.string "phone"
     t.text "preferences", null: false
     t.datetime "sent_at"
+    t.datetime "sis_invitation_check_at"
+    t.datetime "sis_invitation_sent_at"
+    t.string "sis_invitation_state"
     t.string "slug", null: false
     t.bigint "submission_id", null: false
     t.bigint "template_id"
@@ -515,6 +518,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_120000) do
     t.index ["account_id", "id"], name: "index_submitters_on_account_id_and_id"
     t.index ["email", "template_id"], name: "index_submitters_on_email_and_template_id", where: "(email IS NOT NULL)"
     t.index ["external_id"], name: "index_submitters_on_external_id"
+    t.index ["sis_invitation_state", "sis_invitation_check_at"], name: "index_submitters_sis_invitations"
     t.index ["slug"], name: "index_submitters_on_slug", unique: true
     t.index ["submission_id"], name: "index_submitters_on_submission_id"
     t.index ["template_id", "id"], name: "index_submitters_on_template_id_and_id"

@@ -341,9 +341,11 @@ module Stevensed
     end
 
     def after_commit!(body, submissions)
-      WebhookUrls.enqueue_events(submissions, 'submission.created')
-      Submissions.send_signature_requests(submissions) if body['delivery'] == 'email'
-      SearchEntries.enqueue_reindex(submissions)
+      if body['delivery'] == 'email'
+        QueueOutage.tolerate('SIS invitations') { Submissions.send_signature_requests(submissions) }
+      end
+      QueueOutage.tolerate('creation webhook') { WebhookUrls.enqueue_events(submissions, 'submission.created') }
+      QueueOutage.tolerate('search index') { SearchEntries.enqueue_reindex(submissions) }
     end
 
     def create_submission(body, plan)
@@ -362,6 +364,7 @@ module Stevensed
 
       raise Submissions::CreateFromSubmitters::BaseError, "#{template.external_id}: no submission" unless submission
 
+      submission.submitters.each { |signer| SisInvitations.prepare!(signer, body['delivery']) }
       submission
     end
 

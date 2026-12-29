@@ -55,7 +55,9 @@
               "required": [
                 "submitter_id",
                 "role",
-                "person_id"
+                "person_id",
+                "invitation",
+                "sent_at"
               ],
               "properties": {
                 "submitter_id": {
@@ -69,6 +71,21 @@
                     "string",
                     "null"
                   ]
+                },
+                "invitation": {
+                  "enum": [
+                    "none",
+                    "owed",
+                    "uncertain",
+                    "sent"
+                  ]
+                },
+                "sent_at": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
                 }
               }
             }
