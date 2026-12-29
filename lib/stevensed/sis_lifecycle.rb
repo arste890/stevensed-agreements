@@ -27,7 +27,7 @@ module Stevensed
         raise Refused, 'This form was withdrawn or replaced. Send a new form from the SIS.'
       end
 
-      if submission.template&.archived_at? && !submission.completed_at? && !submission.submitters.any?(&:completed_at?)
+      if submission.template&.archived_at? && !submission.completed_at? && submission.submitters.none?(&:completed_at?)
         raise Refused, 'The template is archived. Send a new form from the SIS.'
       end
 
@@ -63,7 +63,7 @@ module Stevensed
     def remove_template!(template)
       template.with_lock do
         signers = Submitter.where(submission_id: template.submissions.select(:id))
-        if signers.where('metadata LIKE ?', "%\"#{Sis::SIS_KEY}\":true%").exists?
+        if signers.exists?(['metadata LIKE ?', "%\"#{Sis::SIS_KEY}\":true%"])
           raise Refused, 'This template has SIS forms. Keep it archived to preserve the forms and their signatures.'
         end
 

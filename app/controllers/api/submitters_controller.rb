@@ -55,27 +55,14 @@ module Api
       Submissions::CreateFromSubmitters.maybe_set_template_fields(submission, [normalized_params],
                                                                   default_submitter_uuid: @submitter.uuid)
 
-      assign_submitter_attrs(@submitter, normalized_params)
-
-      ApplicationRecord.transaction do
-        Stevensed::Sis.lock_for_signature!(@submitter) if @submitter.completed_at? # StevensED
-
-        Submissions::NormalizeParamUtils.save_default_value_attachments!(new_attachments, [@submitter])
-
-        @submitter.save!
-
-        @submitter.submission.save!
-
-        if @submitter.completed_at?
-          Submitters::SubmitValues.maybe_invite_via_field(@submitter, request)
-          SubmissionEvents.create_with_tracking_data(@submitter, 'api_complete_form', request)
-        end
-      end
+      corrected = save_submitter!(submission, normalized_params, new_attachments)
 
       if @submitter.completed_at?
         is_last = Submissions.maybe_update_completed_at(@submitter.submission)
 
         ProcessSubmitterCompletionJob.perform_async('submitter_id' => @submitter.id, 'is_last' => is_last)
+      elsif corrected
+        Stevensed::SisInvitations.queue_correction(@submitter)
       elsif normalized_params[:send_email] && Stevensed::Sis.sis_submitter?(@submitter)
         Stevensed::SisInvitations.request!(@submitter)
       elsif normalized_params[:send_email] || normalized_params[:send_sms]
@@ -107,6 +94,32 @@ module Api
     end
 
     private
+
+    def save_submitter!(submission, normalized_params, new_attachments)
+      corrected = false
+      ApplicationRecord.transaction do
+        if Stevensed::Sis.sis_submitter?(@submitter)
+          Stevensed::Sis.lock_for_signature!(@submitter)
+          @submitter.lock!
+          @submitter.submission = submission
+        end
+
+        assign_submitter_attrs(@submitter, normalized_params)
+        corrected = Stevensed::SisInvitations.correct_address(@submitter)
+
+        Submissions::NormalizeParamUtils.save_default_value_attachments!(new_attachments, [@submitter])
+
+        @submitter.save!
+
+        @submitter.submission.save!
+
+        if @submitter.completed_at?
+          Submitters::SubmitValues.maybe_invite_via_field(@submitter, request)
+          SubmissionEvents.create_with_tracking_data(@submitter, 'api_complete_form', request)
+        end
+      end
+      corrected
+    end
 
     def maybe_return_submitter_error
       if @submitter.completed_at? || @submitter.submission.completed_at?

@@ -47,7 +47,7 @@ Send a signed POST to `/stevensed/sis/requests/lookup` with a JSON object contai
 
 Rules for `POST /stevensed/sis/submissions/:id/withdraw-access`
 
-- Use this only after `void` returns `already_signed` for a court restriction or a payer change. The only causes are `restriction` and `payer`. The original request ID must match the submission. A mismatch returns 409 `request_conflict`.
+- Use this only after `void` returns `already_signed` for a court restriction (`restriction`), a payer change (`payer`), or a replaced or declined registration (`registration`). The original request ID must match the submission. A mismatch returns 409 `request_conflict`.
 - Under the signing lock, archive a partly signed form only if a family signature is still outstanding. Preserve all signatures and record the archive event. A completed form or a form awaiting only staff stays unchanged. The response for a form that is not partly signed is 422 `not_partial`.
 - Repeating a withdrawal for an archived form returns its original archive time. Check the request ID, submission ID, and archive time before recording success. Keep links blocked and retry an unconfirmed withdrawal until the archive or a final event arrives.
 

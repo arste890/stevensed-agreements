@@ -142,11 +142,12 @@ class StevensedSisController < ActionController::API
     body = parsed_body
     unless body.is_a?(Hash) && body.size == 2 && body['request_id'].is_a?(String) &&
            body['request_id'].match?(Stevensed::SisRequests::REQUEST_ID) &&
-           %w[payer restriction].include?(body['cause'])
+           %w[payer restriction registration].include?(body['cause'])
       return error('invalid_request', 'a request ID and access change are required', :bad_request)
     end
 
-    archive_submission('Signing access changed', access_request: body['request_id'])
+    reason = body['cause'] == 'registration' ? 'Registration changed or was declined' : 'Signing access changed'
+    archive_submission(reason, access_request: body['request_id'])
   end
 
   # Events created after `since` (Unix seconds), oldest first. A page never ends partway through a second: when the

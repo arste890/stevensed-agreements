@@ -105,6 +105,7 @@ describe 'StevensED SIS form changed twice at once' do
     resume = Queue.new
     mail = instance_double(ActionMailer::MessageDelivery)
     allow(SubmitterMailer).to receive(:invitation_email).and_return(mail)
+    allow(mail).to receive(:message).and_return(Mail.new)
     allow(mail).to receive(:deliver_now!) do
       reached << true
       resume.pop(timeout: 10)

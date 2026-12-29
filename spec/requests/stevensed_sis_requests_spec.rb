@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require 'net/smtp'
+
 describe 'StevensED SIS request endpoints' do
   let(:account) { create(:account) }
   let(:staff) { create(:user, account:, role: User::ADMIN_ROLE, email: 'registrar@example.org', first_name: 'Reg') }
@@ -203,6 +205,23 @@ describe 'StevensED SIS request endpoints' do
       expect(SendSubmitterInvitationEmailJob.jobs.pluck('args').flatten.pluck('submitter_id')).to eq([payer.id])
     end
 
+    it 'closes only outstanding family links when a registration changes', sidekiq: :fake do
+      post_signed('/stevensed/sis/requests', request_body(step: 'term-registration'))
+      answer = response.parsed_body
+      form = Submission.find(answer['forms'].second['submission_id'])
+      parent, student = form.submitters.sort_by(&:id)
+      parent.update!(completed_at: Time.current)
+      signed_at = parent.reload.completed_at
+      post_signed("/stevensed/sis/submissions/#{form.id}/void")
+      expect(response.parsed_body['error']).to eq('already_signed')
+      body = { request_id: answer['request_id'], cause: 'registration' }
+      post_signed("/stevensed/sis/submissions/#{form.id}/withdraw-access", body.to_json)
+      expect(response).to have_http_status(:ok)
+      expect(form.reload.archived_at).to be_present
+      expect(parent.reload.completed_at).to eq(signed_at)
+      expect { Stevensed::Sis.lock_for_signature!(student) }.to raise_error(Submitters::SubmitValues::ValidationError)
+    end
+
     it 'closes the remaining links only for the original request and keeps the first signature', sidekiq: :fake do
       post_signed('/stevensed/sis/requests', request_body(delivery: 'email'))
       answer = response.parsed_body
@@ -303,6 +322,146 @@ describe 'StevensED SIS request endpoints' do
       travel 6.minutes
       StevensedSisSweepJob.new.perform
       expect(SendSubmitterInvitationEmailJob.jobs.last['args']).to eq([{ 'submitter_id' => student }])
+    end
+
+    context 'with an email invitation', sidekiq: :fake do
+      let(:signer) do
+        post_signed('/stevensed/sis/requests', request_body(delivery: 'email'))
+        Submitter.find(response.parsed_body.dig('forms', 0, 'submitters', 0, 'submitter_id'))
+      end
+      let(:job) { SendSubmitterInvitationEmailJob.new }
+
+      [Errno::ECONNREFUSED, SocketError, Net::SMTPFatalError, Net::SMTPAuthenticationError].each do |failure|
+        it "retries after #{failure} without recording a send" do
+          id = signer.id
+          mail = instance_double(ActionMailer::MessageDelivery, message: Mail.new)
+          allow(SubmitterMailer).to receive(:invitation_email).and_return(mail)
+          allow(mail).to receive(:deliver_now!).and_raise(failure.new('Sample refusal'))
+
+          expect { job.perform('submitter_id' => id) }.to raise_error(failure)
+          expect(signer.reload.sis_invitation_state).to eq('owed')
+          expect(signer.sis_invitation_sent_at).to be_nil
+          expect(signer.submission_events.where(event_type: 'send_email')).to be_empty
+
+          allow(SubmitterMailer).to receive(:invitation_email).and_call_original
+          expect { 2.times { job.perform('submitter_id' => id) } }
+            .to change { ActionMailer::Base.deliveries.size }.by(1)
+          expect(signer.reload.sis_invitation_state).to eq('sent')
+        end
+      end
+
+      it 'leaves a rendering error available to the sweep' do
+        id = signer.id
+        mail = instance_double(ActionMailer::MessageDelivery)
+        allow(SubmitterMailer).to receive(:invitation_email).and_return(mail)
+        allow(mail).to receive(:message).and_raise('Sample rendering error')
+        expect { job.perform('submitter_id' => id) }.to raise_error('Sample rendering error')
+        expect(signer.reload.sis_invitation_state).to eq('owed')
+        travel 6.minutes
+        expect { StevensedSisSweepJob.new.perform }
+          .to change { SendSubmitterInvitationEmailJob.jobs.count { |j| j['args'].first['submitter_id'] == id } }.by(1)
+      end
+
+      it 'tracks the SMTP handoff only on the invitation, even if an interceptor replaces the transport' do
+        message = Mail.new.extend(Stevensed::SisDelivery::Message)
+        message.delivery_method(:smtp)
+        session = message.delivery_method.send(:build_smtp_session)
+        expect(message.delivery_stage).to eq(:connecting)
+        expect(Mail.new.delivery_method(:smtp)).not_to be_a(Stevensed::SisDelivery::Transport)
+
+        # Drive Net::SMTP through DATA entirely in memory, without opening a connection.
+        socket = instance_double(Net::InternetMessageIO, io: StringIO.new)
+        session.instance_variable_set(:@socket, socket)
+        allow(socket).to receive(:writeline).with('DATA')
+        allow(socket).to receive(:readline).and_return('354 Continue', '250 Accepted')
+        allow(socket).to receive(:write_message_by_block) do |&write|
+          output = StringIO.new
+          write.call(output)
+          expect(message.delivery_stage).to eq(:sending)
+          expect(output.string).to eq('Sample invitation')
+        end
+        session.data('Sample invitation')
+        expect(message.delivery_stage).to eq(:accepted)
+      end
+
+      it 'retries a disconnect before DATA but requires staff confirmation once the message may have arrived' do
+        id = signer.id
+        message = Mail.new
+        mail = instance_double(ActionMailer::MessageDelivery, message:)
+        allow(SubmitterMailer).to receive(:invitation_email).and_return(mail)
+        stage = :connecting
+        allow(mail).to receive(:deliver_now!) do
+          message.delivery_stage = stage
+          raise EOFError
+        end
+        expect { job.perform('submitter_id' => id) }.to raise_error(EOFError)
+        expect(signer.reload.sis_invitation_state).to eq('owed')
+        stage = :sending
+        expect { job.perform('submitter_id' => id) }.to raise_error(EOFError)
+        expect(signer.reload.sis_invitation_state).to eq('uncertain')
+        link = signer.slug
+        sign_in(staff)
+        allow(Accounts).to receive(:can_send_emails?).and_return(true)
+        get submission_path(signer.submission)
+        form = Nokogiri::HTML(response.body).at_css("form[action='#{submitter_send_email_index_path(signer)}']")
+        expect(form.text).to include('Send again')
+        expect(form.at_css('[data-turbo-confirm]')['data-turbo-confirm']).to include('two copies of the same link')
+        attempt = form.at_css('input[name="confirmed_attempt"]')['value']
+
+        post submitter_send_email_index_path(signer)
+        post submitter_send_email_index_path(signer), params: { confirmed_attempt: 'stale' }
+        expect(signer.reload.sis_invitation_state).to eq('uncertain')
+        expect do
+          2.times { post submitter_send_email_index_path(signer), params: { confirmed_attempt: attempt } }
+        end.to change { SendSubmitterInvitationEmailJob.jobs.size }.by(1)
+        expect(signer.reload.sis_invitation_state).to eq('owed')
+        expect(signer.slug).to eq(link)
+      end
+
+      it 'queues the corrected address immediately even within five minutes of acceptance' do
+        id = signer.id
+        job.perform('submitter_id' => id)
+        old_link = signer.reload.slug
+        address = "corrected-#{signer.email}"
+        sign_in(staff)
+        expect do
+          patch submitter_path(signer), params: { submitter: { email: address }, send_email: '0' }
+        end.to change { SendSubmitterInvitationEmailJob.jobs.size }.by(1)
+        expect(flash[:notice]).to include('queued for the new address now')
+        expect(signer.reload.sis_invitation_sent_at).to be_nil
+        expect(signer.slug).not_to eq(old_link)
+        expect { 2.times { job.perform('submitter_id' => id) } }.to change { ActionMailer::Base.deliveries.size }.by(1)
+        expect(ActionMailer::Base.deliveries.last.to).to eq([address])
+      end
+
+      it 'saves a correction during an outage and tells staff when it will retry' do
+        signer.update!(sis_invitation_state: 'uncertain')
+        address = "corrected-#{signer.email}"
+        sign_in(staff)
+        queue_down { patch submitter_path(signer), params: { submitter: { email: address } } }
+        expect(flash[:notice]).to include('five minutes')
+        expect(signer.reload.sis_invitation_state).to eq('owed')
+        expect(signer.email).to eq(address)
+        travel 6.minutes
+        StevensedSisSweepJob.new.perform
+        job.perform('submitter_id' => signer.id)
+        expect(ActionMailer::Base.deliveries.last.to).to eq([address])
+      end
+
+      it 'replaces the old link and queues a new invitation after an API correction' do
+        id = signer.id
+        job.perform('submitter_id' => id)
+        address = "corrected-#{signer.email}"
+        old_link = signer.reload.slug
+        put "/api/submitters/#{id}", headers: { 'x-auth-token': staff.access_token.token },
+                                     params: { email: address }, as: :json
+        expect(response).to have_http_status(:ok)
+        expect(signer.reload.slug).not_to eq(old_link)
+        expect(signer.sis_invitation_state).to eq('owed')
+        expect(signer.sis_invitation_sent_at).to be_nil
+        job.perform('submitter_id' => id)
+        expect(ActionMailer::Base.deliveries.last.to).to eq([address])
+      end
     end
 
     it 'leaves a delivery uncertain when acceptance cannot be recorded', sidekiq: :fake do

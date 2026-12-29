@@ -16,7 +16,7 @@ class SubmittersSendEmailController < ApplicationController
     end
 
     if Stevensed::Sis.sis_submitter?(@submitter)
-      Stevensed::SisInvitations.request!(@submitter)
+      Stevensed::SisInvitations.request!(@submitter, confirmed_attempt: params[:confirmed_attempt])
       return redirect_back(fallback_location: submission_path(@submitter.submission),
                            notice: Stevensed::SisInvitations.notice(@submitter))
     end

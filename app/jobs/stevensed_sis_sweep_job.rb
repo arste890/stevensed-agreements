@@ -55,7 +55,8 @@ class StevensedSisSweepJob
                            "CAST(submissions.id AS text) || '_expired')")
 
     due.order(:expire_at, :id).limit(LIMIT).each do |submission|
-      ProcessSubmissionExpiredJob.new.perform('submission_id' => submission.id, 'expire_at' => submission.expire_at.to_i)
+      args = { 'submission_id' => submission.id, 'expire_at' => submission.expire_at.to_i }
+      ProcessSubmissionExpiredJob.new.perform(args)
     rescue StandardError => e
       Rails.logger.error("SIS expiration recovery failed for submission #{submission.id}: #{e.class}")
     end

@@ -374,7 +374,15 @@
               <%# StevensED: the signer's own actions share one row when they fit (Resend email, Sign in person), 36 px secondary buttons. %>
               <div class="se-signer-actions">
               <% if signed_in? && submitter && submitter.email && !submitter.completed_at && !@submission.completed_at? && !@submission.archived_at? && !@submission.template&.archived_at? && can?(:update, @submission) && (Docuseal.multitenant? || Accounts.can_send_emails?(current_account)) && !@submission.expired? && !submitter.declined_at? %>
-                <%= button_to button_title(title: submitter.sent_at? ? t('re_send_email') : t('send_email'), disabled_with: t('sending'), icon: svg_icon('mail_forward', class: 'w-4 h-4')), submitter_send_email_index_path(submitter), class: 'btn btn-sm btn-outline se-signer-action w-full', form: { class: 'se-signer-actions__item' } %>
+                <% uncertain = Stevensed::SisInvitations.uncertain?(submitter) %>
+                <% label = uncertain ? 'Send again' : (submitter.sent_at? ? t('re_send_email') : t('send_email')) %>
+                <% warning = "We can't tell whether this email arrived. Sending again may give the signer two copies of the same link." %>
+                <%= button_to button_title(title: label, disabled_with: t('sending'), icon: svg_icon('mail_forward', class: 'w-4 h-4')),
+                              submitter_send_email_index_path(submitter),
+                              class: 'btn btn-sm btn-outline se-signer-action w-full',
+                              form: { class: 'se-signer-actions__item' },
+                              params: uncertain ? { confirmed_attempt: submitter.updated_at.utc.iso8601(6) } : {},
+                              data: uncertain ? { turbo_confirm: warning } : {} %>
               <% end %>
               <% if signed_in? && submitter && submitter.phone && !submitter.completed_at && !@submission.completed_at? && !@submission.archived_at? && !@submission.template&.archived_at? && can?(:update, @submission) && !@submission.expired? && !submitter.declined_at? %>
                 <%= render 'submissions/send_sms_button', submitter: %>
