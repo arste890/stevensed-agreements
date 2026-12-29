@@ -448,7 +448,7 @@ module Submissions
       submitter.sent_at =
         submitter.preferences['send_email'] != false && email.present? && is_order_sent ? Time.current : nil
 
-      # StevensED: a new signer cannot have accepted electronic records yet.
+      # StevensED: a new SIS signer cannot have accepted electronic records yet.
       if submitter.completed_at? && !Stevensed::Consents.may_be_finished_for?(submitter)
         raise BaseError, Stevensed::Consents::SIGNER_MUST_FINISH
       end

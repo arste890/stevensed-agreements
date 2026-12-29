@@ -102,16 +102,19 @@ describe 'Submission API' do
       expect(response.parsed_body).to eq(JSON.parse(create_submission_body(submission).to_json))
     end
 
-    # StevensED: a signer who does not exist yet cannot have accepted electronic records.
-    it 'refuses to create a submission that a signer has already completed' do
+    it 'creates a submission when the submitter is marked as completed' do
       post '/api/submissions', headers: { 'x-auth-token': author.access_token.token }, params: {
         template_id: templates[0].id,
         submitters: [{ role: 'First Party', email: 'john.doe@example.com', completed: true }]
       }.to_json
 
-      expect(response).to have_http_status(:unprocessable_content)
-      expect(response.parsed_body['error']).to eq(Stevensed::Consents::SIGNER_MUST_FINISH)
-      expect(Submission.count).to eq(0)
+      expect(response).to have_http_status(:ok)
+
+      submission = Submission.last
+      submitter = submission.submitters.first
+
+      expect(submitter.status).to eq('completed')
+      expect(submitter.completed_at).not_to be_nil
     end
 
     it 'creates a submission when some submitter roles are not provided' do

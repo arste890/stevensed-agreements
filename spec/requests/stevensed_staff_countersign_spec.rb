@@ -51,6 +51,15 @@ describe 'StevensED official countersigning' do
     expect(response).to have_http_status(:ok)
   end
 
+  it 'keeps the ordinary checkbox behavior even when the SIS would require another step' do
+    allow(Stevensed::Consents).to receive(:prepare).and_return(:parent_required)
+
+    2.times { accept_checkbox(parent) }
+
+    expect(Stevensed::Consents).not_to have_received(:prepare)
+    expect(parent.submission_events.where(event_type: 'accept_esign_consent').count).to eq(1)
+  end
+
   it 'keeps the consent step for a family signer, who records consent' do
     get submit_form_path(parent.slug)
 

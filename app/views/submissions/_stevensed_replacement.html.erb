@@ -55,7 +55,7 @@
       </div></div>
       <div class="se-replacement__action">
         <p><%= t('stevensed.records.replacement_after', count: signers) %></p>
-        <button type="submit" class="btn btn-outline btn-sm se-archived-banner__action" data-named="<%= t('stevensed.records.replacement_submit_named', reference: '%{reference}') %>"><%= newer_versions.one? ? t('stevensed.records.replacement_submit_named', reference: Stevensed::Records.reference(newer_versions.first)) : t('stevensed.records.replacement_submit') %></button>
+        <button type="submit" class="btn btn-outline btn-sm se-archived-banner__action" data-named="<%= t('stevensed.records.replacement_submit_named', reference: '__RECORD_REFERENCE__') %>"><%= newer_versions.one? ? t('stevensed.records.replacement_submit_named', reference: Stevensed::Records.reference(newer_versions.first)) : t('stevensed.records.replacement_submit') %></button>
       </div>
     <% end %>
     <%# The button names the chosen record. Without script it keeps its general label. %>
@@ -65,7 +65,7 @@
         const button = form?.querySelector('[data-named]')
         const name = () => {
           const reference = form.querySelector('input[type=radio]:checked')?.dataset.reference
-          if (reference) button.textContent = button.dataset.named.replace('%{reference}', reference)
+          if (reference) button.textContent = button.dataset.named.replace('__RECORD_REFERENCE__', reference)
         }
         form?.addEventListener('change', name)
         if (form) name()

@@ -404,14 +404,14 @@ describe 'StevensED SIS request endpoints' do
         frm105
         frm106
         post_signed('/stevensed/sis/requests', example_body)
-        expect(response).to have_http_status(:created)
       end
 
       it 'recovers only task fields without changing the record or inviting anyone' do
+        expect(response).to have_http_status(:created)
         forms = response.parsed_body.fetch('forms').map { |form| form.except('template_id') }
         stored = StevensedSisRequest.find_by!(request_id: id)
         allow(Stevensed::SisRequests).to receive(:after_commit!).and_call_original
-        expect { post_signed(path, query.to_json) }.not_to change { stored.reload.attributes }
+        expect { post_signed(path, query.to_json) }.not_to(change { stored.reload.attributes })
         expect(Stevensed::SisRequests).not_to have_received(:after_commit!)
         expect(response).to have_http_status(:ok)
         expect(response.parsed_body).to eq(query.merge('status' => 'found', 'forms' => forms))
@@ -548,6 +548,21 @@ describe 'StevensED SIS request endpoints' do
       post_signed("/stevensed/sis/submissions/#{submission.id}/void", { reason: 'again' }.to_json)
       expect(response).to have_http_status(:ok)
       expect(response.parsed_body['archived_at']).to eq(submission.archived_at.utc.iso8601)
+    end
+
+    it 'keeps the SIS request metadata and requires consent even after an API update' do
+      original = payer.metadata
+      headers = { 'x-auth-token': staff.access_token.token }
+      path = "/api/submitters/#{payer.id}"
+
+      put path, headers:, params: { metadata: { sample: 'updated' } }, as: :json
+      expect(response).to have_http_status(:ok)
+      expect(payer.reload.metadata).to eq(original)
+
+      put path, headers:, params: { completed: true }, as: :json
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body['error']).to eq(Stevensed::Consents::SIGNER_MUST_FINISH)
+      expect(payer.reload.completed_at).to be_nil
     end
 
     it 'a withdrawn form is not finished through the API' do

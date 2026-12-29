@@ -47,7 +47,7 @@ module Api
         purpose: :api
       )
 
-      # StevensED: only the signer accepts electronic records, so the API cannot finish a form before that.
+      # StevensED: the SIS supplies the signer and request identifiers used by the consent check and events.
       if normalized_params[:completed] && !Stevensed::Consents.may_be_finished_for?(@submitter)
         return render json: { error: Stevensed::Consents::SIGNER_MUST_FINISH }, status: :unprocessable_content
       end
@@ -149,7 +149,7 @@ module Api
       values = values.except(phone_field_uuid)
 
       submitter.values = submitter.values.merge(values) if values.present?
-      submitter.metadata = attrs[:metadata] if attrs.key?(:metadata)
+      submitter.metadata = attrs[:metadata] if attrs.key?(:metadata) && !Stevensed::Sis.sis_submitter?(submitter)
 
       maybe_assign_completed_attributes(submitter, attrs)
 

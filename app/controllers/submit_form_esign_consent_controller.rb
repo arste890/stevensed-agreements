@@ -59,9 +59,7 @@ class SubmitFormEsignConsentController < ApplicationController
   def accept_checkbox
     return render json: { error: 'Tick the box to agree.' }, status: :unprocessable_content unless params[:agree] == '1'
 
-    # The box counts only where the page shows it: not for a minor waiting for a parent, for example.
-    gate = Stevensed::Consents.prepare(@submitter, request, user: current_user,
-                                                            sso: Stevensed::Sso.session_for(session, current_user))
+    gate = checkbox_gate
 
     unless gate.in?(%i[checkbox none])
       return render json: { error: Stevensed::Consents::REQUIRED_MESSAGE }, status: :unprocessable_content
@@ -73,6 +71,16 @@ class SubmitFormEsignConsentController < ApplicationController
     end
 
     render json: { reload: true }
+  end
+
+  def checkbox_gate
+    unless Stevensed::Sis.sis_submitter?(@submitter)
+      return Stevensed::Consents.accepted?(@submitter) ? :none : :checkbox
+    end
+
+    # A minor on an SIS form may still need a parent to sign first.
+    Stevensed::Consents.prepare(@submitter, request, user: current_user,
+                                                     sso: Stevensed::Sso.session_for(session, current_user))
   end
 
   def request_paper

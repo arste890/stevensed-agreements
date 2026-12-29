@@ -147,6 +147,12 @@ module Stevensed
       submission = submitter.submission
       voided = { 'student_age' => band, 'expected' => expected_label(ctx), 'at' => Time.current.iso8601 }
 
+      unless Sis.sis_submitter?(submitter)
+        submission.update!(archived_at: Time.current)
+        submitter.update!(metadata: submitter.metadata.to_h.merge('stevensed_voided' => voided))
+        return ConsentMailer.wrong_version_email(submitter, AGE_BANDS.fetch(band), expected_label(ctx)).deliver_later!
+      end
+
       submission.transaction do
         submitter.update!(metadata: submitter.metadata.to_h.merge('stevensed_voided' => voided))
         Records.archive!(submission, signer: submitter, event_type: 'stevensed_archived',
@@ -294,14 +300,17 @@ module Stevensed
       submitter.submission_events.exists?(event_type: :accept_esign_consent)
     end
 
-    # Whether the signer may finish the form: the server's own check, whatever page or request it came from.
+    # Only SIS requests require this extra server check on every completion path.
     def may_finish?(submitter, user, sso: nil)
+      return true unless Sis.sis_submitter?(submitter)
+
       accepted?(submitter) || (official?(submitter, user, sso:) && signed_as_official?(submitter))
     end
 
-    # Whether staff or an API may mark a signer finished: only StevensED's own slot, or a signer who has accepted
-    # electronic records on the signing page.
+    # For an SIS request, staff and the API may finish only the office slot or a consenting signer.
     def may_be_finished_for?(submitter)
+      return true unless Sis.sis_submitter?(submitter)
+
       Sis.staff_role?(role_name(submitter)) || accepted?(submitter)
     end
 
