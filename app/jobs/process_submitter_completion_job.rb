@@ -29,6 +29,9 @@ class ProcessSubmitterCompletionJob
 
     Submissions::EnsureResultGenerated.call(submitter)
 
+    sis = Stevensed::Sis.sis_submission?(submission)
+    Stevensed::SisEvents.enqueue_submitter_completed(submitter) if sis
+
     if is_last
       # StevensED: the combined PDF is one of the download choices (Stevensed::Downloads); build it now.
       if Stevensed::Downloads.pregenerate_combined?(submission.reload)
@@ -41,19 +44,44 @@ class ProcessSubmitterCompletionJob
 
       Stevensed::IdentityEvents.enqueue_completed(submission) # StevensED: event for auth.stevensed.org
 
-      enqueue_completed_emails(submitter)
+      if sis
+        Stevensed::SisEvents.enqueue_submission_completed(submission)
+      else
+        enqueue_completed_emails(submitter)
+      end
     end
 
     create_completed_documents!(submitter)
 
-    if !submission.completed_at && submission.submitters_order_preserved? && params['send_invitation_email'] != false &&
-       Submission.exists?(id: submission.id, completed_at: nil)
-      next_submitters = enqueue_next_submitter_request_notification(submitter)
+    maybe_countersign(submission) if sis && !is_last
 
-      enqueue_next_submitter_viewer_notification(submission, next_submitters) unless is_last
+    invite_next_signers(submitter, is_last:) unless params['send_invitation_email'] == false
+
+    return enqueue_completed_webhooks(submitter, is_last:) unless sis && is_last
+
+    Stevensed::SisCountersign.notify_once(submission) do # StevensED: a second job for a SIS form sends nothing
+      enqueue_completed_emails(submitter)
+      enqueue_completed_webhooks(submitter, is_last:)
     end
+  end
 
-    enqueue_completed_webhooks(submitter, is_last:)
+  def invite_next_signers(submitter, is_last:)
+    submission = submitter.submission
+    return if submission.completed_at || !submission.submitters_order_preserved?
+    return unless Submission.exists?(id: submission.id, completed_at: nil)
+
+    next_submitters = enqueue_next_submitter_request_notification(submitter)
+    enqueue_next_submitter_viewer_notification(submission, next_submitters) unless is_last
+  end
+
+  # StevensED: in line, so a countersigned submission is complete before the next signer (the StevensED slot) would
+  # be invited below. A failure here never stops the completion: the countersignature is queued to try again.
+  def maybe_countersign(submission)
+    StevensedSisCountersignJob.new.perform('submission_id' => submission.id)
+  rescue StandardError => e
+    Rails.logger.error("StevensED countersignature for submission #{submission.id} failed: #{e.class}; queued again")
+
+    StevensedSisCountersignJob.perform_in(1.minute, 'submission_id' => submission.id)
   end
 
   # Keep the signature and its notifications even if a later comparison fails
@@ -110,6 +138,12 @@ class ProcessSubmitterCompletionJob
     end
   end
 
+  # A queue adapter can refuse an enqueue without raising. Do not record
+  # the SIS completion as notified in that case.
+  def check_completion_queue(submitter, queued)
+    raise 'SIS completion was not queued' if !queued && Stevensed::Sis.sis_submitter?(submitter)
+  end
+
   def enqueue_completed_webhooks(submitter, is_last: false)
     event_uuids = {}
 
@@ -117,18 +151,21 @@ class ProcessSubmitterCompletionJob
       if webhook.events.include?('form.completed')
         event_uuids['form.completed'] ||= SecureRandom.uuid_v7
 
-        SendFormCompletedWebhookRequestJob.perform_async('submitter_id' => submitter.id,
-                                                         'event_uuid' => event_uuids['form.completed'],
-                                                         'webhook_url_id' => webhook.id)
+        queued = SendFormCompletedWebhookRequestJob.perform_async(
+          'submitter_id' => submitter.id, 'event_uuid' => event_uuids['form.completed'], 'webhook_url_id' => webhook.id
+        )
+        check_completion_queue(submitter, queued)
       end
 
       next unless webhook.events.include?('submission.completed') && is_last
 
       event_uuids['submission.completed'] ||= SecureRandom.uuid_v7
 
-      SendSubmissionCompletedWebhookRequestJob.perform_async('submission_id' => submitter.submission_id,
-                                                             'event_uuid' => event_uuids['submission.completed'],
-                                                             'webhook_url_id' => webhook.id)
+      queued = SendSubmissionCompletedWebhookRequestJob.perform_async(
+        'submission_id' => submitter.submission_id, 'event_uuid' => event_uuids['submission.completed'],
+        'webhook_url_id' => webhook.id
+      )
+      check_completion_queue(submitter, queued)
     end
   end
 
@@ -151,7 +188,7 @@ class ProcessSubmitterCompletionJob
         if user.role != 'integration' && Users.send_emails?(user) &&
            (!user_submitter || user_submitter.preferences['send_email'] == false || !is_copy_email_enabled) &&
            user.user_configs.find_by(key: UserConfig::RECEIVE_COMPLETED_EMAIL)&.value != false
-          SubmitterMailer.completed_email(submitter, user).deliver_later!
+          check_completion_queue(submitter, SubmitterMailer.completed_email(submitter, user).deliver_later!)
 
           true
         end
@@ -170,7 +207,7 @@ class ProcessSubmitterCompletionJob
     bcc_addresses.each do |to|
       next if is_sent_to_user && to == user.email
 
-      SubmitterMailer.completed_email(submitter, user, to:).deliver_later!
+      check_completion_queue(submitter, SubmitterMailer.completed_email(submitter, user, to:).deliver_later!)
     end
   end
 
@@ -187,10 +224,10 @@ class ProcessSubmitterCompletionJob
 
     return if to.blank?
 
-    if configs.value['bcc_recipients'] == true
-      to.each { |to| SubmitterMailer.documents_copy_email(submitter, to:, sig: true).deliver_later! }
-    else
-      SubmitterMailer.documents_copy_email(submitter, to: to.join(', '), sig: true).deliver_later!
+    recipients = configs.value['bcc_recipients'] == true ? to : [to.join(', ')]
+    recipients.each do |address|
+      queued = SubmitterMailer.documents_copy_email(submitter, to: address, sig: true).deliver_later!
+      check_completion_queue(submitter, queued)
     end
   end
 

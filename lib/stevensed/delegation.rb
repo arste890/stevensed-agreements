@@ -10,6 +10,8 @@ module Stevensed
     module_function
 
     def allowed?(submitter, account_default: nil)
+      return false if Sis.sis_submitter?(submitter) # the SIS records the person it named as the signer
+
       prefs = submitter.preferences.to_h
       return prefs[TEMPLATE_KEY] == true if prefs.key?(TEMPLATE_KEY)
 

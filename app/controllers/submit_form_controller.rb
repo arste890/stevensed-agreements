@@ -25,6 +25,9 @@ class SubmitFormController < ApplicationController
 
     return render :email_2fa unless Submitters::AuthorizedForForm.pass_email_2fa?(@submitter, request)
 
+    # StevensED: a SIS form opened while signed in as someone else.
+    return render :other_account unless Submitters::AuthorizedForForm.pass_signed_in_account?(@submitter, current_user)
+
     if @submitter.completed_at? || submission.completed_at?
       return redirect_to submit_form_completed_path(@submitter.slug, lang:)
     end
@@ -37,7 +40,9 @@ class SubmitFormController < ApplicationController
 
     # StevensED: electronic records consent on file (Stevensed::Consents); may apply the signer's legal name.
     stevensed_sso = Stevensed::Sso.session_for(session, current_user)
-    @stevensed_consent_gate = Stevensed::Consents.prepare(@submitter, request, user: current_user, sso: stevensed_sso)
+    @stevensed_consent_gate = Stevensed::Sis.with_current_link(@submitter) do
+      Stevensed::Consents.prepare(@submitter, request, user: current_user, sso: stevensed_sso)
+    end
     @stevensed_official = @stevensed_consent_gate == :none &&
                           Stevensed::Consents.official?(@submitter, current_user, sso: stevensed_sso) &&
                           Stevensed::Consents.signed_as_official?(@submitter)
@@ -55,9 +60,13 @@ class SubmitFormController < ApplicationController
     # could belong to a different person. Each signer signs fresh in each envelope.
     @prefill_signature = nil
     @prefill_initials = nil
+  rescue Submitters::SubmitValues::ValidationError
+    render_signing_link_not_found
   end
 
   def update
+    return render_signing_link_not_found unless @submitter
+
     unless Submitters::AuthorizedForForm.call(@submitter, current_user, request, with_order: with_order(@submitter))
       return render json: { error: I18n.t('verification_required_refresh_the_page_and_pass_2fa') },
                     status: :unprocessable_content
@@ -84,6 +93,13 @@ class SubmitFormController < ApplicationController
       Rollbar.warning("Submit viewer: #{@submitter.id}") if defined?(Rollbar)
 
       return render json: { error: I18n.t('form_is_view_only') }, status: :unprocessable_content
+    end
+
+    # StevensED: a draft may be saved before the electronic records step; a form is finished only after it.
+    if params[:completed] == 'true' &&
+       !Stevensed::Consents.may_finish?(@submitter, current_user,
+                                        sso: Stevensed::Sso.session_for(session, current_user))
+      return render json: { error: Stevensed::Consents::REQUIRED_MESSAGE }, status: :unprocessable_content
     end
 
     Submitters::SubmitValues.call(@submitter, params, request)
@@ -116,6 +132,8 @@ class SubmitFormController < ApplicationController
 
   def delegated
     submitter_version = SubmitterVersion.find_by!(slug: params[:slug] || params[:submit_form_slug])
+
+    return render_signing_link_not_found if submitter_version.sis_last_event_id
 
     @submitter = submitter_version.submitter
 
@@ -178,8 +196,15 @@ class SubmitFormController < ApplicationController
   end
 
   def build_attachments_index(submission)
-    ActiveStorage::Attachment.where(record: submission.submitters, name: :attachments)
-                             .preload(:blob).index_by(&:uuid)
+    files = ActiveStorage::Attachment.where(record: submission.submitters, name: :attachments)
+    if Stevensed::Sis.sis_submitter?(@submitter) && Stevensed::SisInvitations.reminder_version(@submitter).positive?
+      # A corrected link shares a signer row with the previous recipient. Only
+      # expose this signer's uploads if they are in the current answers.
+      current = @submitter.values.values.flatten.grep(String)
+      files = files.where.not(record_id: @submitter.id).or(files.where(uuid: current))
+    end
+
+    files.preload(:blob).index_by(&:uuid)
   end
 
   def with_order(submitter)

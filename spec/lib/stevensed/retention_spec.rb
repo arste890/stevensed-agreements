@@ -43,6 +43,38 @@ describe Stevensed::Retention do
       expect(Submission.exists?(submission.id)).to be(true)
     end
 
+    it 'deletes SIS events and requests after 400 days, and only when applied' do
+      old = StevensedSisEvent.create!(id: 'agr_1_expired', event_type: 'submission.expired', payload: { 'id' => 'x' },
+                                      created_at: 401.days.ago, delivered_at: 401.days.ago)
+      recent = StevensedSisEvent.create!(id: 'agr_2_expired', event_type: 'submission.expired',
+                                         payload: { 'id' => 'y' }, created_at: 399.days.ago)
+
+      described_class.sweep
+      expect(StevensedSisEvent.exists?(old.id)).to be(true)
+
+      described_class.sweep(apply: true)
+      expect(StevensedSisEvent.pluck(:id)).to eq([recent.id])
+    end
+
+    it 'keeps the SIS events and requests of a form on a litigation hold, and events never delivered' do
+      held = signed_frm105(Time.zone.parse('2026-10-01 12:00'))
+      described_class.place_hold!(held, user: staff, note: 'Claim')
+      at = { created_at: 401.days.ago }
+      event = { event_type: 'submission.completed', payload: { 'id' => 'x' }, **at }
+      StevensedSisEvent.create!(id: "agr_#{held.id}_completed", delivered_at: 1.year.ago, **event)
+      StevensedSisEvent.create!(id: 'agr_0_completed', delivered_at: 1.year.ago, **event)
+      StevensedSisEvent.create!(id: 'agr_0_archived', **event)
+      { 'sisreq_held' => held.id, 'sisreq_other' => 0 }.each do |request_id, submission_id|
+        StevensedSisRequest.create!(request_id:, body_sha256: 'x', **at,
+                                    response: { 'forms' => [{ 'submission_id' => submission_id }] })
+      end
+
+      described_class.sweep(apply: true)
+
+      expect(StevensedSisEvent.pluck(:id)).to contain_exactly("agr_#{held.id}_completed", 'agr_0_archived')
+      expect(StevensedSisRequest.pluck(:request_id)).to eq(['sisreq_held'])
+    end
+
     it 'keeps a record whose period has not ended' do
       submission = signed_frm105(Time.zone.parse('2026-10-01 12:00'))
 

@@ -15,6 +15,12 @@ class SubmittersSendEmailController < ApplicationController
                            alert: I18n.t('email_has_been_sent_already'))
     end
 
+    if Stevensed::Sis.sis_submitter?(@submitter)
+      Stevensed::SisInvitations.request!(@submitter, confirmed_attempt: params[:confirmed_attempt])
+      return redirect_back(fallback_location: submission_path(@submitter.submission),
+                           notice: Stevensed::SisInvitations.notice(@submitter))
+    end
+
     SendSubmitterInvitationEmailJob.perform_async('submitter_id' => @submitter.id)
 
     @submitter.sent_at ||= Time.current

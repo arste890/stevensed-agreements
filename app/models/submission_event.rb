@@ -74,7 +74,9 @@ class SubmissionEvent < ApplicationRecord
     stevensed_hold_placed: 'stevensed_hold_placed', # StevensED: litigation hold (INF-002 §4)
     stevensed_hold_released: 'stevensed_hold_released',
     stevensed_unsigned_copy_downloaded: 'stevensed_unsigned_copy_downloaded', # StevensED: copy kept before signing
-    stevensed_signed_as_official: 'stevensed_signed_as_official' # StevensED: staff signing for StevensED LLC
+    stevensed_signed_as_official: 'stevensed_signed_as_official', # StevensED: staff signing for StevensED LLC
+    # StevensED: Agreements countersigned a SIS form for StevensED LLC (Stevensed::SisCountersign)
+    stevensed_countersigned_automatically: 'stevensed_countersigned_automatically'
   }, scope: false
 
   private

@@ -72,7 +72,7 @@ class TemplatesController < ApplicationController
   def destroy
     notice =
       if params[:permanently].in?(['true', true])
-        @template.destroy!
+        Stevensed::SisLifecycle.remove_template!(@template)
 
         I18n.t('template_has_been_removed')
       else
@@ -88,6 +88,8 @@ class TemplatesController < ApplicationController
     else
       redirect_back(fallback_location: root_path, notice:)
     end
+  rescue Stevensed::SisLifecycle::Refused => e
+    redirect_back(fallback_location: templates_archived_index_path, alert: e.message)
   end
 
   private

@@ -105,11 +105,13 @@ en:
     # StevensED: record lifecycle events (Stevensed::Records)
     submission_event_names:
       stevensed_superseded_by_html: '<b>Superseded</b> by envelope %{envelope} (version %{version}), signed by %{submitter_name}'
+      stevensed_superseded_by_staff_html: '<b>Superseded</b> by envelope %{envelope} (version %{version}), recorded by %{user}'
       stevensed_archived_by_html: '<b>Archived</b> by %{user}. Reason: %{reason}'
       stevensed_unarchived_by_html: '<b>Restored to active</b> by %{user}'
       stevensed_hold_placed_by_html: '<b>Litigation hold placed</b> by %{user}. Note: %{note}'
       stevensed_hold_released_by_html: '<b>Litigation hold released</b> by %{user}'
       stevensed_unsigned_copy_downloaded_html: '<b>Copy downloaded before signing</b> by %{submitter_name}: %{files}'
+      stevensed_countersigned_automatically_html: '<b>Countersigned automatically for StevensED LLC</b>, printed name %{name}. %{basis}. Request %{request_id}'
       stevensed_signed_as_official_html: '<b>Signed for StevensED LLC as authorized official</b> (%{name}, %{role}); consumer e-records consent not applicable (%{basis})'
   stevensed:
     download_choices: Download choices
@@ -186,13 +188,63 @@ en:
         duplicate: Duplicate
         withdrawn: Withdrawn or revoked
         replaced_by_paper: Replaced by a paper record
+        replaced_version: Replaced by a newer version of the form
+        wrong_age_version: The date of birth entered is for a different version of the form
         other: Other
       envelope: envelope %{id}
       superseded_by: Superseded by envelope %{envelope}
       archived_reason: 'Archived: %{reason}'
       reason_only: 'Reason: %{reason}'
       earlier_version: Signed on an earlier form version
-      superseded_notice_html: Superseded by %{link}, which the same signer completed on version %{version}. This record stays retrievable here.
+      superseded_notice_html: Replaced by %{link}, a newer version (%{version}). The signer can still open this record.
+      replacement_title:
+        one: Does the newer record replace this one?
+        other: Does one of these newer records replace this one?
+      replacement_source:
+        one: Both came from the same email address.
+        other: All came from the same email address.
+      replacement_check:
+        one: Two people can share an address, so check that the same person signed, even if a name changed.
+        other: Check that everyone has signed.
+      replacement_check_same:
+        one: Two people can share an address, so check that the same person signed for the same %{same}, even if a name changed.
+        other: Check that they are for the same %{same}, and that everyone has signed.
+      replacement_leave:
+        one: If not, leave this record as it is.
+        other: Select the one that replaces this record, or leave this record as it is.
+      replacement_same:
+        student: student
+        term: term
+        invoice: invoice
+        year: academic year
+        course: course
+      replacement_scope:
+        term: Term
+        invoice: Invoice
+        year: Academic year
+        course: Course
+      replacement_this: This record
+      replacement_newer: Newer record
+      replacement_version: Version
+      replacement_signed: Signed
+      replacement_signer:
+        one: Signer
+        other: Signers
+      replacement_student: Student
+      replacement_no_name: No name on record
+      replacement_no_value: Not on record
+      replacement_differs: Differs from this record
+      replacement_missing:
+        one: '%{names} has not signed'
+        other: '%{names} have not signed'
+      replacement_open_label: Open %{reference} in a new tab
+      replacement_submit: Mark as replaced by the selected record
+      replacement_submit_named: Mark as replaced by %{reference}
+      replacement_after:
+        one: This record moves to Archived. Its signer can still open it, and you can restore it later.
+        other: This record moves to Archived. Its signers can still open it, and you can restore it later.
+      replacement_saved: This record is marked as replaced.
+      replacement_not_found: Choose a newer signed version of this form.
       archived_notice: 'Archived by %{user}. Reason: %{reason}'
       archived_notice_plain: This record is archived. It stays retrievable here.
       archived_marker: Archived
@@ -472,6 +524,7 @@ en:
       signature_method_typed: Adopted by typing the name
       signature_method_drawn: Drawn by hand
       signature_method_upload: Adopted by uploading an image
+      signature_method_automatic: Applied automatically by StevensED Agreements
       signature_method_unknown: Method of adoption not recorded
       sent_by_system: Sent by StevensED Agreements (system)
       system_event: Recorded by StevensED Agreements (system)

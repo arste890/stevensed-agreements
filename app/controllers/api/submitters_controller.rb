@@ -47,28 +47,21 @@ module Api
         purpose: :api
       )
 
-      Submissions::CreateFromSubmitters.maybe_set_template_fields(submission, [normalized_params],
-                                                                  default_submitter_uuid: @submitter.uuid)
-
-      assign_submitter_attrs(@submitter, normalized_params)
-
-      ApplicationRecord.transaction do
-        Submissions::NormalizeParamUtils.save_default_value_attachments!(new_attachments, [@submitter])
-
-        @submitter.save!
-
-        @submitter.submission.save!
-
-        if @submitter.completed_at?
-          Submitters::SubmitValues.maybe_invite_via_field(@submitter, request)
-          SubmissionEvents.create_with_tracking_data(@submitter, 'api_complete_form', request)
-        end
+      # StevensED: the SIS supplies the signer and request identifiers used by the consent check and events.
+      if normalized_params[:completed] && !Stevensed::Consents.may_be_finished_for?(@submitter)
+        return render json: { error: Stevensed::Consents::SIGNER_MUST_FINISH }, status: :unprocessable_content
       end
+
+      corrected = save_submitter!(submission, normalized_params, new_attachments)
 
       if @submitter.completed_at?
         is_last = Submissions.maybe_update_completed_at(@submitter.submission)
 
         ProcessSubmitterCompletionJob.perform_async('submitter_id' => @submitter.id, 'is_last' => is_last)
+      elsif corrected
+        Stevensed::SisInvitations.queue_correction(@submitter)
+      elsif normalized_params[:send_email] && Stevensed::Sis.sis_submitter?(@submitter)
+        Stevensed::SisInvitations.request!(@submitter)
       elsif normalized_params[:send_email] || normalized_params[:send_sms]
         Submitters.send_signature_requests([@submitter])
       end
@@ -98,6 +91,35 @@ module Api
     end
 
     private
+
+    def save_submitter!(submission, normalized_params, new_attachments)
+      corrected = false
+      ApplicationRecord.transaction do
+        if Stevensed::Sis.sis_submitter?(@submitter)
+          Stevensed::Sis.lock_for_signature!(@submitter)
+          @submitter.lock!
+          submission.reload
+          @submitter.submission = submission
+        end
+
+        Submissions::CreateFromSubmitters.maybe_set_template_fields(submission, [normalized_params],
+                                                                    default_submitter_uuid: @submitter.uuid)
+        assign_submitter_attrs(@submitter, normalized_params)
+        corrected = Stevensed::SisInvitations.correct_address(@submitter)
+
+        Submissions::NormalizeParamUtils.save_default_value_attachments!(new_attachments, [@submitter])
+
+        @submitter.save!
+
+        @submitter.submission.save!
+
+        if @submitter.completed_at?
+          Submitters::SubmitValues.maybe_invite_via_field(@submitter, request)
+          SubmissionEvents.create_with_tracking_data(@submitter, 'api_complete_form', request)
+        end
+      end
+      corrected
+    end
 
     def maybe_return_submitter_error
       if @submitter.completed_at? || @submitter.submission.completed_at?
@@ -142,7 +164,7 @@ module Api
       values = values.except(phone_field_uuid)
 
       submitter.values = submitter.values.merge(values) if values.present?
-      submitter.metadata = attrs[:metadata] if attrs.key?(:metadata)
+      submitter.metadata = attrs[:metadata] if attrs.key?(:metadata) && !Stevensed::Sis.sis_submitter?(submitter)
 
       maybe_assign_completed_attributes(submitter, attrs)
 
@@ -217,7 +239,13 @@ module Api
     def assign_preferences(submitter, attrs)
       submitter_preferences = Submitters.normalize_preferences(submitter.account, current_user, attrs)
 
-      submitter.preferences['default_values'] = attrs[:values].to_unsafe_h if attrs[:values].present?
+      if attrs[:values].present?
+        defaults = attrs[:values].to_unsafe_h
+        if Stevensed::Sis.sis_submitter?(submitter)
+          defaults = submitter.preferences['default_values'].to_h.merge(defaults)
+        end
+        submitter.preferences['default_values'] = defaults
+      end
 
       if submitter_preferences.key?('send_email')
         submitter.preferences['send_email'] = submitter_preferences['send_email']

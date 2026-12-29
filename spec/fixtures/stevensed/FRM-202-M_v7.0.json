@@ -1,0 +1,442 @@
+{
+  "name": "Tuition Payment Plan Agreement (FRM-202-M, Version 7.0)",
+  "pdf": "forms/pdf/FRM-202-M_v7.0.pdf",
+  "pdfSha256": "cbad16b47b67dbd72c2eb0285937ba60d524b75a0d07e8daaa46c163e7e7da59",
+  "fields": [
+    {
+      "name": "1. Student",
+      "type": "text",
+      "role": "StevensED",
+      "required": true,
+      "areas": [
+        {
+          "page": 1,
+          "x": 248.09,
+          "y": 320.27,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "1. Payer 1 full name",
+      "type": "text",
+      "role": "StevensED",
+      "required": true,
+      "areas": [
+        {
+          "page": 1,
+          "x": 248.09,
+          "y": 342,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "1. Payer 2 full name (if any)",
+      "type": "text",
+      "role": "StevensED",
+      "required": false,
+      "areas": [
+        {
+          "page": 1,
+          "x": 248.09,
+          "y": 363.73,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "1. Academic Term",
+      "type": "text",
+      "role": "StevensED",
+      "required": true,
+      "areas": [
+        {
+          "page": 1,
+          "x": 248.09,
+          "y": 385.45,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "1. Date the Term's FRM-201 was confirmed",
+      "type": "date",
+      "role": "StevensED",
+      "required": true,
+      "areas": [
+        {
+          "page": 1,
+          "x": 248.09,
+          "y": 407.18,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ],
+      "preferences": {
+        "format": "MM/DD/YYYY"
+      }
+    },
+    {
+      "name": "1. Amount due on the Term invoice (after assistance and credits)",
+      "type": "text",
+      "role": "StevensED",
+      "required": false,
+      "areas": [
+        {
+          "page": 1,
+          "x": 261.36,
+          "y": 432.02,
+          "w": 49.99,
+          "h": 10.99
+        }
+      ]
+    },
+    {
+      "name": "1. Term invoice number",
+      "type": "text",
+      "role": "StevensED",
+      "required": true,
+      "areas": [
+        {
+          "page": 1,
+          "x": 248.09,
+          "y": 459.14,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "1. Term invoice date",
+      "type": "date",
+      "role": "StevensED",
+      "required": true,
+      "areas": [
+        {
+          "page": 1,
+          "x": 248.09,
+          "y": 480.87,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ],
+      "preferences": {
+        "format": "MM/DD/YYYY"
+      }
+    },
+    {
+      "name": "2. Payment 1 (due on or before the Tuition Payment Due date)",
+      "type": "text",
+      "role": "StevensED",
+      "required": false,
+      "areas": [
+        {
+          "page": 1,
+          "x": 444.15,
+          "y": 568.44,
+          "w": 49.99,
+          "h": 10.99
+        }
+      ]
+    },
+    {
+      "name": "2. Payment 1 (due on or before the Tuition Payment Due date) — Due date",
+      "type": "date",
+      "role": "StevensED",
+      "required": false,
+      "areas": [
+        {
+          "page": 1,
+          "x": 501.27,
+          "y": 565.32,
+          "w": 48.41,
+          "h": 20.23
+        }
+      ],
+      "preferences": {
+        "format": "MM/DD/YYYY"
+      }
+    },
+    {
+      "name": "2. Payment 2",
+      "type": "text",
+      "role": "StevensED",
+      "required": false,
+      "areas": [
+        {
+          "page": 1,
+          "x": 444.15,
+          "y": 590.17,
+          "w": 49.99,
+          "h": 10.99
+        }
+      ]
+    },
+    {
+      "name": "2. Payment 2 — Due date",
+      "type": "date",
+      "role": "StevensED",
+      "required": false,
+      "areas": [
+        {
+          "page": 1,
+          "x": 501.27,
+          "y": 587.05,
+          "w": 48.41,
+          "h": 20.23
+        }
+      ],
+      "preferences": {
+        "format": "MM/DD/YYYY"
+      }
+    },
+    {
+      "name": "2. Payment 3",
+      "type": "text",
+      "role": "StevensED",
+      "required": false,
+      "areas": [
+        {
+          "page": 1,
+          "x": 444.15,
+          "y": 611.89,
+          "w": 49.99,
+          "h": 10.99
+        }
+      ]
+    },
+    {
+      "name": "2. Payment 3 — Due date",
+      "type": "date",
+      "role": "StevensED",
+      "required": false,
+      "areas": [
+        {
+          "page": 1,
+          "x": 501.27,
+          "y": 608.78,
+          "w": 48.41,
+          "h": 20.23
+        }
+      ],
+      "preferences": {
+        "format": "MM/DD/YYYY"
+      }
+    },
+    {
+      "name": "2. Payment 4",
+      "type": "text",
+      "role": "StevensED",
+      "required": false,
+      "areas": [
+        {
+          "page": 1,
+          "x": 444.15,
+          "y": 633.62,
+          "w": 49.99,
+          "h": 10.99
+        }
+      ]
+    },
+    {
+      "name": "2. Payment 4 — Due date",
+      "type": "date",
+      "role": "StevensED",
+      "required": false,
+      "areas": [
+        {
+          "page": 1,
+          "x": 501.27,
+          "y": 630.5,
+          "w": 48.41,
+          "h": 20.23
+        }
+      ],
+      "preferences": {
+        "format": "MM/DD/YYYY"
+      }
+    },
+    {
+      "name": "2. Total (must equal the amount due above last payment no later than the last day of the T",
+      "type": "text",
+      "role": "StevensED",
+      "required": false,
+      "areas": [
+        {
+          "page": 1,
+          "x": 444.15,
+          "y": 655.35,
+          "w": 49.99,
+          "h": 10.99
+        }
+      ]
+    },
+    {
+      "name": "2. Total (must equal the amount due above last payment no later than the last day of the T (2)",
+      "type": "date",
+      "role": "StevensED",
+      "required": false,
+      "areas": [
+        {
+          "page": 1,
+          "x": 501.27,
+          "y": 652.23,
+          "w": 48.41,
+          "h": 28.73
+        }
+      ],
+      "preferences": {
+        "format": "MM/DD/YYYY"
+      }
+    },
+    {
+      "name": "Payer 1 — Signature",
+      "type": "signature",
+      "role": "Payer 1",
+      "required": true,
+      "areas": [
+        {
+          "page": 4,
+          "x": 61.2,
+          "y": 334.1,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    },
+    {
+      "name": "Payer 1 — Date",
+      "type": "date",
+      "role": "Payer 1",
+      "required": true,
+      "areas": [
+        {
+          "page": 4,
+          "x": 372.83,
+          "y": 334.1,
+          "w": 177.96,
+          "h": 22
+        }
+      ],
+      "preferences": {
+        "format": "MM/DD/YYYY"
+      }
+    },
+    {
+      "name": "Payer 1 — Printed name",
+      "type": "text",
+      "role": "Payer 1",
+      "required": true,
+      "areas": [
+        {
+          "page": 4,
+          "x": 61.2,
+          "y": 371.85,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    },
+    {
+      "name": "Payer 2 — Signature",
+      "type": "signature",
+      "role": "Payer 2",
+      "required": false,
+      "areas": [
+        {
+          "page": 4,
+          "x": 61.2,
+          "y": 444.7,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    },
+    {
+      "name": "Payer 2 — Date",
+      "type": "date",
+      "role": "Payer 2",
+      "required": false,
+      "areas": [
+        {
+          "page": 4,
+          "x": 372.83,
+          "y": 444.7,
+          "w": 177.96,
+          "h": 22
+        }
+      ],
+      "preferences": {
+        "format": "MM/DD/YYYY"
+      }
+    },
+    {
+      "name": "Payer 2 — Printed name",
+      "type": "text",
+      "role": "Payer 2",
+      "required": false,
+      "areas": [
+        {
+          "page": 4,
+          "x": 61.2,
+          "y": 482.45,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    },
+    {
+      "name": "StevensED — Signature",
+      "type": "signature",
+      "role": "StevensED",
+      "required": true,
+      "areas": [
+        {
+          "page": 4,
+          "x": 61.2,
+          "y": 541.96,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    },
+    {
+      "name": "StevensED — Date",
+      "type": "date",
+      "role": "StevensED",
+      "required": true,
+      "areas": [
+        {
+          "page": 4,
+          "x": 372.83,
+          "y": 541.96,
+          "w": 177.96,
+          "h": 22
+        }
+      ],
+      "preferences": {
+        "format": "MM/DD/YYYY"
+      }
+    },
+    {
+      "name": "StevensED — Printed name",
+      "type": "text",
+      "role": "StevensED",
+      "required": true,
+      "areas": [
+        {
+          "page": 4,
+          "x": 61.2,
+          "y": 579.7,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    }
+  ]
+}

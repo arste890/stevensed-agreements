@@ -96,14 +96,19 @@ class Submission < ApplicationRecord
 
   scope :active, -> { where(archived_at: nil) }
   scope :archived, -> { where.not(archived_at: nil) }
-  scope :non_expired, -> { where(expire_at: nil).or(where(expire_at: Time.current..)) }
+  # StevensED: a SIS form that the whole family signed never expires (expired?), here as on the signing page.
+  scope :non_expired, lambda {
+    where(expire_at: nil).or(where(expire_at: Time.current..)).or(where(id: Stevensed::Sis.signed_past_expiry_ids))
+  }
   scope :pending, -> { non_expired.where(completed_at: nil) }
   scope :completed, -> { where.not(completed_at: nil) }
   scope :declined, lambda {
     where(Submitter.where(Submitter.arel_table[:submission_id].eq(Submission.arel_table[:id]))
                    .where.not(declined_at: nil).limit(1).arel.exists)
   }
-  scope :expired, -> { where(expire_at: ..Time.current).where(completed_at: nil) }
+  scope :expired, lambda {
+    where(expire_at: ..Time.current, completed_at: nil).where.not(id: Stevensed::Sis.signed_past_expiry_ids)
+  }
 
   scope :select_for_list, lambda {
     select(:id, :name, :created_by_user_id, :account_id, :completed_at,
@@ -126,8 +131,9 @@ class Submission < ApplicationRecord
     preserved: 'preserved'
   }, scope: false, prefix: true
 
+  # StevensED: the date limits the family. A SIS form that they signed in time stays open for StevensED.
   def expired?
-    expire_at && expire_at <= Time.current
+    expire_at && expire_at <= Time.current && !Stevensed::Sis.family_signed?(self)
   end
 
   def schema_documents

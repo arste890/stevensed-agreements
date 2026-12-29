@@ -21,6 +21,15 @@ Rails.application.routes.draw do
   post '/upload_spreadsheet', to: 'upload_spreadsheets#create' # StevensED bulk send
   get '/stevensed/identity/events', to: 'stevensed_identity#events' # StevensED: auth.stevensed.org reconcile
   post '/stevensed/identity/envelopes', to: 'stevensed_identity#create_envelope' # StevensED: Send for signature
+  # StevensED: the SIS signing channel (contracts/sis-agreements/v1)
+  post '/stevensed/sis/requests', to: 'stevensed_sis#create_request'
+  post '/stevensed/sis/requests/lookup', to: 'stevensed_sis#lookup_request'
+  post '/stevensed/sis/requests/retire', to: 'stevensed_sis#retire_request'
+  post '/stevensed/sis/submitters/:id/embed', to: 'stevensed_sis#embed'
+  post '/stevensed/sis/submitters/:id/email', to: 'stevensed_sis#email'
+  post '/stevensed/sis/submissions/:id/void', to: 'stevensed_sis#void'
+  post '/stevensed/sis/submissions/:id/withdraw-access', to: 'stevensed_sis#withdraw_access'
+  get '/stevensed/sis/events', to: 'stevensed_sis#events'
 
   get 'up' => 'rails/health#show'
   get 'manifest.json' => 'pwa#manifest', format: false, defaults: { format: :json }
@@ -81,6 +90,7 @@ Rails.application.routes.draw do
   resources :submissions, only: %i[index], controller: 'submissions_dashboard'
   resources :submissions, only: %i[show destroy] do
     resources :unarchive, only: %i[create], controller: 'submissions_unarchive'
+    resource :replacement, only: %i[create], controller: 'submissions_replacement' # StevensED
     resource :litigation_hold, only: %i[new create destroy], controller: 'submissions_litigation_hold' # StevensED
     resources :events, only: %i[index], controller: 'submission_events'
     resources :download, only: %i[index], controller: 'submissions_download'
@@ -171,6 +181,7 @@ Rails.application.routes.draw do
     resources :delegate, only: %i[create], controller: 'submit_form_delegate'
     resources :invite, only: %i[create], controller: 'submit_form_invite'
     resources :metadata, only: %i[index], controller: 'submit_form_metadata'
+    resource :sign_out, only: %i[create], controller: 'submit_form_sign_out' # StevensED
     resource :click_email, only: %i[create], controller: 'submit_form_click_email'
     resources :view, only: %i[create], controller: 'submit_form_view'
     resources :upload, only: %i[create], controller: 'submit_form_upload'

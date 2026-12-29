@@ -7,7 +7,8 @@ module Stevensed
   #   - the version in effect today (the highest version whose effective date has passed), and
   #   - each version that takes effect later (the highest version for each future effective date).
   # Missing versions are created as templates (PDF and field map, both checked against the published SHA-256).
-  # Templates for superseded versions are archived; documents already sent are not affected. Existing templates
+  # Templates for superseded versions are archived; signed documents are not affected, and SIS forms the family has
+  # not signed are archived with them (Stevensed::SisEvents.archive_replaced!). Existing templates
   # are never edited: a version is immutable, and a new version arrives as a new template.
   #
   # Run: Stevensed::PolicySync.call(apply: false) for a plan, apply: true to make the changes.
@@ -43,7 +44,10 @@ module Stevensed
       if apply
         author = account.users.where(role: User::ADMIN_ROLE).order(:id).first
         to_create.each { |item| create_template(account, author, item, http) }
-        to_archive.each { |template| template.update!(archived_at: Time.current) }
+        to_archive.each do |template|
+          SisEvents.archive_replaced!(template) # first, so a run that stops here covers it again next time
+          template.update!(archived_at: Time.current)
+        end
         to_describe.each { |template, item| describe_forms(template, item) }
       end
 

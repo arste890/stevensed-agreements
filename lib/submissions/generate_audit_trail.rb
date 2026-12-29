@@ -321,7 +321,10 @@ module Submissions
 
         next if submitter.blank?
 
-        submission_events = submission.submission_events.select { |e| e.submitter_id == submitter.id }
+        last_previous = Stevensed::SisInvitations.previous_event_id(submitter)
+        submission_events = submission.submission_events.select do |event|
+          event.submitter_id == submitter.id && event.id > last_previous
+        end
 
         delegated_event = submission_events.select(&:delegate_form?).max_by(&:event_timestamp)
 
@@ -508,8 +511,9 @@ module Submissions
               image_box = layout.image_box(io, width:, height:, margin: [2, 0, 2, 0])
 
               if field['type'].in?(%w[signature initials])
-                method = attachment.metadata.to_h['signature_method']
-                caption = t(:"signature_method_#{method.presence_in(%w[typed drawn upload]) || 'unknown'}")
+                method = submitter.metadata.to_h[Stevensed::SisEvents::COUNTERSIGNED_KEY] || # "automatic"
+                         attachment.metadata.to_h['signature_method']
+                caption = t(:"signature_method_#{method.presence_in(%w[typed drawn upload automatic]) || 'unknown'}")
 
                 [image_box, layout.text_box(caption, font_size: TYPE[:meta], fill_color: MUTED),
                  (if with_signature_id
@@ -585,10 +589,12 @@ module Submissions
 
         submitter = submission.submitters.find { |e| e.id == event.submitter_id }
         versions = submitter_versions_index[submitter.id] || []
-        active_version = versions.find { |v| v.created_at > event.event_timestamp }
+        active_version = Stevensed::SisInvitations.version_for(versions, event)
 
         submitter_name =
-          if event.event_type.to_s.match?(/sms|phone/)
+          if active_version&.sis_last_event_id && active_version.email.present?
+            active_version.email
+          elsif event.event_type.to_s.match?(/sms|phone/)
             event.data['phone'] || active_version&.phone || submitter.phone
           else
             active_version&.name || active_version&.email || active_version&.phone ||

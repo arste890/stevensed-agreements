@@ -16,6 +16,14 @@ class SubmitFormEsignConsentController < ApplicationController
       return render json: { error: 'This envelope can no longer be signed.' }, status: :unprocessable_content
     end
 
+    Stevensed::Sis.with_current_link(@submitter) { process_consent }
+  rescue Submitters::SubmitValues::ValidationError => e
+    render json: { error: e.message }, status: :unprocessable_content
+  end
+
+  private
+
+  def process_consent
     case params[:step]
     when 'dob' then submit_dob
     when 'consent' then open_consent
@@ -24,8 +32,6 @@ class SubmitFormEsignConsentController < ApplicationController
     else render json: { error: 'Unknown step.' }, status: :unprocessable_content
     end
   end
-
-  private
 
   def submit_dob
     dob = parse_dob
@@ -59,12 +65,28 @@ class SubmitFormEsignConsentController < ApplicationController
   def accept_checkbox
     return render json: { error: 'Tick the box to agree.' }, status: :unprocessable_content unless params[:agree] == '1'
 
-    unless Stevensed::Consents.accepted?(@submitter)
+    gate = checkbox_gate
+
+    unless gate.in?(%i[checkbox none])
+      return render json: { error: Stevensed::Consents::REQUIRED_MESSAGE }, status: :unprocessable_content
+    end
+
+    if gate == :checkbox
       Stevensed::Consents.accept!(@submitter, request, band: @submitter.metadata.to_h['stevensed_student_age'],
                                                        source: 'checkbox')
     end
 
     render json: { reload: true }
+  end
+
+  def checkbox_gate
+    unless Stevensed::Sis.sis_submitter?(@submitter)
+      return Stevensed::Consents.accepted?(@submitter) ? :none : :checkbox
+    end
+
+    # A minor on an SIS form may still need a parent to sign first.
+    Stevensed::Consents.prepare(@submitter, request, user: current_user,
+                                                     sso: Stevensed::Sso.session_for(session, current_user))
   end
 
   def request_paper

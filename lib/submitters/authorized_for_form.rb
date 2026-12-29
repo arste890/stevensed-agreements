@@ -9,7 +9,19 @@ module Submitters
     def call(submitter, current_user, request, with_order: false)
       pass_email_2fa?(submitter, request) &&
         pass_link_2fa?(submitter, current_user, request) &&
+        pass_signed_in_account?(submitter, current_user) &&
         (!with_order || pass_submitters_order?(submitter))
+    end
+
+    # StevensED: on a SIS form, someone signed in as another person cannot act for the signer. Signed out, the link
+    # identifies the signer. Staff may open the StevensED slot, which carries an office mailbox, not their own address.
+    def pass_signed_in_account?(submitter, current_user)
+      return true if current_user.nil? || !Stevensed::Sis.sis_submitter?(submitter)
+      return true if submitter.completed_at? || submitter.declined_at?
+      return true if current_user.email.to_s.strip.casecmp?(submitter.email.to_s.strip)
+
+      Stevensed::AgreementLinks.company_role?(submitter) && current_user.role != User::CLIENT_ROLE &&
+        current_user.account_id == submitter.account_id
     end
 
     def pass_submitters_order?(submitter)

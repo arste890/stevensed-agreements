@@ -31,33 +31,51 @@ class SubmittersController < ApplicationController
 
     submitter_preferences = Submitters.normalize_preferences(@submitter.account, current_user, params)
 
-    if submitter_preferences.key?('email_message_uuid')
-      @submitter.preferences['email_message_uuid'] = submitter_preferences['email_message_uuid']
+    corrected = false
+    saved = ApplicationRecord.transaction do
+      if Stevensed::Sis.sis_submitter?(@submitter)
+        submission.lock!
+        @submitter.lock!
+        @submitter.submission = submission
+        next false unless submitter_editable?(submission)
+      end
+
+      if submitter_preferences.key?('email_message_uuid')
+        @submitter.preferences['email_message_uuid'] = submitter_preferences['email_message_uuid']
+      end
+
+      assign_submitter_attrs(@submitter, submitter_params)
+      corrected = Stevensed::SisInvitations.correct_address(@submitter)
+      raise ActiveRecord::Rollback unless @submitter.save
+
+      submission.save! if corrected && submission.changed?
+      true
     end
 
-    assign_submitter_attrs(@submitter, submitter_params)
+    if saved
+      notice = maybe_resend_email_sms(@submitter, params, corrected:)
+      Stevensed::QueueOutage.tolerate('Recipient search') { SearchEntries.enqueue_reindex(@submitter) }
 
-    if @submitter.save
-      maybe_resend_email_sms(@submitter, params)
-
-      SearchEntries.enqueue_reindex(@submitter)
-
-      redirect_back fallback_location: submission_path(submission), notice: I18n.t('changes_have_been_saved')
+      redirect_back fallback_location: submission_path(submission), notice: notice || I18n.t('changes_have_been_saved')
     else
       redirect_back fallback_location: submission_path(submission), alert: I18n.t('unable_to_save')
     end
+  rescue Submitters::SubmitValues::ValidationError => e
+    redirect_back fallback_location: submission_path(submission), alert: e.message
   end
 
   private
 
   def submitter_editable?(submission)
-    !@submitter.submission_events.exists?(event_type: 'start_form') &&
+    !Stevensed::SisInvitations.current_events(@submitter).exists?(event_type: 'start_form') &&
       !@submitter.completed_at? && !@submitter.declined_at? && !submission.completed_at? &&
       !submission.archived_at? && !submission.expired? && !submission.template&.archived_at?
   end
 
-  def maybe_resend_email_sms(submitter, params)
-    if params[:send_email] == '1' && submitter.email.present?
+  def maybe_resend_email_sms(submitter, params, corrected:)
+    if corrected
+      notice = Stevensed::SisInvitations.queue_correction(submitter)
+    elsif params[:send_email] == '1' && submitter.email.present?
       is_sent_recently = Docuseal.multitenant? &&
                          EmailEvent.exists?(email: submitter.email,
                                             tag: %w[submitter_invitation submitter_view_invitation],
@@ -65,13 +83,18 @@ class SubmittersController < ApplicationController
                                             event_type: 'send',
                                             created_at: 4.hours.ago..Time.current)
 
-      SendSubmitterInvitationEmailJob.perform_async('submitter_id' => submitter.id) unless is_sent_recently
+      if !is_sent_recently && Stevensed::Sis.sis_submitter?(submitter)
+        notice = Stevensed::SisInvitations.notice(Stevensed::SisInvitations.request!(submitter))
+      elsif !is_sent_recently
+        SendSubmitterInvitationEmailJob.perform_async('submitter_id' => submitter.id)
+      end
     end
 
-    return if submitter.phone.blank?
-    return unless params[:send_sms] == '1'
+    if submitter.phone.present? && params[:send_sms] == '1'
+      SendSubmitterInvitationSmsJob.perform_async('submitter_id' => submitter.id)
+    end
 
-    SendSubmitterInvitationSmsJob.perform_async('submitter_id' => submitter.id)
+    notice
   end
 
   def assign_submitter_attrs(submitter, attrs)

@@ -1,0 +1,286 @@
+{
+  "name": "Term Registration Confirmation (FRM-201-M, Version 6.0)",
+  "pdf": "forms/pdf/FRM-201-M_v6.0.pdf",
+  "pdfSha256": "46e89c99e6f0c34a5f7ee095670ea1903e5fe3ec178c98c6cb256d58308b58a8",
+  "fields": [
+    {
+      "name": "1. Student legal name",
+      "type": "text",
+      "role": "StevensED",
+      "required": true,
+      "areas": [
+        {
+          "page": 1,
+          "x": 248.09,
+          "y": 289.23,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "1. Academic term",
+      "type": "text",
+      "role": "StevensED",
+      "required": true,
+      "areas": [
+        {
+          "page": 1,
+          "x": 248.09,
+          "y": 310.96,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "1. Course",
+      "type": "text",
+      "role": "StevensED",
+      "required": true,
+      "areas": [
+        {
+          "page": 1,
+          "x": 248.09,
+          "y": 332.68,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "1. Lesson length",
+      "type": "text",
+      "role": "StevensED",
+      "required": true,
+      "areas": [
+        {
+          "page": 1,
+          "x": 248.09,
+          "y": 354.41,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "1. Weekly lesson day and time",
+      "type": "text",
+      "role": "StevensED",
+      "required": true,
+      "areas": [
+        {
+          "page": 1,
+          "x": 248.09,
+          "y": 376.14,
+          "w": 301.59,
+          "h": 20.23
+        }
+      ]
+    },
+    {
+      "name": "1. Last day to withdraw (Academic Calendar, as published when registration opened)",
+      "type": "text",
+      "role": "StevensED",
+      "required": true,
+      "areas": [
+        {
+          "page": 1,
+          "x": 248.09,
+          "y": 397.86,
+          "w": 301.59,
+          "h": 28.73
+        }
+      ]
+    },
+    {
+      "name": "1. Delivery and location (online / studio / student's home or other location)",
+      "type": "text",
+      "role": "StevensED",
+      "required": true,
+      "areas": [
+        {
+          "page": 1,
+          "x": 248.09,
+          "y": 428.1,
+          "w": 301.59,
+          "h": 28.73
+        }
+      ]
+    },
+    {
+      "name": "1. Term tuition (BUR-001 Appendix A)",
+      "type": "text",
+      "role": "StevensED",
+      "required": false,
+      "areas": [
+        {
+          "page": 1,
+          "x": 261.36,
+          "y": 461.45,
+          "w": 49.99,
+          "h": 10.99
+        }
+      ]
+    },
+    {
+      "name": "1. Fees for this term (registration, Praxis, technology, and in-home travel per lesson, if",
+      "type": "text",
+      "role": "StevensED",
+      "required": false,
+      "areas": [
+        {
+          "page": 1,
+          "x": 248.09,
+          "y": 478.07,
+          "w": 301.59,
+          "h": 39.98
+        }
+      ]
+    },
+    {
+      "name": "Payer 1 — Signature",
+      "type": "signature",
+      "role": "Payer 1",
+      "required": true,
+      "areas": [
+        {
+          "page": 3,
+          "x": 61.2,
+          "y": 343.16,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    },
+    {
+      "name": "Payer 1 — Date",
+      "type": "date",
+      "role": "Payer 1",
+      "required": true,
+      "areas": [
+        {
+          "page": 3,
+          "x": 372.83,
+          "y": 343.16,
+          "w": 177.96,
+          "h": 22
+        }
+      ],
+      "preferences": {
+        "format": "MM/DD/YYYY"
+      }
+    },
+    {
+      "name": "Payer 1 — Printed name",
+      "type": "text",
+      "role": "Payer 1",
+      "required": true,
+      "areas": [
+        {
+          "page": 3,
+          "x": 61.2,
+          "y": 380.91,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    },
+    {
+      "name": "Payer 2 — Signature",
+      "type": "signature",
+      "role": "Payer 2",
+      "required": false,
+      "areas": [
+        {
+          "page": 3,
+          "x": 61.2,
+          "y": 453.76,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    },
+    {
+      "name": "Payer 2 — Date",
+      "type": "date",
+      "role": "Payer 2",
+      "required": false,
+      "areas": [
+        {
+          "page": 3,
+          "x": 372.83,
+          "y": 453.76,
+          "w": 177.96,
+          "h": 22
+        }
+      ],
+      "preferences": {
+        "format": "MM/DD/YYYY"
+      }
+    },
+    {
+      "name": "Payer 2 — Printed name",
+      "type": "text",
+      "role": "Payer 2",
+      "required": false,
+      "areas": [
+        {
+          "page": 3,
+          "x": 61.2,
+          "y": 491.51,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    },
+    {
+      "name": "StevensED — Signature",
+      "type": "signature",
+      "role": "StevensED",
+      "required": true,
+      "areas": [
+        {
+          "page": 3,
+          "x": 61.2,
+          "y": 551.02,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    },
+    {
+      "name": "StevensED — Date",
+      "type": "date",
+      "role": "StevensED",
+      "required": true,
+      "areas": [
+        {
+          "page": 3,
+          "x": 372.83,
+          "y": 551.02,
+          "w": 177.96,
+          "h": 22
+        }
+      ],
+      "preferences": {
+        "format": "MM/DD/YYYY"
+      }
+    },
+    {
+      "name": "StevensED — Printed name",
+      "type": "text",
+      "role": "StevensED",
+      "required": true,
+      "areas": [
+        {
+          "page": 3,
+          "x": 61.2,
+          "y": 588.76,
+          "w": 293.64,
+          "h": 22
+        }
+      ]
+    }
+  ]
+}

@@ -118,6 +118,10 @@ export default {
       }).then((response) => {
         if (response.status === 200) {
           this.$emit('success')
+        } else {
+          return response.json().catch(() => ({})).then(({ error }) => { // StevensED: say why it was refused
+            if (error) alert(error)
+          })
         }
       }).finally(() => {
         this.isSubmitting = false

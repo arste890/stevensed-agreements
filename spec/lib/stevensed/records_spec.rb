@@ -31,6 +31,30 @@ describe Stevensed::Records do
   describe '.supersede_earlier!' do
     let(:contact) { build(:submitter).email }
 
+    it 'keeps ordinary replacement independent of the SIS signer name check' do
+      earlier = signed(old_template, contact, student_id: 'S1')
+      newer = signed(new_template, contact, student_id: 'S1')
+      earlier.submitters.min_by(&:id).update!(name: 'Sample One')
+      newer.submitters.min_by(&:id).update!(name: 'Sample Two')
+
+      expect(described_class.newer_versions(earlier.reload)).to be_empty
+      expect(described_class.supersede_earlier!(newer.reload)).to eq([earlier])
+    end
+
+    %i[earlier newer].each do |origin|
+      it "requires the signer match when only the #{origin} form came from the SIS" do
+        earlier = signed(old_template, contact, student_id: 'S1')
+        newer = signed(new_template, contact, student_id: 'S1')
+        signer = (origin == :earlier ? earlier : newer).submitters.min_by(&:id)
+        signer.update!(metadata: signer.metadata.merge(Stevensed::Sis::SIS_KEY => true))
+        earlier.submitters.min_by(&:id).update!(name: 'Sample One')
+        newer.submitters.min_by(&:id).update!(name: 'Sample Two')
+
+        expect(described_class.supersede_earlier!(newer.reload)).to be_empty
+        expect(earlier.reload.archived_at).to be_nil
+      end
+    end
+
     it 'keeps siblings, twins, changed names and unknown students active' do
       birth = '2017-04-01'
       older = [
@@ -147,6 +171,23 @@ describe Stevensed::Records do
       newer = signed(form_template('2.0', 'FRM-102-M'), contact, student: nil)
 
       expect(described_class.supersede_earlier!(newer)).to eq([earlier])
+    end
+
+    it 'checks the second student on a SIS FRM-104 even with matching IDs and signers' do
+      fields = ['1. Student 1 legal name', '1. Student 2 legal name (if any)']
+      sign = lambda do |version, second|
+        template = form_template(version, 'FRM-104-M', fields)
+        metadata = { Stevensed::Sis::SIS_KEY => true, Stevensed::Sis::STUDENT_ID_KEY => 'S1' }
+        values = { fields.first => 'Sample One', fields.last => second }
+        form = stevensed_envelope(template, family_email: contact, staff_email: staff.email, values:, metadata:)
+        form.submitters.min_by(&:id).update!(name: 'Sample Parent')
+        form.reload
+      end
+      earlier = sign.call('1.0', 'Sample Two')
+
+      expect(described_class.supersede_earlier!(sign.call('2.0', 'Sample Three'))).to be_empty
+      expect(earlier.reload.archived_at).to be_nil
+      expect(described_class.supersede_earlier!(sign.call('2.0', 'Sample Two'))).to eq([earlier])
     end
 
     it 'requires the same set of students on FRM-104, in either order' do

@@ -23,7 +23,10 @@
       <%= svg_icon('archive', class: 'w-5 h-5') %>
       <span class="se-archived-banner__text">
         <% if stevensed_archive['kind'] == 'superseded' %>
-          <%= t('stevensed.records.superseded_notice_html', link: link_to(t('stevensed.records.envelope', id: stevensed_archive['superseded_by_submission_id']), submission_path(stevensed_archive['superseded_by_submission_id']), class: 'link'), version: stevensed_archive['superseded_by_version']) %>
+          <% newer_id = stevensed_archive['superseded_by_submission_id'] %>
+          <% newer = Submission.find_by(id: newer_id) %>
+          <% newer_label = newer ? Stevensed::Records.reference(newer) : t('stevensed.records.envelope', id: newer_id) %>
+          <%= t('stevensed.records.superseded_notice_html', link: link_to_if(newer, newer_label, submission_path(newer_id), class: 'link'), version: stevensed_archive['superseded_by_version']) %>
         <% elsif stevensed_archive['reason'].blank? %>
           <%= t('stevensed.records.archived_notice_plain') %>
         <% else %>
@@ -40,6 +43,9 @@
         </native-action>
       <% end %>
     </div>
+  <% end %>
+  <% if signed_in? && !local_assigns[:is_preview] && !turbo_native_app? && can?(:destroy, @submission) %>
+    <%= render 'submissions/stevensed_replacement', submission: @submission %>
   <% end %>
   <%# StevensED: on wide screens the record facts and the hold are in the record panel (left column); narrower screens show a compact summary and the hold here, above the document. %>
   <% if signed_in? && !local_assigns[:is_preview] && !turbo_native_app? %>
@@ -280,7 +286,7 @@
                     <%= (@submission.template_submitters || @submission.template.submitters).find { |e| e['uuid'] == submitter&.uuid }&.dig('name') || "#{(index + 1).ordinalize} Submitter" %>
                   </span>
                 </div>
-                <% if signed_in? && can?(:update, @submission) && submitter && !submitter.completed_at? && !@submission.completed_at? && !submitter.declined_at? && !@submission.archived_at? && !@submission.template&.archived_at? && !@submission.expired? && !submitter.start_form_submission_events.any? %>
+                <% if signed_in? && can?(:update, @submission) && submitter && !submitter.completed_at? && !@submission.completed_at? && !submitter.declined_at? && !@submission.archived_at? && !@submission.template&.archived_at? && !@submission.expired? && !Stevensed::SisInvitations.started?(submitter) %>
                   <span class="tooltip tooltip-left tooltip-no-touch" data-tip="<%= t('edit') %>">
                     <open-modal-mobile>
                       <%= link_to edit_submitter_path(submitter), class: 'shrink-0 inline md:hidden md:group-hover:inline', data: { turbo_frame: 'modal', native_modal: 'medium' }, aria: { label: t('edit_recipient') } do %>
@@ -368,7 +374,21 @@
               <%# StevensED: the signer's own actions share one row when they fit (Resend email, Sign in person), 36 px secondary buttons. %>
               <div class="se-signer-actions">
               <% if signed_in? && submitter && submitter.email && !submitter.completed_at && !@submission.completed_at? && !@submission.archived_at? && !@submission.template&.archived_at? && can?(:update, @submission) && (Docuseal.multitenant? || Accounts.can_send_emails?(current_account)) && !@submission.expired? && !submitter.declined_at? %>
-                <%= button_to button_title(title: submitter.sent_at? ? t('re_send_email') : t('send_email'), disabled_with: t('sending'), icon: svg_icon('mail_forward', class: 'w-4 h-4')), submitter_send_email_index_path(submitter), class: 'btn btn-sm btn-outline se-signer-action w-full', form: { class: 'se-signer-actions__item' } %>
+                <% uncertain = Stevensed::SisInvitations.uncertain?(submitter) %>
+                <% refused = submitter.sis_invitation_state == 'refused' %>
+                <% if refused %>
+                  <p class="text-sm w-full" role="status"><%= Stevensed::SisInvitations.notice(submitter) %></p>
+                <% end %>
+                <% confirm_retry = uncertain || refused %>
+                <% label = confirm_retry ? 'Send again' : (submitter.sent_at? ? t('re_send_email') : t('send_email')) %>
+                <% warning = "We can't tell whether this email arrived. Sending again may give the signer two copies of the same link." %>
+                <% warning = 'Send another invitation to this address after four failed attempts?' if refused %>
+                <%= button_to button_title(title: label, disabled_with: t('sending'), icon: svg_icon('mail_forward', class: 'w-4 h-4')),
+                              submitter_send_email_index_path(submitter),
+                              class: 'btn btn-sm btn-outline se-signer-action w-full',
+                              form: { class: 'se-signer-actions__item' },
+                              params: confirm_retry ? { confirmed_attempt: submitter.updated_at.utc.iso8601(6) } : {},
+                              data: confirm_retry ? { turbo_confirm: warning } : {} %>
               <% end %>
               <% if signed_in? && submitter && submitter.phone && !submitter.completed_at && !@submission.completed_at? && !@submission.archived_at? && !@submission.template&.archived_at? && can?(:update, @submission) && !@submission.expired? && !submitter.declined_at? %>
                 <%= render 'submissions/send_sms_button', submitter: %>

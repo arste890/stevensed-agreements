@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "id": "agr_812_removed",
+  "type": "submission.removed",
+  "created_at": "2027-07-15T17:04:00Z",
+  "request_id": "sisreq_01JF3K9W2M7Q",
+  "submission": {
+    "id": 812
+  }
+}

@@ -37,6 +37,10 @@ module Stevensed
 
     Context = Struct.new(:audience, :variant, :packet, :minor_signer, :contains_consent, keyword_init: true)
 
+    SIGNER_MUST_FINISH = 'This signer has not accepted electronic records and signatures. ' \
+                         'The signer must finish the form on the signing page.'
+    REQUIRED_MESSAGE = 'Reload this page and complete the electronic records step before you sign.'
+
     module_function
 
     # -- Envelope classification ---------------------------------------------------------------------------------
@@ -141,10 +145,27 @@ module Stevensed
 
     def void!(submitter, ctx, band)
       submission = submitter.submission
-      submission.update!(archived_at: Time.current)
       voided = { 'student_age' => band, 'expected' => expected_label(ctx), 'at' => Time.current.iso8601 }
-      submitter.update!(metadata: submitter.metadata.to_h.merge('stevensed_voided' => voided))
-      Stevensed::ConsentMailer.wrong_version_email(submitter, AGE_BANDS.fetch(band), expected_label(ctx)).deliver_later!
+
+      unless Sis.sis_submitter?(submitter)
+        submission.update!(archived_at: Time.current)
+        submitter.update!(metadata: submitter.metadata.to_h.merge('stevensed_voided' => voided))
+        return ConsentMailer.wrong_version_email(submitter, AGE_BANDS.fetch(band), expected_label(ctx)).deliver_later!
+      end
+
+      submission.transaction do
+        submitter.update!(metadata: submitter.metadata.to_h.merge('stevensed_voided' => voided))
+        Records.archive!(submission, signer: submitter, event_type: 'stevensed_archived',
+                                     info: { 'kind' => 'wrong-age', 'reason' => 'wrong_age_version',
+                                             'user_name' => 'StevensED Agreements' })
+      end
+
+      # The link check can still hold an outer transaction. Keep the archive and event
+      # durable even when scheduling the alert fails.
+      ActiveRecord.after_all_transactions_commit do
+        SisEvents.enqueue_archived(submission)
+        QueueOutage.email(ConsentMailer.wrong_version_email(submitter, AGE_BANDS.fetch(band), expected_label(ctx)))
+      end
     end
 
     # -- Consent register ----------------------------------------------------------------------------------------
@@ -233,7 +254,7 @@ module Stevensed
     end
 
     # Opens (or reuses) a consent envelope for the signer and returns its submitter; it redirects back when signed.
-    def start_consent!(submitter, kind, return_url)
+    def start_consent!(submitter, kind, return_url, mark_as_sent: true)
       template = current_template(submitter.account, kind)
       return unless template
 
@@ -247,7 +268,7 @@ module Stevensed
 
       author = template.author || submitter.account.users.where(role: User::ADMIN_ROLE).order(:id).first
       submission = Submissions.create_from_emails(template:, user: author, emails: [submitter.email],
-                                                  source: 'invite', mark_as_sent: true).first
+                                                  source: 'invite', mark_as_sent:).first
       consent_submitter = submission.submitters.first
       email_field = template.fields.find { |f| f['name'].to_s.match?(RECORDS_EMAIL_FIELD) }
 
@@ -267,20 +288,57 @@ module Stevensed
       return found if found || submitter.metadata.to_h['stevensed_parent_consent_requested']
 
       parent = parents.first
-      if parent && (consent_submitter = start_consent!(parent, 'family_minor', nil))
-        Submissions.send_signature_requests([consent_submitter.submission])
-      else
-        Stevensed::ConsentMailer.parent_consent_missing_email(submitter).deliver_later!
+      consent = start_consent!(parent, 'family_minor', nil, mark_as_sent: false) if parent
+      ActiveRecord.after_all_transactions_commit do
+        request_parent_once(submitter, parent, consent)
       end
-      requested = { 'stevensed_parent_consent_requested' => Time.current.iso8601 }
-      submitter.update!(metadata: submitter.metadata.to_h.merge(requested))
       nil
+    end
+
+    # The consent must exist before a worker can read it. Two visits can get this
+    # far, so check both links and the latest mark under the original form lock.
+    def request_parent_once(student, parent, consent)
+      form = student.submission
+      form.with_lock do
+        next if form.archived_at? || form.expired?
+
+        current = form.submitters.lock.find(student.id)
+        next if current.slug != student.slug || current.completed_at? || current.declined_at?
+        next if current.metadata.to_h['stevensed_parent_consent_requested']
+        next if parent && !form.submitters.exists?(id: parent.id, slug: parent.slug, email: parent.email)
+        next unless queue_parent_request(current, consent)
+
+        requested = { 'stevensed_parent_consent_requested' => Time.current.iso8601 }
+        current.update!(metadata: current.metadata.to_h.merge(requested))
+      end
+    end
+
+    def queue_parent_request(student, consent)
+      return Stevensed::ConsentMailer.parent_consent_missing_email(student).deliver_later! unless consent
+
+      return unless Submitter.exists?(id: consent.id, email: consent.email, completed_at: nil, declined_at: nil)
+
+      SendSubmitterInvitationEmailJob.perform_async('submitter_id' => consent.id)
     end
 
     # -- Gate ----------------------------------------------------------------------------------------------------
 
     def accepted?(submitter)
-      submitter.submission_events.exists?(event_type: :accept_esign_consent)
+      SisInvitations.current_events(submitter).exists?(event_type: :accept_esign_consent)
+    end
+
+    # Only SIS requests require this extra server check on every completion path.
+    def may_finish?(submitter, user, sso: nil)
+      return true unless Sis.sis_submitter?(submitter)
+
+      accepted?(submitter) || (official?(submitter, user, sso:) && signed_as_official?(submitter))
+    end
+
+    # For an SIS request, staff and the API may finish only the office slot or a consenting signer.
+    def may_be_finished_for?(submitter)
+      return true unless Sis.sis_submitter?(submitter)
+
+      Sis.staff_role?(role_name(submitter)) || accepted?(submitter)
     end
 
     # Returns the gate state for the signing page, recording the acceptance when a consent is already on file:
@@ -340,7 +398,7 @@ module Stevensed
     end
 
     def signed_as_official?(submitter)
-      submitter.submission_events.exists?(event_type: :stevensed_signed_as_official)
+      SisInvitations.current_events(submitter).exists?(event_type: :stevensed_signed_as_official)
     end
 
     # Recorded once per signer, when the signing page would otherwise have shown the consent step.
@@ -358,7 +416,8 @@ module Stevensed
 
     def accept!(submitter, request, consent: nil, band: nil, via_parent: false, source: nil)
       data = { 'student_age' => band, 'source' => source || (consent ? 'on_file' : 'in_envelope'),
-               'via_parent' => via_parent || nil }
+               'via_parent' => via_parent || nil,
+               'student_age_on_record' => (true if band && Sis.sis_submitter?(submitter)) }
       if consent
         data.merge!('consent_form' => consent.label, 'consent_signed_at' => consent.signed_at.utc.iso8601,
                     'consent_envelope' => consent.submission_id, 'consent_id' => consent.id)
@@ -366,6 +425,29 @@ module Stevensed
       end
 
       SubmissionEvents.create_with_tracking_data(submitter, 'accept_esign_consent', request, data.compact)
+    end
+
+    # Keep the SIS prefill and age band, but no answers or electronic records from the old link.
+    def reset_signer(signer)
+      signer.assign_attributes(values: signer.preferences['default_values'].to_h.deep_dup,
+                               opened_at: nil, ip: nil, ua: nil, timezone: nil)
+      name = signer.metadata['stevensed_legal_name']
+      signer.metadata = signer.metadata.except('stevensed_legal_name', 'stevensed_parent_consent_requested',
+                                               'stevensed_paper_requested')
+      return if name.blank?
+
+      signer.name = nil if signer.name == name
+      submission = signer.submission
+      original = submission.template.fields.index_by { |field| field['uuid'] }
+      own_student_form = adult_student_signer?(signer)
+      fields = fields_for(submission).map do |field|
+        next field unless field['submitter_uuid'] == signer.uuid && field['type'] == 'text' &&
+                          field['default_value'] == name && legal_name_field?(field['name'], own_student_form)
+
+        keys = %w[readonly default_value]
+        field.except(*keys).merge(original[field['uuid']].to_h.slice(*keys))
+      end
+      submission.template_fields = fields
     end
 
     # The legal name on the consent becomes the signer's name: printed-name fields are filled and locked, and the
@@ -427,8 +509,10 @@ module Stevensed
         else
           "Electronic records consent: accepted #{at}"
         end
-      line += "\nStudent age confirmed: #{AGE_BANDS.fetch(data['student_age'], data['student_age'])}" if
-        data['student_age']
+      if data['student_age']
+        label = data['student_age_on_record'] ? 'Student age on record' : 'Student age confirmed'
+        line += "\n#{label}: #{AGE_BANDS.fetch(data['student_age'], data['student_age'])}"
+      end
 
       "#{line}\n"
     end
@@ -445,7 +529,9 @@ module Stevensed
 
     def request_paper!(submitter)
       submitter.update!(metadata: submitter.metadata.to_h.merge('stevensed_paper_requested' => Time.current.iso8601))
-      Stevensed::ConsentMailer.paper_request_email(submitter).deliver_later!
+      ActiveRecord.after_all_transactions_commit do
+        Stevensed::ConsentMailer.paper_request_email(submitter).deliver_later!
+      end
     end
   end
 end

@@ -42,6 +42,38 @@ describe Stevensed::Consents do
     create(:submitter, submission:, uuid:, account:, email:, name: 'Pat', esign_consent:)
   end
 
+  describe 'completion checks for SIS requests' do
+    it 'keeps both ordinary signing paths unchanged and checks the same role on an SIS form' do
+      signer = signer_for(frm103m, 'Parent')
+      expect(described_class.accepted?(signer)).to be(false)
+      expect(described_class.may_finish?(signer, nil)).to be(true)
+      expect(described_class.may_be_finished_for?(signer)).to be(true)
+
+      signer.update!(metadata: { Stevensed::Sis::SIS_KEY => true })
+      expect(described_class.may_finish?(signer, nil)).to be(false)
+      expect(described_class.may_be_finished_for?(signer)).to be(false)
+
+      SubmissionEvent.create!(submitter: signer, event_type: :accept_esign_consent, data: {})
+      expect(described_class.may_finish?(signer, nil)).to be(true)
+      expect(described_class.may_be_finished_for?(signer)).to be(true)
+    end
+
+    it 'archives the ordinary wrong-age version without an SIS archive reason or event' do
+      signer = signer_for(frm103m, 'Parent')
+      mail = instance_double(ActionMailer::MessageDelivery, deliver_later!: nil)
+      allow(Stevensed::ConsentMailer).to receive(:wrong_version_email).and_return(mail)
+
+      expect do
+        described_class.void!(signer, described_class.context(signer), 'adult')
+      end.not_to change(StevensedSisEvent, :count)
+
+      expect(signer.submission.reload.archived_at).to be_present
+      expect(Stevensed::Records.archive_info(signer.submission)).to be_nil
+      expect(signer.reload.metadata.dig('stevensed_voided', 'student_age')).to eq('adult')
+      expect(mail).to have_received(:deliver_later!).once
+    end
+  end
+
   describe '.context and .band_matches?' do
     it 'classifies family, staff and general envelopes and their versions' do
       expect(described_class.context(signer_for(frm103m, 'Parent')).to_h)
