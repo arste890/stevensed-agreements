@@ -12,6 +12,31 @@ RSpec.describe ProcessSubmitterCompletionJob do
                               value: GenerateCertificate.call.transform_values(&:to_pem))
   end
 
+  it 'undoes partial replacements and still queues all follow-ups if comparison fails' do
+    contact = build(:submitter).email
+    earlier = stevensed_envelope(frm108, family_email: contact, staff_email: staff.email)
+    newer = stevensed_envelope(frm108, family_email: contact, staff_email: staff.email)
+    last = newer.submitters.max_by(&:id)
+    job = described_class.new
+    allow(Stevensed::Records).to receive(:supersede_earlier!) do
+      earlier.update!(archived_at: Time.current)
+      raise 'Sample comparison failure'
+    end
+    allow(Rails.logger).to receive(:warn)
+    allow(Stevensed::IdentityEvents).to receive(:enqueue_completed)
+    allow(job).to receive(:enqueue_completed_emails)
+    allow(job).to receive(:enqueue_completed_webhooks)
+
+    Submission.transaction { job.perform('submitter_id' => last.id, 'is_last' => true) }
+
+    expect(earlier.reload.archived_at).to be_nil
+    expect(newer.reload.archived_at).to be_nil
+    expect(Rails.logger).to have_received(:warn).with('Form comparison failed. Earlier records remain active.')
+    expect(Stevensed::IdentityEvents).to have_received(:enqueue_completed).with(newer)
+    expect(job).to have_received(:enqueue_completed_emails).with(last)
+    expect(job).to have_received(:enqueue_completed_webhooks).with(last, is_last: true)
+  end
+
   it 'queues the identity event once the last signer completes, and not before' do
     submission = stevensed_envelope(frm108, family_email: 'pat@family.test', staff_email: staff.email)
     parent, countersigner = submission.submitters.sort_by(&:id)

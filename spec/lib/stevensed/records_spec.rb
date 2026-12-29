@@ -16,7 +16,7 @@ describe Stevensed::Records do
     metadata = { Stevensed::IdentityEvents::STUDENT_ID_KEY => student_id }.compact
 
     stevensed_envelope(template, family_email: parent_email, staff_email: staff.email,
-                       values:, metadata:, completed_at:)
+                                 values:, metadata:, completed_at:)
   end
 
   describe '.document_id' do
@@ -65,7 +65,7 @@ describe Stevensed::Records do
     it 'uses the standalone FRM-105 legal name field for each student' do
       sign = lambda do |template, student|
         stevensed_envelope(template, family_email: contact, staff_email: staff.email,
-                           values: { '1. Legal name' => student })
+                                     values: { '1. Legal name' => student }, completed_at: Time.zone.local(2026, 10, 1))
       end
       old = form_template('1.0', 'FRM-105-M', ['1. Legal name'])
       earlier = sign.call(old, 'Sample One')
@@ -74,6 +74,48 @@ describe Stevensed::Records do
 
       expect(described_class.supersede_earlier!(newer)).to eq([earlier])
       expect(sibling.reload.archived_at).to be_nil
+    end
+
+    [
+      ['FRM-201-M', '1. Student legal name', '1. Academic term', '1. Course'],
+      ['FRM-202-M', '1. Student', '1. Academic Term', '1. Term invoice number'],
+      ['FRM-303-M', '1. Student name', '1. First Term to which this release applies', '1. Performance Course']
+    ].each do |form, student, term, detail|
+      it "requires the same term and #{detail} for #{form}" do
+        fields = [student, term, detail]
+        old = form_template('1.0', form, fields)
+        current = form_template('2.0', form, fields)
+        sign = lambda do |template, season, item|
+          values = { student => 'Sample One', term => season, detail => item }.compact
+          stevensed_envelope(template, family_email: contact, staff_email: staff.email, values:)
+        end
+
+        same = sign.call(old, 'Fall 2026', 'REF-1')
+        sign.call(old, 'Spring 2026', 'REF-1')
+        sign.call(old, 'Fall 2026', 'REF-2')
+        sign.call(old, nil, 'REF-1')
+        sign.call(old, 'Fall 2026', nil)
+
+        expect(described_class.supersede_earlier!(sign.call(current, nil, 'REF-1'))).to be_empty
+        expect(described_class.supersede_earlier!(sign.call(current, 'Fall 2026', nil))).to be_empty
+        expect(described_class.supersede_earlier!(sign.call(current, 'Fall 2026', 'REF-1'))).to eq([same])
+      end
+    end
+
+    it 'keeps earlier school years and forms missing a year' do
+      fields = ['1. Student legal name', '1. Academic year']
+      old = form_template('1.0', 'FRM-106-M', fields)
+      current = form_template('2.0', 'FRM-106-M', fields)
+      sign = lambda do |template, year|
+        values = { fields.first => 'Sample One', fields.last => year }.compact
+        stevensed_envelope(template, family_email: contact, staff_email: staff.email, values:)
+      end
+
+      same = sign.call(old, '2026-2027')
+      sign.call(old, '2025-26')
+      sign.call(old, nil)
+      expect(described_class.supersede_earlier!(sign.call(current, nil))).to be_empty
+      expect(described_class.supersede_earlier!(sign.call(current, '2026-27'))).to eq([same])
     end
 
     it 'keeps signer-only replacement for FRM-102' do
@@ -90,6 +132,7 @@ describe Stevensed::Records do
       sign = lambda do |template, *students|
         stevensed_envelope(template, family_email: contact, staff_email: staff.email, values: fields.zip(students).to_h)
       end
+      malformed = sign.call(old, 42, 'First')
       pair = sign.call(old, 'First', 'Second')
       single = sign.call(old, 'First')
       different = sign.call(old, 'First', 'Third')
@@ -97,6 +140,7 @@ describe Stevensed::Records do
       expect(described_class.supersede_earlier!(sign.call(current, 'First'))).to eq([single])
       smaller = sign.call(old, 'Second')
       expect(described_class.supersede_earlier!(sign.call(current, ' second ', 'FIRST'))).to eq([pair])
+      expect(malformed.reload.archived_at).to be_nil
       expect(smaller.reload.archived_at).to be_nil
       expect(different.reload.archived_at).to be_nil
     end
