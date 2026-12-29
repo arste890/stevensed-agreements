@@ -70,13 +70,39 @@ class StevensedSisController < ActionController::API
 
       if stored.nil?
         render json: body.merge('status' => 'absent')
-      elsif stored.matches?(body.fetch('body_sha256'))
-        render json: body.merge('status' => 'found', 'forms' => stored.task_forms)
-      else
+      elsif !stored.matches?(body.fetch('body_sha256'))
         request_conflict
+      elsif stored.retired?
+        render json: body.merge('status' => 'retired')
+      else
+        render json: body.merge('status' => 'found', 'forms' => stored.task_forms)
       end
     end
     request_pending unless performed?
+  end
+
+  # A lookup alone cannot rule out a creation still in transit. Close only an
+  # unanswered ID. If creation won the lock, the SIS must recover its answer.
+  def retire_request
+    response.set_header('Cache-Control', 'no-store')
+    body = parsed_body
+    return error('invalid_request', 'provide request_id and body_sha256', :bad_request) unless valid_lookup?(body)
+
+    id = body.fetch('request_id')
+    digest = body.fetch('body_sha256')
+    StevensedSisRequest.with_request_lock(id, lookup: true) do
+      stored = StevensedSisRequest.find_or_create_by!(request_id: id) do |row|
+        row.credential_tag = StevensedSisRequest.credential_tag(id)
+        row.body_sha256 = digest
+        row.response = { 'status' => 'retired' }
+      end
+      next request_conflict unless stored.retired? && stored.matches?(digest)
+
+      render json: body.merge('status' => 'retired')
+    end
+    request_pending unless performed?
+  rescue ActiveRecord::RecordNotUnique
+    request_pending
   end
 
   def embed
@@ -202,7 +228,7 @@ class StevensedSisController < ActionController::API
 
     return false unless stored
 
-    if stored.matches?(Stevensed::SisRequests.body_sha256(request.raw_post))
+    if !stored.retired? && stored.matches?(Stevensed::SisRequests.body_sha256(request.raw_post))
       render json: Stevensed::SisInvitations.with_status(stored.response).merge('repeated' => true)
     else
       request_conflict

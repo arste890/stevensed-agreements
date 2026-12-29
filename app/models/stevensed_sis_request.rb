@@ -28,6 +28,11 @@ class StevensedSisRequest < ApplicationRecord
     Stevensed::Sis.signature(secret, "sis-request-owner:#{request_id}") if secret
   end
 
+  # A receipt without forms closes an unanswered ID to a delayed creation.
+  def retired?
+    response['status'] == 'retired'
+  end
+
   def matches?(digest)
     credential_tag.present? &&
       ActiveSupport::SecurityUtils.secure_compare(credential_tag, self.class.credential_tag(request_id).to_s) &&

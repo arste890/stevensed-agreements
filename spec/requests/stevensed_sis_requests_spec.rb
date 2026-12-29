@@ -433,6 +433,24 @@ describe 'StevensED SIS request endpoints' do
       expect(response.headers['Cache-Control']).to include('no-store')
     end
 
+    it 'closes an unanswered ID to late creation, even if the retirement answer was lost' do
+      retire = '/stevensed/sis/requests/retire'
+      post retire, params: query.to_json, headers: signed_headers('POST', path, query.to_json)
+      expect(response).to have_http_status(:unauthorized)
+      expect(StevensedSisRequest.count).to eq(0)
+      2.times do
+        post_signed(retire, query.to_json)
+        expect(response.parsed_body).to eq(query.merge('status' => 'retired'))
+      end
+      expect(StevensedSisRequest.sole.response).to eq('status' => 'retired')
+      post_signed(path, query.to_json)
+      expect(response.parsed_body).to eq(query.merge('status' => 'retired'))
+      post_signed(retire, query.merge('body_sha256' => Digest::SHA256.hexdigest('different')).to_json)
+      expect(response).to have_http_status(:conflict)
+      expect { post_signed('/stevensed/sis/requests', example_body) }.not_to change(Submission, :count)
+      expect(response).to have_http_status(:conflict)
+    end
+
     it 'refuses invalid lookups and a signature meant for creation' do
       [query.except('request_id'), query.merge('body_sha256' => 'bad'), query.merge('extra' => true)].each do |bad|
         post_signed(path, bad.to_json)
@@ -451,6 +469,8 @@ describe 'StevensED SIS request endpoints' do
       post_signed(path, query.to_json)
       expect(response).to have_http_status(:service_unavailable)
       expect(response.parsed_body['error']).to eq('request_pending')
+      post_signed('/stevensed/sis/requests/retire', query.to_json)
+      expect(response).to have_http_status(:service_unavailable)
       post_signed('/stevensed/sis/requests', example_body)
       expect(response).to have_http_status(:service_unavailable)
       expect(StevensedSisRequest.count).to eq(0)
@@ -467,6 +487,15 @@ describe 'StevensED SIS request endpoints' do
         frm105
         frm106
         post_signed('/stevensed/sis/requests', example_body)
+      end
+
+      it 'refuses retirement once creation won and leaves the original receipt recoverable' do
+        stored = StevensedSisRequest.find_by!(request_id: id)
+        expect { post_signed('/stevensed/sis/requests/retire', query.to_json) }
+          .not_to(change { stored.reload.attributes })
+        expect(response).to have_http_status(:conflict)
+        post_signed(path, query.to_json)
+        expect(response.parsed_body['status']).to eq('found')
       end
 
       it 'recovers only task fields without changing the record or inviting anyone' do

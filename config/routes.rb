@@ -24,6 +24,7 @@ Rails.application.routes.draw do
   # StevensED: the SIS signing channel (contracts/sis-agreements/v1)
   post '/stevensed/sis/requests', to: 'stevensed_sis#create_request'
   post '/stevensed/sis/requests/lookup', to: 'stevensed_sis#lookup_request'
+  post '/stevensed/sis/requests/retire', to: 'stevensed_sis#retire_request'
   post '/stevensed/sis/submitters/:id/embed', to: 'stevensed_sis#embed'
   post '/stevensed/sis/submitters/:id/email', to: 'stevensed_sis#email'
   post '/stevensed/sis/submissions/:id/void', to: 'stevensed_sis#void'
