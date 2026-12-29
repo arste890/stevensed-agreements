@@ -55,4 +55,4 @@ The timer runs at 14:00 UTC (7:00 a.m. in Denver in winter, 8:00 a.m. in summer)
 
 ## Release note: going back to an earlier version
 
-After the first automatic countersignature, use `badd4a08` (#37) for rollback. The previous release `94bc026` cannot open those event logs or rebuild their audit logs. Let the job queue empty before going back. An audit log first made on the earlier version leaves out the statement that no person signed. Audit logs made again there leave it out too. Signed PDFs and audit logs that already exist are not affected. To stop countersigning without going back, unset `STEVENSED_COUNTERSIGN_NAME`.
+After the first automatic countersignature, use `b5d0b1e` (#38) for rollback. The older release `94bc026` cannot open those event logs or rebuild their audit logs. Let the job queue empty before going back. An audit log first made on the earlier version leaves out the statement that no person signed. Audit logs made again there leave it out too. Signed PDFs and audit logs that already exist are not affected. To stop countersigning without going back, unset `STEVENSED_COUNTERSIGN_NAME`.
