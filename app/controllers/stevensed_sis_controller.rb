@@ -9,6 +9,7 @@
 #   POST /stevensed/sis/submitters/:id/embed     { embed_url, expires_at } for one family signer
 #   POST /stevensed/sis/submitters/:id/email     returns { submitter_id, invitation, sent_at }
 #   POST /stevensed/sis/submissions/:id/void     { reason }: archives the submission; { submission_id, archived_at }
+#   POST /stevensed/sis/submissions/:id/withdraw-access  closes remaining links after a change in access
 #   GET  /stevensed/sis/events?since=&limit=     stored events after `since`, oldest first (the SIS's reconcile)
 #
 # Only submitters and submissions created through POST /stevensed/sis/requests can be reached. Errors are
@@ -132,38 +133,20 @@ class StevensedSisController < ActionController::API
   end
 
   def void
-    submission = Submission.find_by(id: params[:id])
+    archive_submission(parsed_body.to_h['reason'].to_s.delete('<>').squish.first(VOID_REASON_LIMIT).presence)
+  end
 
-    return error('not_found', 'no such submission', :not_found) unless submission && sis_submission?(submission)
-
-    reason = parsed_body.to_h['reason'].to_s.delete('<>').squish.first(VOID_REASON_LIMIT).presence
-
-    # The lock keeps a void and a signature, or the automatic countersignature, from both taking effect
-    # (Stevensed::Sis.lock_for_signature!).
-    voided = submission.with_lock do
-      if submission.archived_at?
-        Stevensed::SisLifecycle.mark_withdrawn!(submission)
-        Stevensed::SisEvents.store_archived(submission) # in case an earlier try did not
-        next
-      end
-
-      if submission.submitters.any? { |s| s.completed_at? && !staff_signer?(s) }
-        return error('already_signed', 'someone has already signed this form', :unprocessable_content)
-      end
-
-      Stevensed::Records.archive!(submission, signer: submission.submitters.min_by(&:id),
-                                              event_type: 'stevensed_archived',
-                                              info: { 'kind' => 'sis', 'reason' => 'withdrawn', 'note' => reason,
-                                                      'user_name' => 'StevensED SIS' })
+  # A change in who may sign can also close the remaining links on a partly signed form.
+  # A reason supplied to the ordinary void endpoint can never authorize this operation.
+  def withdraw_access
+    body = parsed_body
+    unless body.is_a?(Hash) && body.size == 2 && body['request_id'].is_a?(String) &&
+           body['request_id'].match?(Stevensed::SisRequests::REQUEST_ID) &&
+           %w[payer restriction].include?(body['cause'])
+      return error('invalid_request', 'a request ID and access change are required', :bad_request)
     end
 
-    if voided
-      Stevensed::QueueOutage.tolerate('void webhook') { WebhookUrls.enqueue_events(submission, 'submission.archived') }
-    end
-
-    Stevensed::SisEvents.enqueue_archived(submission)
-
-    render json: { submission_id: submission.id, archived_at: submission.archived_at.utc.iso8601 }
+    archive_submission('Signing access changed', access_request: body['request_id'])
   end
 
   # Events created after `since` (Unix seconds), oldest first. A page never ends partway through a second: when the
@@ -190,6 +173,50 @@ class StevensedSisController < ActionController::API
   end
 
   private
+
+  def archive_submission(reason, access_request: nil)
+    submission = Submission.find_by(id: params[:id])
+
+    return error('not_found', 'no such submission', :not_found) unless submission && sis_submission?(submission)
+
+    # The lock keeps a void and a signature, or the automatic countersignature, from both taking effect
+    # (Stevensed::Sis.lock_for_signature!).
+    voided = submission.with_lock do
+      if access_request && Stevensed::SisEvents.meta(submission, Stevensed::Sis::REQUEST_ID_KEY) != access_request
+        return request_conflict
+      end
+
+      if submission.archived_at?
+        Stevensed::SisLifecycle.mark_withdrawn!(submission)
+        Stevensed::SisEvents.store_archived(submission) # in case an earlier try did not
+        next
+      end
+
+      family = submission.submitters.reject { |signer| staff_signer?(signer) }
+      if access_request
+        unless !submission.completed_at? && family.any?(&:completed_at?) &&
+               family.any? { |signer| !signer.completed_at? && !signer.declined_at? }
+          return error('not_partial', 'no remaining family signature on a partly signed form', :unprocessable_content)
+        end
+      elsif family.any?(&:completed_at?)
+        return error('already_signed', 'someone has already signed this form', :unprocessable_content)
+      end
+
+      Stevensed::Records.archive!(submission, signer: submission.submitters.min_by(&:id),
+                                              event_type: 'stevensed_archived',
+                                              info: { 'kind' => 'sis', 'reason' => 'withdrawn', 'note' => reason,
+                                                      'user_name' => 'StevensED SIS' })
+    end
+
+    if voided
+      Stevensed::QueueOutage.tolerate('void webhook') { WebhookUrls.enqueue_events(submission, 'submission.archived') }
+    end
+
+    Stevensed::SisEvents.enqueue_archived(submission)
+
+    render json: { submission_id: submission.id, archived_at: submission.archived_at.utc.iso8601,
+                   request_id: access_request }.compact
+  end
 
   def valid_lookup?(body)
     body.is_a?(Hash) && body.size == 2 &&

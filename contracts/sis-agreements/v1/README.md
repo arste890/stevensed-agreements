@@ -21,6 +21,7 @@ All requests carry:
 | `POST /stevensed/sis/submitters/:id/embed` | `{}` | 200 `{ "embed_url": "https://…/s/<slug>", "expires_at": "<ISO>" }` |
 | `POST /stevensed/sis/submitters/:id/email` | `{}` | 200 sent, 202 owed, or 409 uncertain with `submitter_id`, `invitation`, and `sent_at` |
 | `POST /stevensed/sis/submissions/:id/void` | `{ "reason": "…" }` | 200 `{ "submission_id": 812, "archived_at": "<ISO>" }`, or 422 `already_signed` |
+| `POST /stevensed/sis/submissions/:id/withdraw-access` | `{ "request_id": "…", "cause": "restriction" }` | 200 `{ "request_id": "…", "submission_id": 812, "archived_at": "<ISO>" }` |
 | `GET /stevensed/sis/events?since=<Unix s>&limit=<1..100>` | none | 200 `schemas/events-page.schema.json` |
 
 Rules for `POST /stevensed/sis/requests`:
@@ -43,6 +44,12 @@ Send a signed POST to `/stevensed/sis/requests/lookup` with a JSON object contai
 - A matching 200 response with `status` of `retired` confirms retirement. Repeating retirement or checking that ID with lookup returns the same receipt. The replacement needs a fresh ID. If creation won the race, retirement returns 409. Look up the original answer before doing anything else. A timeout or busy lock cannot authorize a replacement.
 - A credential or body that differs from the original gets 409 `request_conflict` without the stored answer. A save in progress gets 503 `request_pending`. Creation also checks the credential on a repeat.
 - Any other result, including a missing endpoint, proxy error, invalid response, or timeout, leaves the outcome unknown. Check again later without sending an invitation. After 72 hours with no certain answer, staff decide what to do. Never send again automatically.
+
+Rules for `POST /stevensed/sis/submissions/:id/withdraw-access`
+
+- Use this only after `void` returns `already_signed` for a court restriction or a payer change. The only causes are `restriction` and `payer`. The original request ID must match the submission. A mismatch returns 409 `request_conflict`.
+- Under the signing lock, archive a partly signed form only if a family signature is still outstanding. Preserve all signatures and record the archive event. A completed form or a form awaiting only staff stays unchanged. The response for a form that is not partly signed is 422 `not_partial`.
+- Repeating a withdrawal for an archived form returns its original archive time. Check the request ID, submission ID, and archive time before recording success. Keep links blocked and retry an unconfirmed withdrawal until the archive or a final event arrives.
 
 Rules for `POST /stevensed/sis/submissions/:id/void`:
 

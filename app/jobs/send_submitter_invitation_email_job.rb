@@ -21,9 +21,22 @@ class SendSubmitterInvitationEmailJob
 
     if Stevensed::Sis.sis_submitter?(submitter)
       return Stevensed::SisInvitations.deliver(submitter) unless reminder
-      return unless submitter.sis_invitation_state == 'sent'
+
+      # A reminder queued before a withdrawal must check the same row as a first invitation.
+      return submitter.submission.with_lock do
+        submitter.reload
+        next unless submitter.sis_invitation_state == 'sent' && Stevensed::SisInvitations.ready?(submitter)
+
+        send_email(submitter, reminder: true)
+      end
     end
 
+    send_email(submitter, reminder:)
+  end
+
+  private
+
+  def send_email(submitter, reminder:)
     mail =
       if submitter.viewer?
         SubmitterMailer.invitation_view_email(submitter)
@@ -44,8 +57,6 @@ class SendSubmitterInvitationEmailJob
 
     Stevensed::Reminders.schedule(submitter) if first_send && !reminder
   end
-
-  private
 
   def closed?(submitter)
     submitter.completed_at? || submitter.declined_at? || submitter.submission.archived_at? ||

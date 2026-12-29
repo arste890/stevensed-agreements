@@ -58,7 +58,8 @@ describe 'StevensED SIS request endpoints' do
     let(:body) { example_body }
 
     it 'refuses every route without a signature' do
-      %w[requests requests/lookup submitters/1/embed submitters/1/email submissions/1/void].each do |path|
+      %w[requests requests/lookup submitters/1/embed submitters/1/email submissions/1/void
+         submissions/1/withdraw-access].each do |path|
         post "/stevensed/sis/#{path}", params: '{}', headers: { 'Content-Type' => 'application/json' }
         expect(response).to have_http_status(:unauthorized), path
       end
@@ -200,6 +201,47 @@ describe 'StevensED SIS request endpoints' do
                     field_uuid(template, '1. Academic term') => 'Spring 2027')
       expect(payer.preferences['send_email']).to be(true)
       expect(SendSubmitterInvitationEmailJob.jobs.pluck('args').flatten.pluck('submitter_id')).to eq([payer.id])
+    end
+
+    it 'closes the remaining links only for the original request and keeps the first signature', sidekiq: :fake do
+      post_signed('/stevensed/sis/requests', request_body(delivery: 'email'))
+      answer = response.parsed_body
+      form = Submission.find(answer['forms'].second['submission_id'])
+      parent, student = form.submitters.sort_by(&:id)
+      path = "/stevensed/sis/submissions/#{form.id}/withdraw-access"
+      body = { request_id: answer['request_id'], cause: 'restriction' }
+
+      post_signed(path, body.to_json)
+      expect(response.parsed_body['error']).to eq('not_partial')
+      parent.update!(completed_at: Time.current)
+      signed_at = parent.reload.completed_at
+      post_signed(path, body.merge(cause: 'other').to_json)
+      expect(response).to have_http_status(:bad_request)
+      post_signed(path, body.merge(request_id: 'sisreq_anotherrequest').to_json)
+      expect(response).to have_http_status(:conflict)
+      post_signed("/stevensed/sis/submissions/#{form.id}/void", body.to_json)
+      expect(response.parsed_body['error']).to eq('already_signed')
+      expect(form.reload.archived_at).to be_nil
+
+      2.times do
+        post_signed(path, body.to_json)
+        expect(response).to have_http_status(:ok)
+        expect(response.parsed_body).to include('request_id' => answer['request_id'], 'submission_id' => form.id,
+                                                'archived_at' => form.reload.archived_at.utc.iso8601)
+      end
+      expect(form.submission_events.where(event_type: 'stevensed_archived').count).to eq(1)
+      expect(parent.reload.completed_at).to eq(signed_at)
+      event = StevensedSisEvent.find("agr_#{form.id}_archived")
+      expect(event.payload['signers'].first['completed_at']).to eq(signed_at.utc.iso8601)
+      expect { Stevensed::SisLifecycle.prepare_restore!(form) }.to raise_error(Stevensed::SisLifecycle::Refused)
+      expect { Stevensed::Sis.lock_for_signature!(student) }.to raise_error(Submitters::SubmitValues::ValidationError)
+      post_signed("/stevensed/sis/submitters/#{student.id}/embed")
+      expect(response.parsed_body['error']).to eq('not_signable')
+      expect do
+        job = SendSubmitterInvitationEmailJob.new
+        job.perform('submitter_id' => student.id)
+        job.perform('submitter_id' => student.id, 'reminder' => true)
+      end.not_to(change { ActionMailer::Base.deliveries.size })
     end
 
     it 'recovers owed invitations in order after a queue outage, including the second signer', sidekiq: :fake do
@@ -635,6 +677,14 @@ describe 'StevensED SIS request endpoints' do
       expect(response.parsed_body['error']).to eq('already_signed')
       expect(submission.reload.archived_at).to be_nil
       expect(StevensedSisEvent.count).to eq(0)
+    end
+
+    it 'keeps a family signature when only a staff signature remains' do
+      payer.update!(completed_at: Time.current)
+      body = { request_id: JSON.parse(example_body('request-term.json'))['request_id'], cause: 'payer' }
+      post_signed("/stevensed/sis/submissions/#{payer.submission_id}/withdraw-access", body.to_json)
+      expect(response.parsed_body['error']).to eq('not_partial')
+      expect(payer.submission.reload.archived_at).to be_nil
     end
 
     it 'void: withdraws a form that only StevensED has signed' do
