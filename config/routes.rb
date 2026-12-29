@@ -23,6 +23,7 @@ Rails.application.routes.draw do
   post '/stevensed/identity/envelopes', to: 'stevensed_identity#create_envelope' # StevensED: Send for signature
   # StevensED: the SIS signing channel (contracts/sis-agreements/v1)
   post '/stevensed/sis/requests', to: 'stevensed_sis#create_request'
+  post '/stevensed/sis/requests/lookup', to: 'stevensed_sis#lookup_request'
   post '/stevensed/sis/submitters/:id/embed', to: 'stevensed_sis#embed'
   post '/stevensed/sis/submitters/:id/email', to: 'stevensed_sis#email'
   post '/stevensed/sis/submissions/:id/void', to: 'stevensed_sis#void'

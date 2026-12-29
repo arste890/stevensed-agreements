@@ -58,7 +58,7 @@ describe 'StevensED SIS request endpoints' do
     let(:body) { example_body }
 
     it 'refuses every route without a signature' do
-      %w[requests submitters/1/embed submitters/1/email submissions/1/void].each do |path|
+      %w[requests requests/lookup submitters/1/embed submitters/1/email submissions/1/void].each do |path|
         post "/stevensed/sis/#{path}", params: '{}', headers: { 'Content-Type' => 'application/json' }
         expect(response).to have_http_status(:unauthorized), path
       end
@@ -350,6 +350,96 @@ describe 'StevensED SIS request endpoints' do
         expect(refusal(body.to_json)).to include('error' => 'unknown_version', 'form_index' => 1,
                                                  'form_key' => 'FRM-106-M')
         expect(StevensedSisRequest.count).to eq(0)
+      end
+    end
+  end
+
+  describe 'POST /stevensed/sis/requests/lookup' do
+    let(:path) { '/stevensed/sis/requests/lookup' }
+    let(:id) { JSON.parse(example_body).fetch('request_id') }
+    let(:query) { { 'request_id' => id, 'body_sha256' => Digest::SHA256.hexdigest(example_body) } }
+
+    it 'gives a distinct absence answer without creating a request, planning forms, or sending anything' do
+      allow(Stevensed::SisRequests).to receive(:plan).and_call_original
+      allow(Stevensed::SisRequests).to receive(:after_commit!).and_call_original
+      expect { post_signed(path, query.to_json) }.not_to change(StevensedSisRequest, :count)
+      expect(Stevensed::SisRequests).not_to have_received(:plan)
+      expect(Stevensed::SisRequests).not_to have_received(:after_commit!)
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body).to eq(query.merge('status' => 'absent'))
+      expect(response.headers['Cache-Control']).to include('no-store')
+    end
+
+    it 'refuses invalid lookups and a signature meant for creation' do
+      [query.except('request_id'), query.merge('body_sha256' => 'bad'), query.merge('extra' => true)].each do |bad|
+        post_signed(path, bad.to_json)
+        expect(response).to have_http_status(:bad_request)
+      end
+      post path, params: query.to_json, headers: signed_headers('POST', '/stevensed/sis/requests', query.to_json)
+      expect(response).to have_http_status(:unauthorized)
+    end
+
+    it 'treats a concurrent save as unknown on lookup and blocks a second creation for that ID' do
+      other = PG.connect(ActiveRecord::Base.connection.raw_connection.conninfo_hash.compact)
+      key = Digest::SHA256.digest("stevensed-sis-request:#{id}").unpack1('q>')
+      other.exec('BEGIN')
+      other.exec_params('SELECT pg_advisory_xact_lock($1::bigint)', [key])
+
+      post_signed(path, query.to_json)
+      expect(response).to have_http_status(:service_unavailable)
+      expect(response.parsed_body['error']).to eq('request_pending')
+      post_signed('/stevensed/sis/requests', example_body)
+      expect(response).to have_http_status(:service_unavailable)
+      expect(StevensedSisRequest.count).to eq(0)
+
+      other.exec('ROLLBACK')
+      post_signed(path, query.to_json)
+      expect(response.parsed_body).to eq(query.merge('status' => 'absent'))
+    ensure
+      other&.close
+    end
+
+    context 'when the answer is stored' do
+      before do
+        frm105
+        frm106
+        post_signed('/stevensed/sis/requests', example_body)
+        expect(response).to have_http_status(:created)
+      end
+
+      it 'recovers only task fields without changing the record or inviting anyone' do
+        forms = response.parsed_body.fetch('forms').map { |form| form.except('template_id') }
+        stored = StevensedSisRequest.find_by!(request_id: id)
+        allow(Stevensed::SisRequests).to receive(:after_commit!).and_call_original
+        expect { post_signed(path, query.to_json) }.not_to change { stored.reload.attributes }
+        expect(Stevensed::SisRequests).not_to have_received(:after_commit!)
+        expect(response).to have_http_status(:ok)
+        expect(response.parsed_body).to eq(query.merge('status' => 'found', 'forms' => forms))
+      end
+
+      it 'does not attribute an older unbound answer to the current credential' do
+        StevensedSisRequest.find_by!(request_id: id).update!(credential_tag: nil)
+        post_signed(path, query.to_json)
+        expect(response).to have_http_status(:conflict)
+        expect(response.parsed_body.keys).to contain_exactly('error', 'message')
+      end
+
+      it 'refuses a different body even when only whitespace changed' do
+        post_signed(path, query.merge('body_sha256' => Digest::SHA256.hexdigest("#{example_body} ")).to_json)
+        expect(response).to have_http_status(:conflict)
+        expect(response.parsed_body.keys).to contain_exactly('error', 'message')
+      end
+
+      it 'does not disclose an earlier answer when the credential changes, even on a creation retry' do
+        replacement = SecureRandom.hex
+        with_env(Stevensed::Sis::SECRET_ENV => replacement) do
+          post_signed(path, query.to_json, key: replacement)
+          expect(response).to have_http_status(:conflict)
+          expect(response.parsed_body.keys).to contain_exactly('error', 'message')
+          post_signed('/stevensed/sis/requests', example_body, key: replacement)
+          expect(response).to have_http_status(:conflict)
+          expect(response.parsed_body.keys).to contain_exactly('error', 'message')
+        end
       end
     end
   end

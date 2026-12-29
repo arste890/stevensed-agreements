@@ -333,6 +333,7 @@ module Stevensed
                    'forms' => plans.zip(submissions).map { |plan, submission| form_answer(plan, submission) } }
 
         StevensedSisRequest.create!(request_id: body['request_id'], body_sha256: body_sha256(raw_body),
+                                    credential_tag: StevensedSisRequest.credential_tag(body['request_id']),
                                     response: answer)
       end
 

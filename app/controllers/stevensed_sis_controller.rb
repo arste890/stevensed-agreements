@@ -5,6 +5,7 @@
 #
 #   POST /stevensed/sis/requests                 one submission per form (Stevensed::SisRequests); 201, or 200 with
 #                                                "repeated": true for the same request_id and body
+#   POST /stevensed/sis/requests/lookup          read-only check by request_id and SHA-256 of the original body
 #   POST /stevensed/sis/submitters/:id/embed     { embed_url, expires_at } for one family signer
 #   POST /stevensed/sis/submitters/:id/email     sends the normal invitation; { submitter_id, sent_at }
 #   POST /stevensed/sis/submissions/:id/void     { reason }: archives the submission; { submission_id, archived_at }
@@ -32,20 +33,50 @@ class StevensedSisController < ActionController::API
     problem = Stevensed::SisRequests.shape_problem(body)
 
     return error('invalid_request', problem, :bad_request) if problem
-    return if answered_before?(body)
 
-    plans, refusal = Stevensed::SisRequests.plan(body)
+    result = StevensedSisRequest.with_request_lock(body['request_id']) do
+      next if answered_before?(body)
 
-    return refusal_error(refusal) if refusal
+      plans, refusal = Stevensed::SisRequests.plan(body)
+      if refusal
+        refusal_error(refusal)
+        next
+      end
 
-    answer, submissions = Stevensed::SisRequests.create!(body, plans, raw_body: request.raw_post)
+      Stevensed::SisRequests.create!(body, plans, raw_body: request.raw_post)
+    end
+
+    return if performed?
+    return request_pending unless result
+
+    answer, submissions = result
     Stevensed::SisRequests.after_commit!(body, submissions)
 
     render json: answer, status: :created
   rescue ActiveRecord::RecordNotUnique
-    answered_before?(body) || error('request_conflict', 'request_id is being processed', :conflict)
+    request_pending unless answered_before?(body)
   rescue Submissions::CreateFromSubmitters::BaseError, Submitters::NormalizeValues::BaseError => e
     error('invalid_request', e.message, :unprocessable_content)
+  end
+
+  def lookup_request
+    response.set_header('Cache-Control', 'no-store')
+    body = parsed_body
+    return error('invalid_request', 'provide request_id and body_sha256', :bad_request) unless valid_lookup?(body)
+
+    id = body.fetch('request_id')
+    StevensedSisRequest.with_request_lock(id, lookup: true) do
+      stored = StevensedSisRequest.find_by(request_id: id)
+
+      if stored.nil?
+        render json: body.merge('status' => 'absent')
+      elsif stored.matches?(body.fetch('body_sha256'))
+        render json: body.merge('status' => 'found', 'forms' => stored.task_forms)
+      else
+        request_conflict
+      end
+    end
+    request_pending unless performed?
   end
 
   def embed
@@ -130,6 +161,20 @@ class StevensedSisController < ActionController::API
 
   private
 
+  def valid_lookup?(body)
+    body.is_a?(Hash) && body.size == 2 &&
+      body['request_id'].is_a?(String) && body['request_id'].match?(Stevensed::SisRequests::REQUEST_ID) &&
+      body['body_sha256'].is_a?(String) && body['body_sha256'].match?(/\A[a-f0-9]{64}\z/)
+  end
+
+  def request_pending
+    error('request_pending', 'the request could not be checked yet', :service_unavailable)
+  end
+
+  def request_conflict
+    error('request_conflict', 'the request does not match the stored request', :conflict)
+  end
+
   def verify_signature
     case Stevensed::Sis.verify_request(request)
     when :ok then nil
@@ -153,10 +198,10 @@ class StevensedSisController < ActionController::API
 
     return false unless stored
 
-    if stored.body_sha256 == Stevensed::SisRequests.body_sha256(request.raw_post)
+    if stored.matches?(Stevensed::SisRequests.body_sha256(request.raw_post))
       render json: stored.response.merge('repeated' => true)
     else
-      error('request_conflict', 'request_id was used with a different body', :conflict)
+      request_conflict
     end
 
     true

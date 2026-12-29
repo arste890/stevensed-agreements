@@ -16,6 +16,7 @@ All requests carry:
 | Method and path | Body | Answer |
 |---|---|---|
 | `POST /stevensed/sis/requests` | `schemas/request.schema.json` | 201 (or 200 for a repeat), `schemas/request-response.schema.json` |
+| `POST /stevensed/sis/requests/lookup` | `request_id` and `body_sha256` only | 200 with both fields and a status of `found` or `absent` |
 | `POST /stevensed/sis/submitters/:id/embed` | `{}` | 200 `{ "embed_url": "https://…/s/<slug>", "expires_at": "<ISO>" }` |
 | `POST /stevensed/sis/submitters/:id/email` | `{}` | 200 `{ "submitter_id": 9021, "sent_at": "<ISO>" }` |
 | `POST /stevensed/sis/submissions/:id/void` | `{ "reason": "…" }` | 200 `{ "submission_id": 812, "archived_at": "<ISO>" }`, or 422 `already_signed` |
@@ -28,6 +29,15 @@ Rules for `POST /stevensed/sis/requests`:
 - `delivery: "embed"` creates the submitters with no email. `delivery: "email"` sends Agreements' normal invitation.
 - The StevensED countersignature is added by Agreements, not named in the request. Values for fields that StevensED fills (FRM-201 and FRM-202 Section 1) come in `forms[].stevensed_values`.
 - The answer never contains a slug or a signing URL. Those come only from the `embed` endpoint, one at a time, after the SIS has checked who is signing. `expires_at` is how long the SIS may hold the URL before it asks for a new one. The link itself keeps working until the form is signed, voided, or expires, so it is never stored or shown to anyone else.
+
+### Checking a lost answer
+
+Send a signed POST to `/stevensed/sis/requests/lookup` with a JSON object containing the original `request_id` and `body_sha256`, the lowercase hex SHA-256 of the exact original creation body. This check never creates submissions, changes records, or sends invitations.
+
+- A 200 response echoes both fields. For `"status": "found"`, it also returns `forms` in the original order, as in the creation response with `template_id` omitted. The SIS records tasks only after checking the echoed values and the forms.
+- Only a 200 with the two matching fields and `"status": "absent"` means that no answer is on file. Answers are retained for 400 days. Never infer absence outside that window.
+- A credential or body that differs from the original gets 409 `request_conflict` without the stored answer. A save in progress gets 503 `request_pending`. Creation also checks the credential on a repeat.
+- Any other result, including a missing endpoint, proxy error, invalid response, or timeout, leaves the outcome unknown. Check again later without sending an invitation. After 72 hours with no certain answer, staff decide what to do. Never send again automatically.
 
 Rules for `POST /stevensed/sis/submissions/:id/void`:
 
