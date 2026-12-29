@@ -41,10 +41,10 @@ describe 'Signed records and archived templates' do
     def consent_form(version, email: 'family@example.org', name: 'Pat Lee', completed_at: Time.current, student: nil)
       template = stevensed_form_template(account:, author: admin, external_id: "FRM-108_v#{version}",
                                          fields: [['Parent', 'text', '1. Student legal name']])
-      form = stevensed_envelope(template, family_email: email, staff_email: 'office@example.org', completed_at:)
+      metadata = { Stevensed::Sis::SIS_KEY => true, Stevensed::Sis::STUDENT_ID_KEY => student }.compact
+      form = stevensed_envelope(template, metadata:, family_email: email, staff_email: admin.email, completed_at:)
       form.update!(source: 'invite')
       form.submitters.min_by(&:id).update!(name:)
-      form.submitters.each { |s| s.update!(metadata: { 'stevensed_student_id' => student }) } if student
       form
     end
 

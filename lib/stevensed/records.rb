@@ -1,11 +1,8 @@
 # frozen_string_literal: true
 
 module Stevensed
-  # StevensED: lifecycle of signed records. A record stays active even when PolicySync archives its template as a
-  # superseded version. It leaves the active list only when (a) everyone who signed it completes a newer version of the
-  # same form for the same matter (SCOPES), which supersedes it automatically, (b) staff archive it and record a reason, or (c) staff record which newer
-  # version replaced it, when (a) could not tell whose form it is. Nothing is deleted; every case keeps the record under
-  # Archived and adds an event to its event log.
+  # Signed records keep the same student, scope, and version checks regardless
+  # of origin. If either record came from the SIS, also verify everyone who signed.
   module Records
     ARCHIVE_KEY = 'stevensed_archive'
     ARCHIVE_REASONS = %w[entered_in_error duplicate withdrawn replaced_by_paper other].freeze
@@ -44,6 +41,14 @@ module Stevensed
 
     def archive_info(submission)
       submission.preferences.to_h[ARCHIVE_KEY].presence
+    end
+
+    # Signer emails that identify the person or family who signed: account users (staff countersigners, shared office
+    # mailboxes that belong to users) are left out, so a staff signature never links unrelated families' records.
+    def signer_emails(submission)
+      staff = submission.account.users.pluck(:email).map(&:downcase)
+
+      submission.submitters.where.not(completed_at: nil).filter_map { |s| s.email&.downcase }.uniq - staff
     end
 
     # The completed signers who identify the person or family. The StevensED role and staff users (countersigners,
@@ -112,27 +117,34 @@ module Stevensed
 
       return [] unless key && submission.completed_at? && !separate_form?(key)
 
-      signers = family_signers(submission)
-
-      return [] if signers.empty?
-
-      people = signing_people(submission)
+      emails = signer_emails(submission)
+      from_sis = Sis.sis_submission?(submission)
 
       signed_versions(submission, key).filter_map do |earlier|
         earlier_key, earlier_version = form_key_and_version(earlier)
 
         next unless earlier_key == key && earlier_version < version
-        next unless same_student?(earlier, submission, key) # one parent signs the same form for each child
-        next unless same_scope?(earlier, submission)
-        next unless signing_people(earlier).all? { |s| people.any? { |newer| same_signer?(s, newer) } }
 
-        signer = family_signers(earlier).find { |s| signers.any? { |newer| same_signer?(s, newer) } }
+        signer = if from_sis || Sis.sis_submission?(earlier)
+                   sis_replacement_signer(earlier, submission, key)
+                 else
+                   earlier.submitters.find { |s| s.completed_at? && emails.include?(s.email&.downcase) }
+                 end
 
-        next unless signer
+        next unless signer && same_students?(key, earlier, submission) && same_scope?(earlier, submission)
 
-        archive!(earlier, signer:, event_type: 'stevensed_superseded',
-                          info: superseded_info(submission))
+        archive!(earlier, signer:, event_type: 'stevensed_superseded', info: superseded_info(submission))
       end
+    end
+
+    def sis_replacement_signer(earlier, submission, key)
+      return unless same_student?(earlier, submission, key)
+
+      people = signing_people(submission)
+      return unless signing_people(earlier).all? { |s| people.any? { |newer| same_signer?(s, newer) } }
+
+      signers = family_signers(submission)
+      family_signers(earlier).find { |s| signers.any? { |newer| same_signer?(s, newer) } }
     end
 
     # A form about no student, and the signer's own consent, are for the signer alone.
@@ -161,7 +173,6 @@ module Stevensed
       SEPARATE_FORMS.include?(key[/\AFRM-\d{3}/])
     end
 
-    # { term: 'Spring 2027', course: nil }: what this form says it is for, or nil where it does not say.
     def scope(submission)
       key, = form_key_and_version(submission)
 
@@ -195,11 +206,60 @@ module Stevensed
 
     # When either form does not say, staff decide.
     def same_scope?(first, second)
+      current = scope(second)
       scope(first).all? do |name, value|
-        other = scope(second)[name]
+        other = current[name]
 
         value && other && scope_id(name, value) == scope_id(name, other)
       end
+    end
+
+    # Policy Library field maps. FRM-102 covers the signer, even when it lists several
+    # students. Staff and general forms keep their existing signer-only rule too.
+    def same_students?(key, earlier, newer)
+      form = IdentityEvents.form_base(key)
+
+      return true if form == 'FRM-102' || !IdentityEvents::FAMILY_FORM.match?(form)
+
+      old_ids, new_ids = [earlier, newer].map do |record|
+        record.submitters.filter_map { |s| s.metadata.to_h[IdentityEvents::STUDENT_ID_KEY].presence }.uniq
+      end
+
+      return false if old_ids.size > 1 || new_ids.size > 1
+
+      if old_ids.any? && new_ids.any?
+        return false if old_ids != new_ids
+        return true if form != 'FRM-104'
+      end
+
+      names = student_names(earlier, form)
+
+      return false if names.empty? || names != student_names(newer, form)
+
+      births = [earlier, newer].filter_map do |record|
+        IdentityEvents.value_for(record, IdentityEvents::DOB_FIELD).presence
+      end
+
+      births.uniq.size <= 1
+    end
+
+    def student_names(record, form)
+      if form == 'FRM-104'
+        first = IdentityEvents.value_for(record, /\A1\. Student 1 legal name\z/i)
+        second = IdentityEvents.value_for(record, /\A1\. Student 2 legal name \(if any\)\z/i)
+
+        return [] unless first.is_a?(String) && first.present? && (second.nil? || second.is_a?(String))
+
+        return [first, second].compact_blank.map { |name| name.squish.downcase }.uniq.sort
+      end
+
+      field = case form
+              when 'FRM-105' then /\A1\. Legal name\z/i
+              when 'FRM-107' then /\AStudent name\z/i
+              when 'FRM-202' then /\A1\. Student\z/i
+              else IdentityEvents::STUDENT_NAME_FIELD
+              end
+      [IdentityEvents.value_for(record, field).to_s.squish.downcase].compact_blank
     end
 
     # Known to be for another term, invoice, or year. A changed course is for staff to judge.
@@ -231,8 +291,11 @@ module Stevensed
       return [] unless key && submission.completed_at? && !submission.archived_at? && !separate_form?(key)
 
       student = SisEvents.meta(submission, Sis::STUDENT_ID_KEY)
+      from_sis = Sis.sis_submission?(submission)
 
       signed_versions(submission, key).select do |newer|
+        next unless from_sis || Sis.sis_submission?(newer)
+
         newer_key, newer_version = form_key_and_version(newer)
 
         newer_key == key && newer_version > version && matching_signers(submission, newer) &&

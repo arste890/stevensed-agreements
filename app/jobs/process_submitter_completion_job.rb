@@ -29,7 +29,8 @@ class ProcessSubmitterCompletionJob
 
     Submissions::EnsureResultGenerated.call(submitter)
 
-    Stevensed::SisEvents.enqueue_submitter_completed(submitter) # StevensED: event for the SIS
+    sis = Stevensed::Sis.sis_submission?(submission)
+    Stevensed::SisEvents.enqueue_submitter_completed(submitter) if sis
 
     if is_last
       # StevensED: the combined PDF is one of the download choices (Stevensed::Downloads); build it now.
@@ -39,30 +40,38 @@ class ProcessSubmitterCompletionJob
 
       Submissions::EnsureAuditGenerated.call(submission)
 
-      Stevensed::Records.supersede_earlier!(submission.reload) # StevensED: same signer, newer version of the form
+      replace_earlier_forms(submission)
 
       Stevensed::IdentityEvents.enqueue_completed(submission) # StevensED: event for auth.stevensed.org
 
-      Stevensed::SisEvents.enqueue_submission_completed(submission) # StevensED: event for the SIS
+      if sis
+        Stevensed::SisEvents.enqueue_submission_completed(submission)
+      else
+        enqueue_completed_emails(submitter)
+      end
     end
 
     create_completed_documents!(submitter)
 
-    maybe_countersign(submission) unless is_last # StevensED: automatic StevensED countersignature on SIS forms
+    maybe_countersign(submission) if sis && !is_last
 
-    if !submission.completed_at && submission.submitters_order_preserved? && params['send_invitation_email'] != false &&
-       Submission.exists?(id: submission.id, completed_at: nil)
-      next_submitters = enqueue_next_submitter_request_notification(submitter)
+    invite_next_signers(submitter, is_last:) unless params['send_invitation_email'] == false
 
-      enqueue_next_submitter_viewer_notification(submission, next_submitters) unless is_last
-    end
-
-    return enqueue_completed_webhooks(submitter) unless is_last
+    return enqueue_completed_webhooks(submitter, is_last:) unless sis && is_last
 
     Stevensed::SisCountersign.notify_once(submission) do # StevensED: a second job for a SIS form sends nothing
       enqueue_completed_emails(submitter)
       enqueue_completed_webhooks(submitter, is_last:)
     end
+  end
+
+  def invite_next_signers(submitter, is_last:)
+    submission = submitter.submission
+    return if submission.completed_at || !submission.submitters_order_preserved?
+    return unless Submission.exists?(id: submission.id, completed_at: nil)
+
+    next_submitters = enqueue_next_submitter_request_notification(submitter)
+    enqueue_next_submitter_viewer_notification(submission, next_submitters) unless is_last
   end
 
   # StevensED: in line, so a countersigned submission is complete before the next signer (the StevensED slot) would
@@ -73,6 +82,14 @@ class ProcessSubmitterCompletionJob
     Rails.logger.error("StevensED countersignature for submission #{submission.id} failed: #{e.class}; queued again")
 
     StevensedSisCountersignJob.perform_in(1.minute, 'submission_id' => submission.id)
+  end
+
+  # Keep the signature and its notifications even if a later comparison fails
+  # after an earlier record has already been archived.
+  def replace_earlier_forms(submission)
+    Submission.transaction(requires_new: true) { Stevensed::Records.supersede_earlier!(submission.reload) }
+  rescue StandardError
+    Rails.logger.warn('Form comparison failed. Earlier records remain active.')
   end
 
   def create_completed_submitter!(submitter)
