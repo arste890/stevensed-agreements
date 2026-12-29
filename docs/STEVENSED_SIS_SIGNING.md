@@ -55,4 +55,12 @@ The timer runs at 14:00 UTC (7:00 a.m. in Denver in winter, 8:00 a.m. in summer)
 
 ## Release note: going back to an earlier version
 
-After the first automatic countersignature, use `b5d0b1e` (#38) for rollback. The older release `94bc026` cannot open those event logs or rebuild their audit logs. Let the job queue empty before going back. An audit log first made on the earlier version leaves out the statement that no person signed. Audit logs made again there leave it out too. Signed PDFs and audit logs that already exist are not affected. To stop countersigning without going back, unset `STEVENSED_COUNTERSIGN_NAME`.
+After the first automatic countersignature, use `b5d0b1e` (#38) for rollback. The older release `94bc026` cannot open those event logs or rebuild their audit logs. Before going back, check active, waiting, scheduled, and retrying jobs. Let all four drain. Keep signing off while the old version runs. Do not restore withdrawn forms there. An audit log first made on the earlier version leaves out the statement that no person signed. Audit logs made again there leave it out too. Signed PDFs and audit logs that already exist are not affected. To stop countersigning without going back, unset `STEVENSED_COUNTERSIGN_NAME`.
+
+### Reconcile after returning to the new version
+
+1. Record the start and end of the rollback in UTC. A signature saved on `b5d0b1e` can have a `CompletedSubmitter` row with no SIS event. The regular sweep skips that row.
+2. Have the approved operator find submitters completed during that interval on SIS submissions. Check `Stevensed::Sis.sis_submitter?` and compare each ID with `agr_<submission>_submitter_<submitter>_completed` in `StevensedSisEvent`. For each completed submission also check `agr_<submission>_completed`. Keep the comparison inside the approved environment.
+3. With approval, regenerate each missing signer event with `Stevensed::SisEvents.enqueue_submitter_completed(submitter)`, then each missing form event with `Stevensed::SisEvents.enqueue_submission_completed(submission)`. These reuse the original event IDs. Verify delivery and the SIS record before reopening signing. Avoid replaying the whole completion job, which can also send mail.
+4. If the SIS also ran an older version, reset its event cursor to just before the rollback after coming forward again. Reconcile through the end of the interval and verify restores and removals.
+5. An invitation sent by hand during rollback can still be marked `owed` and go out again. Have staff check outstanding invitations against the mail history before the sweep resumes.

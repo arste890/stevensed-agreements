@@ -37,6 +37,8 @@ module Stevensed
       return false if signer.submission.archived_at? || signer.submission.completed_at? ||
                       signer.submission.expired? || signer.template&.archived_at?
 
+      return false if Sis.staff_role?(Consents.role_name(signer)) && SisCountersign.due?(signer.submission)
+
       Submitters.current_submitter_order?(signer)
     end
 
@@ -82,6 +84,8 @@ module Stevensed
           ready?(signer)
         end
         queue(signer.id) if enqueue
+      rescue StandardError => e
+        Rails.logger.error("SIS invitation recovery failed for signer #{signer.id}: #{e.class}")
       end
     end
 

@@ -23,8 +23,12 @@ module Stevensed
     def prepare_restore!(submission)
       prefs = submission.preferences.to_h
       kind = prefs.dig(Records::ARCHIVE_KEY, 'kind')
-      if prefs[WITHDRAWN] || %w[sis policy-sync superseded].include?(kind) || submission.template&.archived_at?
+      if prefs[WITHDRAWN] || %w[sis policy-sync superseded].include?(kind)
         raise Refused, 'This form was withdrawn or replaced. Send a new form from the SIS.'
+      end
+
+      if submission.template&.archived_at? && !submission.completed_at? && !submission.submitters.any?(&:completed_at?)
+        raise Refused, 'The template is archived. Send a new form from the SIS.'
       end
 
       submission.preferences = prefs.except(Records::ARCHIVE_KEY).merge(CYCLE => cycle(submission) + 1)
@@ -52,6 +56,19 @@ module Stevensed
       end
       SisEvents.deliver_later(restored) if restored
       submission
+    end
+
+    # A template would cascade through its submissions without the per-form
+    # signature and hold checks or the SIS removal event. Serialize with creation.
+    def remove_template!(template)
+      template.with_lock do
+        signers = Submitter.where(submission_id: template.submissions.select(:id))
+        if signers.where('metadata LIKE ?', "%\"#{Sis::SIS_KEY}\":true%").exists?
+          raise Refused, 'This template has SIS forms. Keep it archived to preserve the forms and their signatures.'
+        end
+
+        template.destroy!
+      end
     end
 
     # Interactive removal only. The scheduled retention process has its own

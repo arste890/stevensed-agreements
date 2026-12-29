@@ -8,12 +8,30 @@ class ProcessSubmissionExpiredJob
 
     return unless submission
 
+    unless Stevensed::Sis.sis_submission?(submission)
+      expire(submission, params['expire_at'])
+      return
+    end
+
+    # A scheduled job and a sweep can arrive together. Check the date and
+    # event again under the same lock used for signing and withdrawal.
+    submission.with_lock do
+      next unless submission.expired?
+      next if StevensedSisEvent.exists?(id: "agr_#{submission.id}_expired")
+
+      expire(submission, params['expire_at'])
+    end
+  end
+
+  private
+
+  def expire(submission, expected)
     return if submission.archived_at?
     return if submission.template&.archived_at?
     return if submission.submitters.where.not(declined_at: nil).exists?
     return if submission.completed_at?
     return if Stevensed::Sis.family_signed?(submission) # StevensED: only StevensED's own signature is left
-    return if params['expire_at'] && submission.expire_at&.to_i != params['expire_at']
+    return if expected && submission.expire_at&.to_i != expected
 
     WebhookUrls.enqueue_events(submission, 'submission.expired')
 

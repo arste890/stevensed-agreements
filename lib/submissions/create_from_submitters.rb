@@ -103,7 +103,8 @@ module Submissions
         submission.tap(&:save!)
       end
 
-      maybe_enqueue_expire_at(submissions)
+      # SIS requests schedule expiry only after the request and all of its forms commit.
+      maybe_enqueue_expire_at(submissions.reject { |submission| Stevensed::Sis.sis_submission?(submission) })
 
       submissions
     end

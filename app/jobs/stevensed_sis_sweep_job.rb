@@ -21,8 +21,9 @@ class StevensedSisSweepJob
   end
 
   def perform
-    Stevensed::SisInvitations.sweep(limit: LIMIT)
     window = LOOK_BACK.ago..EVERY.ago
+    Stevensed::SisInvitations.sweep(limit: LIMIT)
+    recover_expirations(window)
 
     # An event with an attempt is Sidekiq's to retry (StevensedSisEventJob).
     StevensedSisEvent.where(delivered_at: nil, attempts: 0, created_at: window).order(:created_at).limit(LIMIT)
@@ -42,6 +43,23 @@ class StevensedSisSweepJob
   end
 
   private
+
+  # A queue outage after creation can leave no scheduled expiry job.
+  # Only look for overdue SIS forms with no matching event, never ordinary forms.
+  def recover_expirations(window)
+    sis = Submitter.where('metadata LIKE ?', "%\"#{Stevensed::Sis::SIS_KEY}\":true%").select(:submission_id)
+    due = Submission.active.expired.where(expire_at: window, id: sis)
+                    .where.not(id: Submission.declined.select(:id))
+                    .left_joins(:template).where(templates: { archived_at: nil })
+                    .where("NOT EXISTS (SELECT 1 FROM stevensed_sis_events WHERE id = 'agr_' || " \
+                           "CAST(submissions.id AS text) || '_expired')")
+
+    due.order(:expire_at, :id).limit(LIMIT).each do |submission|
+      ProcessSubmissionExpiredJob.new.perform('submission_id' => submission.id, 'expire_at' => submission.expire_at.to_i)
+    rescue StandardError => e
+      Rails.logger.error("SIS expiration recovery failed for submission #{submission.id}: #{e.class}")
+    end
+  end
 
   # Every web server process sweeps, so one of them takes the signer. A claim ends after an hour, in case that process
   # stopped before it queued the job.

@@ -341,6 +341,7 @@ module Stevensed
     end
 
     def after_commit!(body, submissions)
+      QueueOutage.tolerate('SIS expiration') { Submissions::CreateFromSubmitters.maybe_enqueue_expire_at(submissions) }
       if body['delivery'] == 'email'
         QueueOutage.tolerate('SIS invitations') { Submissions.send_signature_requests(submissions) }
       end

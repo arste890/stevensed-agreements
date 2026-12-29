@@ -21,7 +21,7 @@ RSpec.describe 'StevensED signing page in a browser' do
     end
   end
 
-  it 'says why the invite step was refused' do
+  it 'lets an ordinary form finish the invite step without an SIS consent record' do
     template = create(:template, account:, author:, submitter_count: 2, only_field_types: %w[text])
     first, second = template.submitters
     template.update!(submitters: [first, second.merge('invite_by_uuid' => first['uuid'])],
@@ -35,9 +35,10 @@ RSpec.describe 'StevensED signing page in a browser' do
     fill_in template.fields.first['name'], with: 'Text'
     find('#submit_form_button').click
     fill_in 'submission[submitters][][email]', with: 'second@example.org'
-    submitter.submission_events.where(event_type: :accept_esign_consent).delete_all
+    click_button 'Complete'
 
-    message = accept_alert { click_button 'Complete' }
-    expect(message).to eq(Stevensed::Consents::REQUIRED_MESSAGE)
+    expect(page).to have_no_field('submission[submitters][][email]')
+    expect(submitter.reload.completed_at).to be_present
+    expect(submission.submitters.reload.pluck(:uuid)).to include(second['uuid'])
   end
 end

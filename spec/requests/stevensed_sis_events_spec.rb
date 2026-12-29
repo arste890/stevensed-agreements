@@ -216,6 +216,35 @@ describe 'StevensED SIS events' do
         end
       end
 
+      it 'restores a signed form without reopening its archived template' do
+        submission.submitters.first.update!(completed_at: Time.current)
+        submission.update!(completed_at: Time.current)
+        delete path, **api
+        frm105.update!(archived_at: Time.current)
+        put path, params: { archived: false }, **api
+        expect(response).to have_http_status(:ok)
+        expect(submission.reload.archived_at).to be_nil
+        expect(submission.completed_at).to be_present
+        expect(frm105.reload.archived_at).to be_present
+        expect(StevensedSisEvent.exists?(id: "agr_#{submission.id}_restored_1")).to be(true)
+      end
+
+      %i[signed held unsigned].each do |state|
+        it "prevents both template removal routes from removing a #{state} SIS form" do
+          form = submission
+          form.submitters.first.update!(completed_at: Time.current) if state == :signed
+          Stevensed::Retention.place_hold!(form, user: staff, note: 'Sample hold') if state == :held
+          frm105.update!(archived_at: Time.current)
+          delete "/api/templates/#{frm105.id}", params: { permanently: true }, **api
+          expect(response).to have_http_status(:unprocessable_content)
+          expect(response.parsed_body['error']).to include('has SIS forms')
+          delete template_path(frm105), params: { permanently: true }
+          expect(flash[:alert]).to include('has SIS forms')
+          expect(frm105.reload.archived_at).to be_present
+          expect(Submission.exists?(form.id)).to be(true)
+        end
+      end
+
       it 'keeps a form closed after its version was replaced' do
         submission
         Stevensed::SisEvents.archive_replaced!(frm105)

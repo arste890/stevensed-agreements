@@ -73,7 +73,7 @@ module Api
 
     def destroy
       if params[:permanently].in?(['true', true])
-        @template.destroy!
+        Stevensed::SisLifecycle.remove_template!(@template)
       else
         @template.update!(archived_at: Time.current)
 
@@ -81,6 +81,8 @@ module Api
       end
 
       render json: @template.as_json(only: %i[id archived_at])
+    rescue Stevensed::SisLifecycle::Refused => e
+      render json: { error: e.message }, status: :unprocessable_content
     end
 
     private

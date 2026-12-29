@@ -244,6 +244,31 @@ describe 'StevensED SIS request endpoints' do
       end.not_to(change { ActionMailer::Base.deliveries.size })
     end
 
+    it 'schedules expiration only after the whole SIS request is stored', sidekiq: :fake do
+      allow(ProcessSubmissionExpiredJob).to receive(:perform_at).and_wrap_original do |original, at, args|
+        expect(StevensedSisRequest.exists?(request_id: JSON.parse(example_body)['request_id'])).to be(true)
+        expect(Submission.find(args['submission_id']).expire_at).to eq(at)
+        original.call(at, args)
+      end
+      post_signed('/stevensed/sis/requests', example_body)
+      expect(response).to have_http_status(:created)
+      expect(ProcessSubmissionExpiredJob).to have_received(:perform_at).twice
+    end
+
+    it 'recovers missed expirations once after a queue outage', sidekiq: :fake do
+      body = request_body(expire_at: 1.hour.from_now.utc.iso8601)
+      queue_down { post_signed('/stevensed/sis/requests', body) }
+      expect(response).to have_http_status(:created)
+      ids = response.parsed_body.fetch('forms').pluck('submission_id')
+      expect(ProcessSubmissionExpiredJob.jobs).to be_empty
+      StevensedSisSweepJob.new.perform
+      expect(StevensedSisEvent.count).to eq(0)
+      travel 70.minutes
+      2.times { StevensedSisSweepJob.new.perform }
+      ids.each { |id| ProcessSubmissionExpiredJob.new.perform('submission_id' => id) }
+      expect(StevensedSisEvent.pluck(:id)).to match_array(ids.map { |id| "agr_#{id}_expired" })
+    end
+
     it 'recovers owed invitations in order after a queue outage, including the second signer', sidekiq: :fake do
       body = request_body(delivery: 'email')
       queue_down { post_signed('/stevensed/sis/requests', body) }
