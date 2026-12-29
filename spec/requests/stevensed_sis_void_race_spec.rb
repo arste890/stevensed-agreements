@@ -89,13 +89,49 @@ describe 'StevensED SIS form changed twice at once' do
     one = Thread.new { send(first, open_session) }
     reached.pop(timeout: 10) || raise('the first request never reached its pause')
     two = Thread.new { send(second, open_session) }
-    waited = 30.times.any? { sleep(0.1) || waiting_for_lock? }
+    waited = 30.times.any? do
+      sleep(0.1)
+      waiting_for_lock?
+    end
     resume << true
 
     [one, two].each { |thread| thread.join(20) || raise('a request did not finish') }
     [one.value, two.value, waited]
   ensure
     [one, two].compact.each(&:kill)
+  end
+
+  def correct!(session)
+    headers = { 'x-auth-token': submission.template.author.access_token.token }
+    session.put("/api/submitters/#{parent.id}", headers:, params: { email: "corrected-#{parent.email}" }, as: :json)
+    session.response
+  end
+
+  def consent!(session)
+    session.post(submit_form_esign_consent_index_path(parent.slug), params: { step: 'checkbox', agree: '1' })
+    session.response
+  end
+
+  def refuse_old_link!(session)
+    session.post(submit_form_decline_index_path(parent.slug), params: { reason: 'Not now.' })
+    session.response
+  end
+
+  %i[sign! consent! refuse_old_link!].each do |action|
+    it "rejects an old link for #{action} when the correction took the lock first", sidekiq: :fake do
+      old_link = parent.slug
+      accepted = parent.submission_events.where(event_type: 'accept_esign_consent').count
+      changed, stale, waited = race(pause: [Stevensed::SisInvitations, :correct_address],
+                                    first: :correct!, second: action)
+
+      expect(waited).to be(true)
+      expect(changed).to have_http_status(:ok)
+      expect(stale).to have_http_status(action == :refuse_old_link! ? :redirect : :unprocessable_content)
+      expect(parent.reload.slug).not_to eq(old_link)
+      expect(parent).to have_attributes(completed_at: nil, declined_at: nil)
+      expect(parent.submission_events.where(event_type: %w[start_form complete_form decline_form])).to be_empty
+      expect(parent.submission_events.where(event_type: 'accept_esign_consent').count).to eq(accepted)
+    end
   end
 
   it 'commits an uncertain claim before delivery so a second worker cannot invite the same signer' do

@@ -286,7 +286,7 @@
                     <%= (@submission.template_submitters || @submission.template.submitters).find { |e| e['uuid'] == submitter&.uuid }&.dig('name') || "#{(index + 1).ordinalize} Submitter" %>
                   </span>
                 </div>
-                <% if signed_in? && can?(:update, @submission) && submitter && !submitter.completed_at? && !@submission.completed_at? && !submitter.declined_at? && !@submission.archived_at? && !@submission.template&.archived_at? && !@submission.expired? && !submitter.start_form_submission_events.any? %>
+                <% if signed_in? && can?(:update, @submission) && submitter && !submitter.completed_at? && !@submission.completed_at? && !submitter.declined_at? && !@submission.archived_at? && !@submission.template&.archived_at? && !@submission.expired? && !Stevensed::SisInvitations.started?(submitter) %>
                   <span class="tooltip tooltip-left tooltip-no-touch" data-tip="<%= t('edit') %>">
                     <open-modal-mobile>
                       <%= link_to edit_submitter_path(submitter), class: 'shrink-0 inline md:hidden md:group-hover:inline', data: { turbo_frame: 'modal', native_modal: 'medium' }, aria: { label: t('edit_recipient') } do %>
@@ -375,14 +375,20 @@
               <div class="se-signer-actions">
               <% if signed_in? && submitter && submitter.email && !submitter.completed_at && !@submission.completed_at? && !@submission.archived_at? && !@submission.template&.archived_at? && can?(:update, @submission) && (Docuseal.multitenant? || Accounts.can_send_emails?(current_account)) && !@submission.expired? && !submitter.declined_at? %>
                 <% uncertain = Stevensed::SisInvitations.uncertain?(submitter) %>
-                <% label = uncertain ? 'Send again' : (submitter.sent_at? ? t('re_send_email') : t('send_email')) %>
+                <% refused = submitter.sis_invitation_state == 'refused' %>
+                <% if refused %>
+                  <p class="text-sm w-full" role="status"><%= Stevensed::SisInvitations.notice(submitter) %></p>
+                <% end %>
+                <% confirm_retry = uncertain || refused %>
+                <% label = confirm_retry ? 'Send again' : (submitter.sent_at? ? t('re_send_email') : t('send_email')) %>
                 <% warning = "We can't tell whether this email arrived. Sending again may give the signer two copies of the same link." %>
+                <% warning = 'Send another invitation to this address after four failed attempts?' if refused %>
                 <%= button_to button_title(title: label, disabled_with: t('sending'), icon: svg_icon('mail_forward', class: 'w-4 h-4')),
                               submitter_send_email_index_path(submitter),
                               class: 'btn btn-sm btn-outline se-signer-action w-full',
                               form: { class: 'se-signer-actions__item' },
-                              params: uncertain ? { confirmed_attempt: submitter.updated_at.utc.iso8601(6) } : {},
-                              data: uncertain ? { turbo_confirm: warning } : {} %>
+                              params: confirm_retry ? { confirmed_attempt: submitter.updated_at.utc.iso8601(6) } : {},
+                              data: confirm_retry ? { turbo_confirm: warning } : {} %>
               <% end %>
               <% if signed_in? && submitter && submitter.phone && !submitter.completed_at && !@submission.completed_at? && !@submission.archived_at? && !@submission.template&.archived_at? && can?(:update, @submission) && !@submission.expired? && !submitter.declined_at? %>
                 <%= render 'submissions/send_sms_button', submitter: %>

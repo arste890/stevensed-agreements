@@ -27,7 +27,7 @@ module Stevensed
         raise Refused, 'This form was withdrawn or replaced. Send a new form from the SIS.'
       end
 
-      if submission.template&.archived_at? && !submission.completed_at? && submission.submitters.none?(&:completed_at?)
+      if submission.template&.archived_at? && !submission.completed_at?
         raise Refused, 'The template is archived. Send a new form from the SIS.'
       end
 

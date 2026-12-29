@@ -40,7 +40,9 @@ class SubmitFormController < ApplicationController
 
     # StevensED: electronic records consent on file (Stevensed::Consents); may apply the signer's legal name.
     stevensed_sso = Stevensed::Sso.session_for(session, current_user)
-    @stevensed_consent_gate = Stevensed::Consents.prepare(@submitter, request, user: current_user, sso: stevensed_sso)
+    @stevensed_consent_gate = Stevensed::Sis.with_current_link(@submitter) do
+      Stevensed::Consents.prepare(@submitter, request, user: current_user, sso: stevensed_sso)
+    end
     @stevensed_official = @stevensed_consent_gate == :none &&
                           Stevensed::Consents.official?(@submitter, current_user, sso: stevensed_sso) &&
                           Stevensed::Consents.signed_as_official?(@submitter)
@@ -58,9 +60,13 @@ class SubmitFormController < ApplicationController
     # could belong to a different person. Each signer signs fresh in each envelope.
     @prefill_signature = nil
     @prefill_initials = nil
+  rescue Submitters::SubmitValues::ValidationError
+    render_signing_link_not_found
   end
 
   def update
+    return render_signing_link_not_found unless @submitter
+
     unless Submitters::AuthorizedForForm.call(@submitter, current_user, request, with_order: with_order(@submitter))
       return render json: { error: I18n.t('verification_required_refresh_the_page_and_pass_2fa') },
                     status: :unprocessable_content
@@ -126,6 +132,8 @@ class SubmitFormController < ApplicationController
 
   def delegated
     submitter_version = SubmitterVersion.find_by!(slug: params[:slug] || params[:submit_form_slug])
+
+    return render_signing_link_not_found if submitter_version.sis_last_event_id
 
     @submitter = submitter_version.submitter
 

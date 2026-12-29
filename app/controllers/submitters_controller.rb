@@ -36,6 +36,7 @@ class SubmittersController < ApplicationController
       if Stevensed::Sis.sis_submitter?(@submitter)
         submission.lock!
         @submitter.lock!
+        @submitter.submission = submission
         next false unless submitter_editable?(submission)
       end
 
@@ -45,7 +46,10 @@ class SubmittersController < ApplicationController
 
       assign_submitter_attrs(@submitter, submitter_params)
       corrected = Stevensed::SisInvitations.correct_address(@submitter)
-      @submitter.save
+      raise ActiveRecord::Rollback unless @submitter.save
+
+      submission.save! if corrected && submission.changed?
+      true
     end
 
     if saved
@@ -56,12 +60,14 @@ class SubmittersController < ApplicationController
     else
       redirect_back fallback_location: submission_path(submission), alert: I18n.t('unable_to_save')
     end
+  rescue Submitters::SubmitValues::ValidationError => e
+    redirect_back fallback_location: submission_path(submission), alert: e.message
   end
 
   private
 
   def submitter_editable?(submission)
-    !@submitter.submission_events.exists?(event_type: 'start_form') &&
+    !Stevensed::SisInvitations.current_events(@submitter).exists?(event_type: 'start_form') &&
       !@submitter.completed_at? && !@submitter.declined_at? && !submission.completed_at? &&
       !submission.archived_at? && !submission.expired? && !submission.template&.archived_at?
   end

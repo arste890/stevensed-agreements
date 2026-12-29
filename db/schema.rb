@@ -482,6 +482,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_130000) do
     t.string "email"
     t.string "name"
     t.string "phone"
+    t.bigint "sis_last_event_id"
     t.string "slug", null: false
     t.bigint "submitter_id", null: false
     t.datetime "updated_at", null: false
@@ -504,6 +505,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_130000) do
     t.text "preferences", null: false
     t.datetime "sent_at"
     t.datetime "sis_invitation_check_at"
+    t.integer "sis_invitation_failures", default: 0, null: false
+    t.datetime "sis_invitation_retry_at"
     t.datetime "sis_invitation_sent_at"
     t.string "sis_invitation_state"
     t.string "slug", null: false

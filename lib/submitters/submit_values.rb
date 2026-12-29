@@ -24,11 +24,14 @@ module Submitters
     module_function
 
     def call(submitter, params, request, validate_required: true)
-      Submissions.update_template_fields!(submitter.submission) if submitter.submission.template_fields.blank?
+      started = Stevensed::Sis.with_current_link(submitter) do
+        Submissions.update_template_fields!(submitter.submission) if submitter.submission.template_fields.blank?
+        next if Stevensed::SisInvitations.current_events(submitter).exists?(event_type: 'start_form')
 
-      unless submitter.submission_events.exists?(event_type: 'start_form')
         SubmissionEvents.create_with_tracking_data(submitter, 'start_form', request)
+      end
 
+      if started
         Stevensed::QueueOutage.tolerate('form.started webhook') do # StevensED
           WebhookUrls.enqueue_events(submitter, 'form.started')
         end

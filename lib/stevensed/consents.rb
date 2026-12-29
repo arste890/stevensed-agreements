@@ -297,7 +297,7 @@ module Stevensed
     # -- Gate ----------------------------------------------------------------------------------------------------
 
     def accepted?(submitter)
-      submitter.submission_events.exists?(event_type: :accept_esign_consent)
+      SisInvitations.current_events(submitter).exists?(event_type: :accept_esign_consent)
     end
 
     # Only SIS requests require this extra server check on every completion path.
@@ -371,7 +371,7 @@ module Stevensed
     end
 
     def signed_as_official?(submitter)
-      submitter.submission_events.exists?(event_type: :stevensed_signed_as_official)
+      SisInvitations.current_events(submitter).exists?(event_type: :stevensed_signed_as_official)
     end
 
     # Recorded once per signer, when the signing page would otherwise have shown the consent step.
@@ -398,6 +398,29 @@ module Stevensed
       end
 
       SubmissionEvents.create_with_tracking_data(submitter, 'accept_esign_consent', request, data.compact)
+    end
+
+    # Keep the SIS prefill and age band, but no answers or electronic records from the old link.
+    def reset_signer(signer)
+      signer.assign_attributes(values: signer.preferences['default_values'].to_h.deep_dup,
+                               opened_at: nil, ip: nil, ua: nil, timezone: nil)
+      name = signer.metadata['stevensed_legal_name']
+      signer.metadata = signer.metadata.except('stevensed_legal_name', 'stevensed_parent_consent_requested',
+                                               'stevensed_paper_requested')
+      return if name.blank?
+
+      signer.name = nil if signer.name == name
+      submission = signer.submission
+      original = submission.template.fields.index_by { |field| field['uuid'] }
+      own_student_form = adult_student_signer?(signer)
+      fields = fields_for(submission).map do |field|
+        next field unless field['submitter_uuid'] == signer.uuid && field['type'] == 'text' &&
+                          field['default_value'] == name && legal_name_field?(field['name'], own_student_form)
+
+        keys = %w[readonly default_value]
+        field.except(*keys).merge(original[field['uuid']].to_h.slice(*keys))
+      end
+      submission.template_fields = fields
     end
 
     # The legal name on the consent becomes the signer's name: printed-name fields are filled and locked, and the

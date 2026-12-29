@@ -52,9 +52,6 @@ module Api
         return render json: { error: Stevensed::Consents::SIGNER_MUST_FINISH }, status: :unprocessable_content
       end
 
-      Submissions::CreateFromSubmitters.maybe_set_template_fields(submission, [normalized_params],
-                                                                  default_submitter_uuid: @submitter.uuid)
-
       corrected = save_submitter!(submission, normalized_params, new_attachments)
 
       if @submitter.completed_at?
@@ -101,9 +98,12 @@ module Api
         if Stevensed::Sis.sis_submitter?(@submitter)
           Stevensed::Sis.lock_for_signature!(@submitter)
           @submitter.lock!
+          submission.reload
           @submitter.submission = submission
         end
 
+        Submissions::CreateFromSubmitters.maybe_set_template_fields(submission, [normalized_params],
+                                                                    default_submitter_uuid: @submitter.uuid)
         assign_submitter_attrs(@submitter, normalized_params)
         corrected = Stevensed::SisInvitations.correct_address(@submitter)
 

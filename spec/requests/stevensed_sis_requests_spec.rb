@@ -343,11 +343,65 @@ describe 'StevensED SIS request endpoints' do
           expect(signer.sis_invitation_sent_at).to be_nil
           expect(signer.submission_events.where(event_type: 'send_email')).to be_empty
 
+          travel 6.minutes
           allow(SubmitterMailer).to receive(:invitation_email).and_call_original
           expect { 2.times { job.perform('submitter_id' => id) } }
             .to change { ActionMailer::Base.deliveries.size }.by(1)
           expect(signer.reload.sis_invitation_state).to eq('sent')
         end
+      end
+
+      it 'stops after four spaced failures, including duplicate jobs and a sweep the next day' do
+        id = signer.id
+        mail = instance_double(ActionMailer::MessageDelivery, message: Mail.new)
+        allow(SubmitterMailer).to receive(:invitation_email).and_return(mail)
+        allow(mail).to receive(:deliver_now!).and_raise(Net::SMTPFatalError.new('Sample refusal'))
+
+        freeze_time do
+          [5.minutes, 30.minutes, 2.hours].each do |delay|
+            expect { job.perform('submitter_id' => id) }.to raise_error(Net::SMTPFatalError)
+            expect(signer.reload.sis_invitation_retry_at).to eq(delay.from_now)
+            travel(delay - 1.second)
+            job.perform('submitter_id' => id)
+            travel 1.second
+            Stevensed::SisInvitations.sweep(limit: 100)
+          end
+
+          expect { job.perform('submitter_id' => id) }.to raise_error(Net::SMTPFatalError)
+          expect(signer.reload).to have_attributes(sis_invitation_state: 'refused', sis_invitation_check_at: nil,
+                                                   sis_invitation_failures: 4, sent_at: nil)
+          travel 1.day
+          Stevensed::SisInvitations.sweep(limit: 100)
+          job.perform('submitter_id' => id)
+          post_signed("/stevensed/sis/submitters/#{id}/email")
+          expect(response).to have_http_status(:conflict)
+          expect(response.parsed_body['invitation']).to eq('refused')
+          expect(mail).to have_received(:deliver_now!).exactly(4).times
+        end
+
+        sign_in(staff)
+        allow(Accounts).to receive(:can_send_emails?).and_return(true)
+        get submission_path(signer.submission)
+        expect(response.body).to include('Invitation refused after four attempts. Check the address')
+        post submitter_send_email_index_path(signer)
+        expect(signer.reload.sis_invitation_state).to eq('refused')
+        patch submitter_path(signer), params: { submitter: { email: "corrected-#{signer.email}" } }
+        expect(signer.reload).to have_attributes(sis_invitation_state: 'owed', sis_invitation_failures: 0,
+                                                 sis_invitation_retry_at: nil)
+      end
+
+      it 'records an accepted message even when the server disconnects during QUIT' do
+        id = signer.id
+        message = Mail.new
+        mail = instance_double(ActionMailer::MessageDelivery, message:)
+        allow(SubmitterMailer).to receive(:invitation_email).and_return(mail)
+        allow(mail).to receive(:deliver_now!) do
+          message.delivery_stage = :accepted
+          raise EOFError
+        end
+        2.times { job.perform('submitter_id' => id) }
+        expect(mail).to have_received(:deliver_now!).once
+        expect(signer.reload.sis_invitation_state).to eq('sent')
       end
 
       it 'leaves a rendering error available to the sweep' do
@@ -396,6 +450,7 @@ describe 'StevensED SIS request endpoints' do
         end
         expect { job.perform('submitter_id' => id) }.to raise_error(EOFError)
         expect(signer.reload.sis_invitation_state).to eq('owed')
+        travel 6.minutes
         stage = :sending
         expect { job.perform('submitter_id' => id) }.to raise_error(EOFError)
         expect(signer.reload.sis_invitation_state).to eq('uncertain')
@@ -416,6 +471,69 @@ describe 'StevensED SIS request endpoints' do
         end.to change { SendSubmitterInvitationEmailJob.jobs.size }.by(1)
         expect(signer.reload.sis_invitation_state).to eq('owed')
         expect(signer.slug).to eq(link)
+      end
+
+      %i[staff api].each do |route|
+        it "separates the old consent, name and answers from a #{route} correction" do
+          old_address = signer.email
+          address = "corrected-#{old_address}"
+          old = signer.submission_events.create!(event_type: 'accept_esign_consent')
+          signer.submission_events.create!(event_type: 'stevensed_signed_as_official')
+          signer.submission_events.create!(event_type: 'start_form') if route == :api
+          original = signer.preferences['default_values'].to_h
+          Stevensed::Consents.apply_name!(signer, Struct.new(:legal_name).new('Sample Signer'))
+          signer.update!(values: signer.values.merge('sample' => 'Old answer'), opened_at: Time.current)
+          expect(Stevensed::Consents.accepted?(signer)).to be(true)
+          if route == :staff
+            sign_in(staff)
+            patch submitter_path(signer), params: { submitter: { email: address } }
+          else
+            put "/api/submitters/#{signer.id}", headers: { 'x-auth-token': staff.access_token.token },
+                                                params: { email: address }, as: :json
+          end
+
+          expect(signer.reload).to have_attributes(email: address, values: original, opened_at: nil)
+          expect(signer.metadata).not_to have_key('stevensed_legal_name')
+          expect(signer.submission.template_fields.pluck('default_value')).not_to include('Sample Signer')
+          expect(Stevensed::Consents.may_finish?(signer, nil)).to be(false)
+          expect(Stevensed::Consents.signed_as_official?(signer)).to be(false)
+          expect(Stevensed::SisInvitations.started?(signer)).to be(false)
+          expect(signer.submission_events).to include(old)
+          versions = signer.submitter_versions.to_a
+          expect(Stevensed::SisInvitations.version_for(versions, old).email).to eq(old_address)
+          current = signer.submission_events.create!(event_type: 'accept_esign_consent')
+          expect(Stevensed::SisInvitations.version_for(versions, current)).to be_nil
+          expect(Stevensed::Consents.may_finish?(signer, nil)).to be(true)
+        end
+      end
+
+      it 'cannot use old consent to correct and complete in the same API request' do
+        signer.submission_events.create!(event_type: 'accept_esign_consent')
+        old_address = signer.email
+        headers = { 'x-auth-token': staff.access_token.token }
+        put "/api/submitters/#{signer.id}", headers:, params: { email: "corrected-#{old_address}", completed: true },
+                                            as: :json
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(signer.reload).to have_attributes(email: old_address, completed_at: nil)
+      end
+
+      it 'invalidates outstanding reminders before scheduling the new set' do
+        allow(Stevensed::Reminders).to receive(:durations).and_return([1.day])
+        id = signer.id
+        reminders = lambda do
+          SendSubmitterInvitationEmailJob.jobs.pluck('args').flatten.select do |args|
+            args['submitter_id'] == id && args['reminder']
+          end
+        end
+        job.perform('submitter_id' => id)
+        sign_in(staff)
+        patch submitter_path(signer), params: { submitter: { email: "corrected-#{signer.email}" } }
+        job.perform('submitter_id' => id)
+        old, current = reminders.call
+        expect(old.fetch('sis_version')).to eq(0)
+        expect(current.fetch('sis_version')).to be_positive
+        expect { job.perform(old) }.not_to(change { ActionMailer::Base.deliveries.size })
+        expect { job.perform(current) }.to change { ActionMailer::Base.deliveries.size }.by(1)
       end
 
       it 'queues the corrected address immediately even within five minutes of acceptance' do

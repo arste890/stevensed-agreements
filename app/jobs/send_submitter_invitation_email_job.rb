@@ -25,6 +25,7 @@ class SendSubmitterInvitationEmailJob
       # A reminder queued before a withdrawal must check the same row as a first invitation.
       return submitter.submission.with_lock do
         submitter.reload
+        next unless params['sis_version'].to_i == Stevensed::SisInvitations.reminder_version(submitter)
         next unless submitter.sis_invitation_state == 'sent' && Stevensed::SisInvitations.ready?(submitter)
 
         send_email(submitter, reminder: true)

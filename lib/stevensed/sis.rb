@@ -88,13 +88,28 @@ module Stevensed
       raise Submitters::SubmitValues::ValidationError, I18n.t('form_has_been_archived') unless row
 
       archived_at = row.last
-      completed_at, declined_at = Submitter.where(id: submitter.id).pick(:completed_at, :declined_at)
+      # Compare the link used to enter the request before any reload. The address
+      # correction takes the same form lock and always rotates this link.
+      completed_at, declined_at, slug = Submitter.lock.where(id: submitter.id).pick(:completed_at, :declined_at, :slug)
+      unless slug && slug == submitter.slug
+        raise Submitters::SubmitValues::ValidationError, 'This link is no longer current. Use the latest invitation.'
+      end
+
       closed = if archived_at then 'form_has_been_archived'
                elsif completed_at then 'form_has_been_completed_already'
                elsif declined_at then 'form_has_been_declined'
                end
 
       raise Submitters::SubmitValues::ValidationError, I18n.t(closed) if closed
+    end
+
+    def with_current_link(submitter)
+      return yield unless sis_submitter?(submitter)
+
+      ApplicationRecord.transaction do
+        lock_for_signature!(submitter)
+        yield
+      end
     end
 
     def sis_submission?(submission)

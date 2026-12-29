@@ -16,6 +16,14 @@ class SubmitFormEsignConsentController < ApplicationController
       return render json: { error: 'This envelope can no longer be signed.' }, status: :unprocessable_content
     end
 
+    Stevensed::Sis.with_current_link(@submitter) { process_consent }
+  rescue Submitters::SubmitValues::ValidationError => e
+    render json: { error: e.message }, status: :unprocessable_content
+  end
+
+  private
+
+  def process_consent
     case params[:step]
     when 'dob' then submit_dob
     when 'consent' then open_consent
@@ -24,8 +32,6 @@ class SubmitFormEsignConsentController < ApplicationController
     else render json: { error: 'Unknown step.' }, status: :unprocessable_content
     end
   end
-
-  private
 
   def submit_dob
     dob = parse_dob

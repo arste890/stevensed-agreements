@@ -19,6 +19,7 @@ class SubmitFormInviteController < ApplicationController
     optional_invite_submitters = filter_invite_submitters(@submitter, 'optional_invite_by_uuid')
 
     ApplicationRecord.transaction do
+      Stevensed::Sis.lock_for_signature!(@submitter)
       (invite_submitters + optional_invite_submitters).each do |item|
         attrs = submitters_attributes.find { |e| e[:uuid] == item['uuid'] }
 
@@ -44,6 +45,8 @@ class SubmitFormInviteController < ApplicationController
     else
       head :unprocessable_content
     end
+  rescue Submitters::SubmitValues::ValidationError => e
+    render json: { error: e.message }, status: :unprocessable_content
   end
 
   private

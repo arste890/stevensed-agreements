@@ -216,6 +216,22 @@ describe 'StevensED SIS events' do
         end
       end
 
+      it 'keeps a partly signed form closed when the template was archived' do
+        fields = [['Parent', 'text', '1. Student legal name'], ['Student', 'text', '2. Initials']]
+        stevensed_form_template(account:, author: staff, external_id: 'FRM-106-M_v7.0',
+                                roles: %w[Parent Student], fields:)
+        form = sis_submissions(sis_request(form_key: 'FRM-106-M', version: '7.0', roles: %w[Parent Student])).first
+        form.submitters.first.update!(completed_at: Time.current)
+        endpoint = "/api/submissions/#{form.id}"
+        delete endpoint, **api
+        form.template.update!(archived_at: Time.current)
+        put endpoint, params: { archived: false }, **api
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(response.parsed_body['error']).to include('The template is archived')
+        expect(form.reload.archived_at).to be_present
+        expect(StevensedSisEvent.exists?(id: "agr_#{form.id}_restored_1")).to be(false)
+      end
+
       it 'restores a signed form without reopening its archived template' do
         submission.submitters.first.update!(completed_at: Time.current)
         submission.update!(completed_at: Time.current)

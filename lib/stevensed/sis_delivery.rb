@@ -53,6 +53,9 @@ module Stevensed
       message = mail.message.extend(Message)
       mail.deliver_now! || raise('Invitation delivery stopped')
     rescue StandardError => e
+      # A lost connection during QUIT cannot undo the server's positive reply to DATA.
+      return if message&.delivery_stage == :accepted && (e.is_a?(EOFError) || e.is_a?(Errno::ECONNRESET))
+
       raise if message && !refused?(message.delivery_stage, e)
 
       yield e

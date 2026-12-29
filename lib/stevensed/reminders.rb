@@ -24,7 +24,7 @@ module Stevensed
       nil
     end
 
-    def schedule(submitter)
+    def schedule(submitter, sis_version: nil)
       return if submitter.email.blank? || submitter.viewer?
 
       elapsed = 0.seconds
@@ -32,9 +32,9 @@ module Stevensed
       durations(submitter.account).each_with_index do |duration, index|
         elapsed += duration
 
-        SendSubmitterInvitationEmailJob.perform_in(elapsed.to_i, 'submitter_id' => submitter.id,
-                                                                 'reminder' => true,
-                                                                 'reminder_index' => index + 1)
+        args = { 'submitter_id' => submitter.id, 'reminder' => true, 'reminder_index' => index + 1 }
+        args['sis_version'] = sis_version if sis_version
+        SendSubmitterInvitationEmailJob.perform_in(elapsed.to_i, args)
       end
     end
   end
