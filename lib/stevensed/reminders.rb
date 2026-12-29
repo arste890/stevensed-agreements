@@ -24,8 +24,14 @@ module Stevensed
       nil
     end
 
+    def eligible?(submitter)
+      return false if submitter.email.blank? || submitter.viewer? || submitter.metadata.to_h['stevensed_consent_for']
+
+      Consents.consent_form_for(submitter.submission.template)&.last != 'signed'
+    end
+
     def schedule(submitter, sis_version: nil)
-      return if submitter.email.blank? || submitter.viewer?
+      return unless eligible?(submitter)
 
       elapsed = 0.seconds
 

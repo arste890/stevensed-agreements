@@ -17,7 +17,7 @@ class SendSubmitterInvitationEmailJob
 
     reminder = params['reminder'] == true
 
-    return if reminder && (submitter.viewer? || submitter.email.blank?)
+    return if reminder && !Stevensed::Reminders.eligible?(submitter)
 
     if Stevensed::Sis.sis_submitter?(submitter)
       return Stevensed::SisInvitations.deliver(submitter) unless reminder
