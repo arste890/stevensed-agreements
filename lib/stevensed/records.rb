@@ -9,6 +9,17 @@ module Stevensed
     ARCHIVE_KEY = 'stevensed_archive'
     ARCHIVE_REASONS = %w[entered_in_error duplicate withdrawn replaced_by_paper other].freeze
 
+    # Each of these forms records a separate request, even for the same signer and student.
+    SEPARATE_FORMS = %w[FRM-109 FRM-401 FRM-402 FRM-403 FRM-404].freeze
+
+    # Policy Library's forms/signing.json defines which records refer to a specific term, invoice, course, or year.
+    SCOPES = { 'FRM-105' => %i[year], 'FRM-106' => %i[year], 'FRM-107' => %i[year],
+               'FRM-301' => %i[year], 'FRM-302' => %i[year],
+               'FRM-201' => %i[term course], 'FRM-202' => %i[term invoice], 'FRM-303' => %i[term course] }.freeze
+    SCOPE_FIELDS = { term: /\A1\.\s*(?:Academic Term\z|First Term to which)/i,
+                     invoice: /\A1\.\s*Term invoice number/i,
+                     year: /\A(?:1\.\s*)?Academic year\b/i, course: /\A1\.\s*(?:Performance )?Course\z/i }.freeze
+
     module_function
 
     def form_key_and_version(submission)
@@ -47,6 +58,7 @@ module Stevensed
       key, version = form_key_and_version(submission)
 
       return [] unless key && submission.completed_at?
+      return [] if SEPARATE_FORMS.include?(IdentityEvents.form_base(key))
 
       emails = signer_emails(submission)
 
@@ -64,12 +76,101 @@ module Stevensed
 
         signer = earlier.submitters.find { |s| s.completed_at? && emails.include?(s.email&.downcase) }
 
-        next unless signer
+        next unless signer && same_students?(key, earlier, submission) && same_scope?(earlier, submission)
 
         archive!(earlier, signer:, event_type: 'stevensed_superseded',
                           info: { 'kind' => 'superseded', 'superseded_by_submission_id' => submission.id,
                                   'superseded_by_version' => version.to_s })
       end
+    end
+
+    def scope(submission)
+      key, = form_key_and_version(submission)
+
+      SCOPES.fetch(key.to_s[/\AFRM-\d{3}/], []).index_with do |name|
+        next signed_year(submission) if key.start_with?('FRM-105')
+
+        IdentityEvents.value_for(submission, SCOPE_FIELDS[name]).to_s.squish.presence
+      end
+    end
+
+    # FRM-105 has no field for its academic year (July 1 to June 30), so the year comes from the date it was signed, as
+    # in the SIS. One signed in June may be for the year about to start, so it does not say.
+    def signed_year(submission)
+      date = Retention.completed_on(submission)
+
+      return if date.nil? || date.month == 6
+
+      first = date.month > 6 ? date.year : date.year - 1
+
+      format('%<first>d-%<last>02d', first:, last: (first + 1) % 100)
+    end
+
+    # Older FRM-202 versions write the invoice's date after its number, and a year can be 2026-27 or 2026-2027.
+    def scope_id(name, value)
+      case name
+      when :invoice then value.to_s.upcase[/[A-Z]+(?:-[A-Z0-9]+)+/] || value.to_s.downcase
+      when :year then value.to_s[/\d{4}/] || value.to_s.downcase
+      else value.to_s.downcase
+      end
+    end
+
+    # When either form does not say, staff decide.
+    def same_scope?(first, second)
+      current = scope(second)
+      scope(first).all? do |name, value|
+        other = current[name]
+
+        value && other && scope_id(name, value) == scope_id(name, other)
+      end
+    end
+
+    # Policy Library field maps. FRM-102 covers the signer, even when it lists several
+    # students. Staff and general forms keep their existing signer-only rule too.
+    def same_students?(key, earlier, newer)
+      form = IdentityEvents.form_base(key)
+
+      return true if form == 'FRM-102' || !IdentityEvents::FAMILY_FORM.match?(form)
+
+      old_ids, new_ids = [earlier, newer].map do |record|
+        record.submitters.filter_map { |s| s.metadata.to_h[IdentityEvents::STUDENT_ID_KEY].presence }.uniq
+      end
+
+      return false if old_ids.size > 1 || new_ids.size > 1
+
+      if old_ids.any? && new_ids.any?
+        return false if old_ids != new_ids
+        return true if form != 'FRM-104'
+      end
+
+      names = student_names(earlier, form)
+
+      return false if names.empty? || names != student_names(newer, form)
+
+      births = [earlier, newer].filter_map do |record|
+        IdentityEvents.value_for(record, IdentityEvents::DOB_FIELD).presence
+      end
+
+      births.uniq.size <= 1
+    end
+
+    def student_names(record, form)
+      if form == 'FRM-104'
+        first = IdentityEvents.value_for(record, /\A1\. Student 1 legal name\z/i)
+        second = IdentityEvents.value_for(record, /\A1\. Student 2 legal name \(if any\)\z/i)
+
+        return [] unless first.is_a?(String) && first.present? && (second.nil? || second.is_a?(String))
+
+        return [first, second].compact_blank.map { |name| name.squish.downcase }.uniq.sort
+      end
+
+      field = case form
+              when 'FRM-105' then /\A1\. Legal name\z/i
+              when 'FRM-107' then /\AStudent name\z/i
+              when 'FRM-202' then /\A1\. Student\z/i
+              else IdentityEvents::STUDENT_NAME_FIELD
+              end
+      [IdentityEvents.value_for(record, field).to_s.squish.downcase].compact_blank
     end
 
     # Case (b): staff archive with a recorded reason.

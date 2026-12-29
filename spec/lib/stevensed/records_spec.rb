@@ -6,21 +6,17 @@ describe Stevensed::Records do
   let(:old_template) { form_template('4.6') }
   let(:new_template) { form_template('4.7') }
 
-  def form_template(version)
-    template = create(:template, account:, author: staff, only_field_types: %w[text])
-    template.update!(external_id: "FRM-108_v#{version}", name: "FRM-108 v#{version}",
-                     submitters: [{ 'name' => 'Parent', 'uuid' => SecureRandom.uuid },
-                                  { 'name' => 'StevensED', 'uuid' => SecureRandom.uuid }])
-    template
+  def form_template(version, key = 'FRM-108', names = ['1. Student legal name', '1. Student date of birth'])
+    stevensed_form_template(account:, author: staff, external_id: "#{key}_v#{version}",
+                            fields: names.map { |name| ['Parent', 'text', name] })
   end
 
-  def signed(template, parent_email, completed_at: Time.current)
-    submission = create(:submission, template:, created_by_user: staff, completed_at:)
-    create(:submitter, submission:, account:, uuid: template.submitters.first['uuid'], email: parent_email,
-                       name: 'Parent', completed_at:)
-    create(:submitter, submission:, account:, uuid: template.submitters.second['uuid'], email: staff.email,
-                       name: 'StevensED Admin', completed_at:)
-    submission
+  def signed(template, parent_email, completed_at: Time.current, student: 'Sample One', birth: nil, student_id: nil)
+    values = { '1. Student legal name' => student, '1. Student date of birth' => birth }.compact
+    metadata = { Stevensed::IdentityEvents::STUDENT_ID_KEY => student_id }.compact
+
+    stevensed_envelope(template, family_email: parent_email, staff_email: staff.email,
+                                 values:, metadata:, completed_at:)
   end
 
   describe '.document_id' do
@@ -33,6 +29,158 @@ describe Stevensed::Records do
   end
 
   describe '.supersede_earlier!' do
+    let(:contact) { build(:submitter).email }
+
+    it 'keeps siblings, twins, changed names and unknown students active' do
+      birth = '2017-04-01'
+      older = [
+        signed(old_template, contact, student: 'Sample Two', birth:),
+        signed(old_template, contact, student: 'Sample Previous', birth:),
+        signed(old_template, contact, birth: '2016-04-01'),
+        signed(old_template, contact, student: '  ')
+      ]
+      newer = signed(new_template, contact, birth:)
+
+      expect(described_class.supersede_earlier!(newer)).to be_empty
+      expect(older.map { |record| record.reload.archived_at }).to all(be_nil)
+    end
+
+    it 'compares IDs when both exist and otherwise checks the entered name and available birth dates' do
+      same_id = signed(old_template, contact, student_id: 'student-1', student: nil)
+      other_id = signed(old_template, contact, student_id: 'student-2')
+      same_name = signed(old_template, contact, student: '  SAMPLE  one  ')
+      newer = signed(new_template, contact, student_id: 'student-1', birth: '2017-04-01')
+
+      expect(described_class.supersede_earlier!(newer)).to contain_exactly(same_id, same_name)
+      expect(other_id.reload.archived_at).to be_nil
+    end
+
+    it 'keeps the earlier form when the new one has no student or a different parent signed it' do
+      earlier = signed(old_template, contact)
+      expect(described_class.supersede_earlier!(signed(new_template, contact, student: nil))).to be_empty
+      expect(described_class.supersede_earlier!(signed(new_template, build(:submitter).email))).to be_empty
+      expect(earlier.reload.archived_at).to be_nil
+    end
+
+    it 'uses the standalone FRM-105 legal name field for each student' do
+      sign = lambda do |template, student|
+        stevensed_envelope(template, family_email: contact, staff_email: staff.email,
+                                     values: { '1. Legal name' => student }, completed_at: Time.zone.local(2026, 10, 1))
+      end
+      old = form_template('1.0', 'FRM-105-M', ['1. Legal name'])
+      earlier = sign.call(old, 'Sample One')
+      sibling = sign.call(old, 'Sample Two')
+      newer = sign.call(form_template('2.0', 'FRM-105-M', ['1. Legal name']), 'Sample One')
+
+      expect(described_class.supersede_earlier!(newer)).to eq([earlier])
+      expect(sibling.reload.archived_at).to be_nil
+    end
+
+    [
+      ['FRM-201-M', '1. Student legal name', '1. Academic term', '1. Course'],
+      ['FRM-202-M', '1. Student', '1. Academic Term', '1. Term invoice number'],
+      ['FRM-303-M', '1. Student name', '1. First Term to which this release applies', '1. Performance Course']
+    ].each do |form, student, term, detail|
+      it "requires the same term and #{detail} for #{form}" do
+        fields = [student, term, detail]
+        old = form_template('1.0', form, fields)
+        current = form_template('2.0', form, fields)
+        sign = lambda do |template, season, item|
+          values = { student => 'Sample One', term => season, detail => item }.compact
+          stevensed_envelope(template, family_email: contact, staff_email: staff.email, values:)
+        end
+
+        same = sign.call(old, 'Fall 2026', 'REF-1')
+        sign.call(old, 'Spring 2026', 'REF-1')
+        sign.call(old, 'Fall 2026', 'REF-2')
+        sign.call(old, nil, 'REF-1')
+        sign.call(old, 'Fall 2026', nil)
+
+        expect(described_class.supersede_earlier!(sign.call(current, nil, 'REF-1'))).to be_empty
+        expect(described_class.supersede_earlier!(sign.call(current, 'Fall 2026', nil))).to be_empty
+        expect(described_class.supersede_earlier!(sign.call(current, 'Fall 2026', 'REF-1'))).to eq([same])
+      end
+    end
+
+    it 'keeps earlier school years and forms missing a year' do
+      fields = ['1. Student legal name', '1. Academic year']
+      old = form_template('1.0', 'FRM-106-M', fields)
+      current = form_template('2.0', 'FRM-106-M', fields)
+      sign = lambda do |template, year|
+        values = { fields.first => 'Sample One', fields.last => year }.compact
+        stevensed_envelope(template, family_email: contact, staff_email: staff.email, values:)
+      end
+
+      same = sign.call(old, '2026-2027')
+      sign.call(old, '2025-26')
+      sign.call(old, nil)
+      expect(described_class.supersede_earlier!(sign.call(current, nil))).to be_empty
+      expect(described_class.supersede_earlier!(sign.call(current, '2026-27'))).to eq([same])
+    end
+
+    %w[FRM-109 FRM-401 FRM-402 FRM-403 FRM-404].each do |form|
+      it "keeps separate requests for #{form} active across versions" do
+        earlier = signed(form_template('1.0', form), contact, student_id: 'sample-id')
+        newer = signed(form_template('2.0', form), contact, student_id: 'sample-id')
+
+        expect(described_class.supersede_earlier!(newer)).to be_empty
+        expect(earlier.reload.archived_at).to be_nil
+      end
+    end
+
+    it 'keeps an earlier FRM-403 invoice when a different invoice is signed' do
+      field = '1. Invoice or statement number'
+      sign = lambda do |version, invoice|
+        template = form_template(version, 'FRM-403-M', ['1. Student legal name', field])
+        stevensed_envelope(template, family_email: contact, staff_email: staff.email,
+                                     values: { '1. Student legal name' => 'Sample One', field => invoice })
+      end
+      earlier = sign.call('5.0', 'INV-1')
+      newer = sign.call('6.0', 'INV-2')
+
+      expect(described_class.supersede_earlier!(newer)).to be_empty
+      expect(earlier.reload.archived_at).to be_nil
+    end
+
+    it 'keeps signer-only replacement for FRM-102' do
+      earlier = signed(form_template('1.0', 'FRM-102-M'), contact, student: nil)
+      newer = signed(form_template('2.0', 'FRM-102-M'), contact, student: nil)
+
+      expect(described_class.supersede_earlier!(newer)).to eq([earlier])
+    end
+
+    it 'requires the same set of students on FRM-104, in either order' do
+      fields = ['1. Student 1 legal name', '1. Student 2 legal name (if any)']
+      old = form_template('1.0', 'FRM-104-M', fields)
+      current = form_template('2.0', 'FRM-104-M', fields)
+      sign = lambda do |template, *students|
+        stevensed_envelope(template, family_email: contact, staff_email: staff.email, values: fields.zip(students).to_h)
+      end
+      malformed = sign.call(old, 42, 'First')
+      pair = sign.call(old, 'First', 'Second')
+      single = sign.call(old, 'First')
+      different = sign.call(old, 'First', 'Third')
+
+      expect(described_class.supersede_earlier!(sign.call(current, 'First'))).to eq([single])
+      smaller = sign.call(old, 'Second')
+      expect(described_class.supersede_earlier!(sign.call(current, ' second ', 'FIRST'))).to eq([pair])
+      expect(malformed.reload.archived_at).to be_nil
+      expect(smaller.reload.archived_at).to be_nil
+      expect(different.reload.archived_at).to be_nil
+    end
+
+    it 'never automatically replaces a packet or uses one as a replacement' do
+      earlier = signed(old_template, contact)
+      template = stevensed_template_from_map(account:, author: staff,
+                                             map: 'First-Time-Enrollment-Under-13-M_354e6b3f.json',
+                                             external_id: 'First-Time-Enrollment-Under-13-M@7113db4d729a')
+      packet = signed(template, contact)
+
+      expect(described_class.supersede_earlier!(packet)).to be_empty
+      expect(described_class.supersede_earlier!(signed(new_template, contact))).to eq([earlier])
+      expect(packet.reload.archived_at).to be_nil
+    end
+
     it 'archives the same family\'s earlier version, links it and records an event' do
       earlier = signed(old_template, 'family@example.org', completed_at: 2.days.ago)
       other_family = signed(old_template, 'other@example.org', completed_at: 2.days.ago)

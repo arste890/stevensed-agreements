@@ -37,7 +37,7 @@ class ProcessSubmitterCompletionJob
 
       Submissions::EnsureAuditGenerated.call(submission)
 
-      Stevensed::Records.supersede_earlier!(submission.reload) # StevensED: same signer, newer version of the form
+      replace_earlier_forms(submission)
 
       Stevensed::IdentityEvents.enqueue_completed(submission) # StevensED: event for auth.stevensed.org
 
@@ -54,6 +54,14 @@ class ProcessSubmitterCompletionJob
     end
 
     enqueue_completed_webhooks(submitter, is_last:)
+  end
+
+  # Keep the signature and its notifications even if a later comparison fails
+  # after an earlier record has already been archived.
+  def replace_earlier_forms(submission)
+    Submission.transaction(requires_new: true) { Stevensed::Records.supersede_earlier!(submission.reload) }
+  rescue StandardError
+    Rails.logger.warn('Form comparison failed. Earlier records remain active.')
   end
 
   def create_completed_submitter!(submitter)
