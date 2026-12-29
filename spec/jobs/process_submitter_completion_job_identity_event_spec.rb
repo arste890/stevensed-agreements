@@ -22,6 +22,10 @@ RSpec.describe ProcessSubmitterCompletionJob do
       earlier.update!(archived_at: Time.current)
       raise 'Sample comparison failure'
     end
+    # This spec exercises the transaction and follow-ups after rendering finishes.
+    allow(Submissions::EnsureResultGenerated).to receive(:call)
+    allow(Submissions::EnsureCombinedGenerated).to receive(:call)
+    allow(Submissions::EnsureAuditGenerated).to receive(:call)
     allow(Rails.logger).to receive(:warn)
     allow(Stevensed::IdentityEvents).to receive(:enqueue_completed)
     allow(job).to receive(:enqueue_completed_emails)

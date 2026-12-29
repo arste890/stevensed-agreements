@@ -118,6 +118,30 @@ describe Stevensed::Records do
       expect(described_class.supersede_earlier!(sign.call(current, '2026-27'))).to eq([same])
     end
 
+    %w[FRM-109 FRM-401 FRM-402 FRM-403 FRM-404].each do |form|
+      it "keeps separate requests for #{form} active across versions" do
+        earlier = signed(form_template('1.0', form), contact, student_id: 'sample-id')
+        newer = signed(form_template('2.0', form), contact, student_id: 'sample-id')
+
+        expect(described_class.supersede_earlier!(newer)).to be_empty
+        expect(earlier.reload.archived_at).to be_nil
+      end
+    end
+
+    it 'keeps an earlier FRM-403 invoice when a different invoice is signed' do
+      field = '1. Invoice or statement number'
+      sign = lambda do |version, invoice|
+        template = form_template(version, 'FRM-403-M', ['1. Student legal name', field])
+        stevensed_envelope(template, family_email: contact, staff_email: staff.email,
+                                     values: { '1. Student legal name' => 'Sample One', field => invoice })
+      end
+      earlier = sign.call('5.0', 'INV-1')
+      newer = sign.call('6.0', 'INV-2')
+
+      expect(described_class.supersede_earlier!(newer)).to be_empty
+      expect(earlier.reload.archived_at).to be_nil
+    end
+
     it 'keeps signer-only replacement for FRM-102' do
       earlier = signed(form_template('1.0', 'FRM-102-M'), contact, student: nil)
       newer = signed(form_template('2.0', 'FRM-102-M'), contact, student: nil)

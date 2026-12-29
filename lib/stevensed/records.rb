@@ -9,14 +9,14 @@ module Stevensed
     ARCHIVE_KEY = 'stevensed_archive'
     ARCHIVE_REASONS = %w[entered_in_error duplicate withdrawn replaced_by_paper other].freeze
 
-    # What one signed form is for, beyond its student: a form for another term, invoice, or year replaces nothing.
-    # Policy Library's forms/signing.json has each form's scope. A form that is not here stands until a newer one.
+    # Each of these forms records a separate request, even for the same signer and student.
+    SEPARATE_FORMS = %w[FRM-109 FRM-401 FRM-402 FRM-403 FRM-404].freeze
+
+    # Policy Library's forms/signing.json defines which records refer to a specific term, invoice, course, or year.
     SCOPES = { 'FRM-105' => %i[year], 'FRM-106' => %i[year], 'FRM-107' => %i[year],
                'FRM-301' => %i[year], 'FRM-302' => %i[year],
-               'FRM-201' => %i[term course], 'FRM-202' => %i[term invoice], 'FRM-303' => %i[term course],
-               'FRM-402' => %i[term], 'FRM-404' => %i[first_term last_term] }.freeze
-    SCOPE_FIELDS = { first_term: /\A2\. First term of leave\z/i, last_term: /\A2\. Last term of leave\z/i,
-                     term: /\A1\.\s*(?:Academic Term\z|First Term to which)|\A2\.\s*Term \(/i,
+               'FRM-201' => %i[term course], 'FRM-202' => %i[term invoice], 'FRM-303' => %i[term course] }.freeze
+    SCOPE_FIELDS = { term: /\A1\.\s*(?:Academic Term\z|First Term to which)/i,
                      invoice: /\A1\.\s*Term invoice number/i,
                      year: /\A(?:1\.\s*)?Academic year\b/i, course: /\A1\.\s*(?:Performance )?Course\z/i }.freeze
 
@@ -58,6 +58,7 @@ module Stevensed
       key, version = form_key_and_version(submission)
 
       return [] unless key && submission.completed_at?
+      return [] if SEPARATE_FORMS.include?(IdentityEvents.form_base(key))
 
       emails = signer_emails(submission)
 
@@ -166,7 +167,6 @@ module Stevensed
       field = case form
               when 'FRM-105' then /\A1\. Legal name\z/i
               when 'FRM-107' then /\AStudent name\z/i
-              when 'FRM-109' then /\AStudent\(s\)\z/i
               when 'FRM-202' then /\A1\. Student\z/i
               else IdentityEvents::STUDENT_NAME_FIELD
               end
