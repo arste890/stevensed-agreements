@@ -64,12 +64,61 @@ module Stevensed
 
         signer = earlier.submitters.find { |s| s.completed_at? && emails.include?(s.email&.downcase) }
 
-        next unless signer
+        next unless signer && same_students?(key, earlier, submission)
 
         archive!(earlier, signer:, event_type: 'stevensed_superseded',
                           info: { 'kind' => 'superseded', 'superseded_by_submission_id' => submission.id,
                                   'superseded_by_version' => version.to_s })
       end
+    end
+
+    # Policy Library field maps. FRM-102 covers the signer, even when it lists several
+    # students. Staff and general forms keep their existing signer-only rule too.
+    def same_students?(key, earlier, newer)
+      form = IdentityEvents.form_base(key)
+
+      return true if form == 'FRM-102' || !IdentityEvents::FAMILY_FORM.match?(form)
+
+      old_ids, new_ids = [earlier, newer].map do |record|
+        record.submitters.filter_map { |s| s.metadata.to_h[IdentityEvents::STUDENT_ID_KEY].presence }.uniq
+      end
+
+      return false if old_ids.size > 1 || new_ids.size > 1
+
+      if old_ids.any? && new_ids.any?
+        return false if old_ids != new_ids
+        return true if form != 'FRM-104'
+      end
+
+      names = student_names(earlier, form)
+
+      return false if names.empty? || names != student_names(newer, form)
+
+      births = [earlier, newer].filter_map do |record|
+        IdentityEvents.value_for(record, IdentityEvents::DOB_FIELD).presence
+      end
+
+      births.uniq.size <= 1
+    end
+
+    def student_names(record, form)
+      if form == 'FRM-104'
+        first = IdentityEvents.value_for(record, /\A1\. Student 1 legal name\z/i)
+        second = IdentityEvents.value_for(record, /\A1\. Student 2 legal name \(if any\)\z/i)
+
+        return [] if first.blank?
+
+        return [first, second].compact_blank.map { |name| name.squish.downcase }.uniq.sort
+      end
+
+      field = case form
+              when 'FRM-105' then /\A1\. Legal name\z/i
+              when 'FRM-107' then /\AStudent name\z/i
+              when 'FRM-109' then /\AStudent\(s\)\z/i
+              when 'FRM-202' then /\A1\. Student\z/i
+              else IdentityEvents::STUDENT_NAME_FIELD
+              end
+      [IdentityEvents.value_for(record, field).to_s.squish.downcase].compact_blank
     end
 
     # Case (b): staff archive with a recorded reason.
