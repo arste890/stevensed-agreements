@@ -15,6 +15,10 @@ module Api
 
     before_action :maybe_return_template_error, only: :create
 
+    rescue_from Stevensed::SisLifecycle::Refused do |e|
+      render json: { error: e.message }, status: :unprocessable_content
+    end
+
     def index
       submissions = Submissions.search(current_user, @submissions, params[:q])
       submissions = filter_submissions(submissions, params)
@@ -105,14 +109,7 @@ module Api
     end
 
     def update
-      @submission = assign_submission_attrs(@submission, submission_params)
-
-      # StevensED: the SIS event is stored with the change, then sent.
-      @submission.transaction do
-        @submission.save!
-        Stevensed::SisEvents.store_archived(@submission) if @submission.saved_change_to_archived_at? &&
-                                                            @submission.archived_at?
-      end
+      Stevensed::SisLifecycle.update!(@submission) { assign_submission_attrs(@submission, submission_params) }
 
       if @submission.saved_change_to_archived_at? && @submission.archived_at?
         WebhookUrls.enqueue_events(@submission, 'submission.archived')
@@ -132,13 +129,9 @@ module Api
 
     def destroy
       if params[:permanently].in?(['true', true])
-        @submission.destroy!
+        Stevensed::SisLifecycle.remove!(@submission)
       else
-        # StevensED: the SIS event is stored with the change, then sent.
-        @submission.transaction do
-          @submission.update!(archived_at: Time.current)
-          Stevensed::SisEvents.store_archived(@submission)
-        end
+        Stevensed::SisLifecycle.update!(@submission) { @submission.archived_at = Time.current }
 
         WebhookUrls.enqueue_events(@submission, 'submission.archived')
 

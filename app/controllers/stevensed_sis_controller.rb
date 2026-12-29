@@ -116,6 +116,7 @@ class StevensedSisController < ActionController::API
     # (Stevensed::Sis.lock_for_signature!).
     voided = submission.with_lock do
       if submission.archived_at?
+        Stevensed::SisLifecycle.mark_withdrawn!(submission)
         Stevensed::SisEvents.store_archived(submission) # in case an earlier try did not
         next
       end

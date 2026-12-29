@@ -47,6 +47,9 @@ Rules for `POST /stevensed/sis/submissions/:id/void`:
 - A void and a signature never both take effect. The one that comes first counts: the void is refused, or the signer is told that the form is archived.
 - Voiding a form that is already archived answers 200 with the first `archived_at`, whoever signed it.
 - Staff can still archive a partly signed form in Agreements. The SIS learns of it from `submission.archived` with `by` set to `staff`.
+- A withdrawal remains final even when the form was already archived. Send a new form from the SIS if a withdrawn or replaced form is needed again.
+- Staff can restore other archived forms. Each restore increments `cycle`, starting at 1. An omitted cycle means 0. A restore has ID `agr_<id>_restored_<cycle>`. The first archive uses `agr_<id>_archived` and later archives add `_<cycle>`. Use the cycle to order changes even within one second. Each archive closes its own cycle. Restoring does not undo a signature, refusal or expiration.
+- Permanent removal through the staff page or API is limited to unsigned SIS forms without a hold. The event contains only the schema version, event ID, type, time, opaque request ID and submission ID. It is final regardless of delivery order. Keep the request recorded and show staff that the form was removed.
 
 ## 2. Agreements to SIS: events
 
@@ -58,7 +61,7 @@ Rules for `POST /stevensed/sis/submissions/:id/void`:
 
 The SIS answers 200 for a new or a repeated event id, 401 for a bad signature or a timestamp more than 300 seconds off, and 422 for a body that fails the schema. Agreements retries any other answer, and any 401 or 422, with backoff for 72 hours. It never drops an event.
 
-Types: `submitter.completed`, `submission.completed`, `submitter.declined`, `submission.expired`, `submission.archived`. Body: `schemas/event.schema.json`. `items` carries only the facts the SIS records (`examples/event-*.json`), never health detail, never a court order's text, and never a PDF.
+Event types include `submitter.completed`, `submission.completed`, `submitter.declined`, `submission.expired`, `submission.archived`, `submission.restored` and `submission.removed`. Body: `schemas/event.schema.json`. `items` carries only the facts the SIS records (`examples/event-*.json`), never health detail, never a court order's text, and never a PDF.
 
 `GET /stevensed/sis/events` returns the same events in order of `created_at`, oldest first, after `since`. It pages with `more` and `next_since` and keeps events for 400 days.
 

@@ -342,8 +342,11 @@ module Stevensed
     def unarchive!(submission, user:)
       signer = submission.submitters.min_by(&:id)
 
-      submission.transaction do
-        submission.update!(archived_at: nil, preferences: submission.preferences.to_h.except(ARCHIVE_KEY))
+      SisLifecycle.update!(submission) do |sis|
+        next if sis && !submission.archived_at?
+
+        submission.archived_at = nil
+        submission.preferences = submission.preferences.to_h.except(ARCHIVE_KEY) unless sis
 
         if signer
           SubmissionEvent.create!(submitter: signer, event_type: 'stevensed_unarchived',
@@ -358,6 +361,11 @@ module Stevensed
       info = info.merge('archived_at' => Time.current.iso8601).compact
 
       submission.transaction do
+        if Sis.sis_submission?(submission)
+          submission.lock!
+          next if submission.archived_at?
+        end
+
         submission.update!(archived_at: Time.current,
                            preferences: submission.preferences.to_h.merge(ARCHIVE_KEY => info))
 

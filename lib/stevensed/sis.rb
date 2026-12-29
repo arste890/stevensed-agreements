@@ -84,7 +84,10 @@ module Stevensed
     def lock_for_signature!(submitter)
       return unless sis_submitter?(submitter)
 
-      archived_at = Submission.lock.where(id: submitter.submission_id).pick(:archived_at)
+      row = Submission.lock.where(id: submitter.submission_id).pick(:id, :archived_at)
+      raise Submitters::SubmitValues::ValidationError, I18n.t('form_has_been_archived') unless row
+
+      archived_at = row.last
       completed_at, declined_at = Submitter.where(id: submitter.id).pick(:completed_at, :declined_at)
       closed = if archived_at then 'form_has_been_archived'
                elsif completed_at then 'form_has_been_completed_already'

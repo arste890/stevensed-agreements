@@ -89,7 +89,7 @@ class SubmissionsController < ApplicationController
   def destroy
     notice =
       if params[:permanently].in?(['true', true])
-        @submission.destroy!
+        Stevensed::SisLifecycle.remove!(@submission)
 
         I18n.t('submission_has_been_removed')
       else
@@ -114,6 +114,8 @@ class SubmissionsController < ApplicationController
       redirect_back(fallback_location: @submission.template_id ? template_path(@submission.template) : root_path,
                     notice:)
     end
+  rescue Stevensed::SisLifecycle::Refused => e
+    redirect_to submission_path(@submission), alert: e.message
   end
 
   private

@@ -9,7 +9,9 @@ module Stevensed
   #   submission.completed  agr_<submission>_completed
   #   submitter.declined    agr_<submission>_declined_<submitter>
   #   submission.expired    agr_<submission>_expired
-  #   submission.archived   agr_<submission>_archived
+  #   submission.archived   agr_<submission>_archived[_<cycle>]
+  #   submission.restored   agr_<submission>_restored_<cycle>
+  #   submission.removed    agr_<submission>_removed (identifiers only)
   # The table is the outbox: GET /stevensed/sis/events serves it for the SIS's reconcile, and an event whose delivery
   # job could not be queued is still there. StevensedSisEventJob posts each event to STEVENSED_SIS_EVENTS_URL, signed
   # with STEVENSED_SIS_EVENTS_SECRET over "<timestamp>.<raw body>", and retries every answer other than 2xx for 72
@@ -75,7 +77,10 @@ module Stevensed
     def store_archived(submission)
       return if Records.archive_info(submission).to_h['kind'] == 'superseded'
 
-      store('submission.archived', submission, "agr_#{submission.id}_archived", archived: archived_by(submission))
+      cycle = SisLifecycle.cycle(submission)
+      id = "agr_#{submission.id}_archived"
+      id += "_#{cycle}" if cycle.positive?
+      store('submission.archived', submission, id, archived: archived_by(submission))
     end
 
     def enqueue_archived(submission)
@@ -158,6 +163,7 @@ module Stevensed
 
       {
         'schema' => SCHEMA_VERSION,
+        'cycle' => SisLifecycle.cycle(submission).nonzero?,
         'id' => event_id,
         'type' => type,
         'created_at' => at.utc.iso8601,

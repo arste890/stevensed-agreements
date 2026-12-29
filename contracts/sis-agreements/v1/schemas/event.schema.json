@@ -10,10 +10,7 @@
     "type",
     "created_at",
     "request_id",
-    "submission",
-    "student",
-    "signers",
-    "items"
+    "submission"
   ],
   "properties": {
     "schema": {
@@ -29,7 +26,9 @@
         "submission.completed",
         "submitter.declined",
         "submission.expired",
-        "submission.archived"
+        "submission.archived",
+        "submission.restored",
+        "submission.removed"
       ]
     },
     "created_at": {
@@ -43,14 +42,7 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "id",
-        "form_key",
-        "form_version",
-        "template_id",
-        "document_id",
-        "pdf_sha256",
-        "completed_at",
-        "archived_at"
+        "id"
       ],
       "properties": {
         "id": {
@@ -210,6 +202,75 @@
         "reason": {
           "type": "string",
           "maxLength": 500
+        }
+      }
+    },
+    "cycle": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "if": {
+    "properties": {
+      "type": {
+        "const": "submission.removed"
+      }
+    }
+  },
+  "then": {
+    "maxProperties": 6,
+    "properties": {
+      "submission": {
+        "type": "object",
+        "maxProperties": 1
+      },
+      "id": {
+        "pattern": "^agr_\\d+_removed$"
+      },
+      "request_id": {
+        "pattern": "^sisreq_[A-Za-z0-9]{10,40}$"
+      }
+    }
+  },
+  "else": {
+    "required": [
+      "student",
+      "signers",
+      "items"
+    ],
+    "properties": {
+      "submission": {
+        "type": "object",
+        "required": [
+          "id",
+          "form_key",
+          "form_version",
+          "template_id",
+          "document_id",
+          "pdf_sha256",
+          "completed_at",
+          "archived_at"
+        ]
+      }
+    },
+    "if": {
+      "properties": {
+        "type": {
+          "const": "submission.restored"
+        }
+      }
+    },
+    "then": {
+      "required": [
+        "cycle"
+      ],
+      "properties": {
+        "submission": {
+          "properties": {
+            "archived_at": {
+              "type": "null"
+            }
+          }
         }
       }
     }

@@ -172,6 +172,103 @@ describe 'StevensED SIS events' do
       expect(signed.reload.archived_at).to be_nil
     end
 
+    context 'when staff manage a SIS form' do
+      let(:api) { { headers: { 'x-auth-token': staff.access_token.token }, as: :json } }
+      let(:path) { "/api/submissions/#{submission.id}" }
+
+      before { sign_in(staff) }
+
+      it 'records each archive and restore once even within a single second' do
+        freeze_time do
+          delete submission_path(submission), params: { archive_reason: 'duplicate' }
+          put path, params: { archived: false }, **api
+          expect(response).to have_http_status(:ok)
+          expect(Stevensed::Records.archive_info(submission.reload)).to be_nil
+          put path, params: { archived: false }, **api
+          delete path, **api
+          delete path, **api
+          post submission_unarchive_index_path(submission)
+        end
+
+        prefix = "agr_#{submission.id}"
+        expect(StevensedSisEvent.pluck(:id)).to contain_exactly(
+          "#{prefix}_archived", "#{prefix}_restored_1", "#{prefix}_archived_1", "#{prefix}_restored_2"
+        )
+        expect(StevensedSisEvent.find("#{prefix}_restored_2").payload)
+          .to include('type' => 'submission.restored', 'cycle' => 2)
+        expect(submission.reload.archived_at).to be_nil
+      end
+
+      %i[active archived].each do |state|
+        it "keeps a withdrawal final when the form was #{state} at the time" do
+          delete path, **api if state == :archived
+          void_path = "/stevensed/sis/submissions/#{submission.id}/void"
+          post void_path, params: '{}', headers: sis_signed_headers('POST', void_path, '{}', key: secret)
+          expect(response).to have_http_status(:ok)
+          delete submission_path(submission), params: { archive_reason: 'duplicate' }
+          post submission_unarchive_index_path(submission)
+          expect(flash[:alert]).to include('Send a new form from the SIS')
+          put path, params: { archived: false }, **api
+          expect(response).to have_http_status(:unprocessable_content)
+          expect(response.parsed_body['error']).to include('Send a new form from the SIS')
+          expect(submission.reload.archived_at).to be_present
+          expect(StevensedSisEvent.pluck(:event_type)).to eq(['submission.archived'])
+        end
+      end
+
+      it 'keeps a form closed after its version was replaced' do
+        submission
+        Stevensed::SisEvents.archive_replaced!(frm105)
+        post submission_unarchive_index_path(submission)
+        expect(flash[:alert]).to include('Send a new form from the SIS')
+        expect(submission.reload.archived_at).to be_present
+      end
+
+      it 'keeps the form archived when the restore event cannot be stored' do
+        delete path, **api
+        allow(StevensedSisEvent).to receive(:create!).and_raise(ActiveRecord::StatementInvalid)
+        expect { Stevensed::Records.unarchive!(submission, user: staff) }.to raise_error(ActiveRecord::StatementInvalid)
+        expect(submission.reload.archived_at).to be_present
+      end
+
+      it 'refuses removal of even a partial signature through either route' do
+        submission.submitters.first.update!(completed_at: Time.current)
+        delete path, params: { permanently: true }, **api
+        expect(response).to have_http_status(:unprocessable_content)
+        delete submission_path(submission), params: { permanently: true }
+        expect(flash[:alert]).to include('cannot be removed')
+        expect(Submission.exists?(submission.id)).to be(true)
+        expect(StevensedSisEvent.count).to eq(0)
+      end
+
+      it 'keeps an unsigned record on hold' do
+        Stevensed::Retention.place_hold!(submission, user: staff, note: 'Sample hold')
+        delete path, params: { permanently: true }, **api
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(Submission.exists?(submission.id)).to be(true)
+        expect(StevensedSisEvent.count).to eq(0)
+      end
+
+      it 'leaves the removal and its event uncommitted if destruction fails' do
+        allow(submission).to receive(:destroy!).and_raise(ActiveRecord::StatementInvalid)
+        expect { Stevensed::SisLifecycle.remove!(submission) }.to raise_error(ActiveRecord::StatementInvalid)
+        expect(Submission.exists?(submission.id)).to be(true)
+        expect(StevensedSisEvent.count).to eq(0)
+      end
+
+      it 'stores only the request and submission identifiers for an unsigned removal' do
+        id = submission.id
+        request_id = Stevensed::SisEvents.meta(submission, Stevensed::Sis::REQUEST_ID_KEY)
+        delete path, params: { permanently: true }, **api
+        expect(response).to have_http_status(:ok)
+        expect(Submission.exists?(id)).to be(false)
+        event = StevensedSisEvent.sole
+        expect(event.payload).to eq('id' => "agr_#{id}_removed", 'type' => 'submission.removed',
+                                    'schema' => 1, 'created_at' => event.payload.fetch('created_at'),
+                                    'request_id' => request_id, 'submission' => { 'id' => id })
+      end
+    end
+
     context 'when something fails right after the change' do
       let(:event_id) { "agr_#{submission.id}_archived" }
 
