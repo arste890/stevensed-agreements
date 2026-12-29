@@ -171,6 +171,13 @@ describe 'StevensED SIS signing flow' do
     end
     let(:payer) { submission.submitters.min_by(&:id) }
 
+    let(:student) do
+      stevensed_form_template(account:, author: staff, external_id: 'FRM-106-M_v7.0', roles: %w[Parent Student],
+                              fields: [['Parent', 'text', '1. Student legal name'], ['Student', 'text', '2. Initials']])
+      form = sis_submissions(sis_request(form_key: 'FRM-106-M', version: '7.0', roles: %w[Parent Student])).first
+      form.submitters.max_by(&:id)
+    end
+
     def expect_consent_refusal
       expect(response).to have_http_status(:unprocessable_content)
       expect(response.parsed_body['error']).to include('electronic records')
@@ -196,13 +203,42 @@ describe 'StevensED SIS signing flow' do
       expect(payer.reload.completed_at).to be_nil
     end
 
-    it 'cannot be accepted by a minor whose parent has not given it', sidekiq: :fake do
-      stevensed_form_template(account:, author: staff, external_id: 'FRM-106-M_v7.0', roles: %w[Parent Student],
-                              fields: [['Parent', 'text', '1. Student legal name'], ['Student', 'text', '2. Initials']])
-      form = sis_submissions(sis_request(form_key: 'FRM-106-M', version: '7.0', roles: %w[Parent Student])).first
-      student = form.submitters.max_by(&:id)
-
+    def student_visit
       post submit_form_esign_consent_index_path(student.slug), params: { step: 'checkbox', agree: '1' }
+    end
+
+    it 'asks the parent on the next visit after an invitation queue outage', sidekiq: :fake do
+      template = stevensed_form_template(account:, author: staff, external_id: 'FRM-102-M_v4.1', roles: %w[Parent],
+                                         fields: [['Parent', 'text', '10. Full legal name']])
+      allow(SendSubmitterInvitationEmailJob).to receive(:perform_async).and_raise(RedisClient::CannotConnectError)
+      expect { student_visit }.to raise_error(RedisClient::CannotConnectError)
+      expect(student.reload.metadata).not_to have_key('stevensed_parent_consent_requested')
+      consent = template.submissions.sole.submitters.sole
+      expect(consent.sent_at).to be_nil
+
+      allow(SendSubmitterInvitationEmailJob).to receive(:perform_async).and_call_original
+      expect { 2.times { student_visit } }.to change { SendSubmitterInvitationEmailJob.jobs.size }.by(1)
+      expect(SendSubmitterInvitationEmailJob.jobs.last['args']).to eq([{ 'submitter_id' => consent.id }])
+      expect(student.reload.metadata['stevensed_parent_consent_requested']).to be_present
+    end
+
+    it 'retries the staff alert when no parent consent form is available and the queue fails', sidekiq: :fake do
+      alert = instance_double(ActionMailer::MessageDelivery)
+      allow(Stevensed::ConsentMailer).to receive(:parent_consent_missing_email).and_return(alert)
+      allow(alert).to receive(:deliver_later!).and_raise(RedisClient::CannotConnectError)
+      expect { student_visit }.to raise_error(RedisClient::CannotConnectError)
+      expect(student.reload.metadata).not_to have_key('stevensed_parent_consent_requested')
+
+      allow(alert).to receive(:deliver_later!).and_return(false, true)
+      student_visit
+      expect(student.reload.metadata).not_to have_key('stevensed_parent_consent_requested')
+      2.times { student_visit }
+      expect(alert).to have_received(:deliver_later!).exactly(3).times
+      expect(student.reload.metadata['stevensed_parent_consent_requested']).to be_present
+    end
+
+    it 'cannot be accepted by a minor whose parent has not given it', sidekiq: :fake do
+      student_visit
       expect_consent_refusal
 
       put submit_form_path(student.slug), params: { completed: 'true', values: {} }

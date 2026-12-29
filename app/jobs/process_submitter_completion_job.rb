@@ -138,6 +138,12 @@ class ProcessSubmitterCompletionJob
     end
   end
 
+  # A queue adapter can refuse an enqueue without raising. Do not record
+  # the SIS completion as notified in that case.
+  def check_completion_queue(submitter, queued)
+    raise 'SIS completion was not queued' if !queued && Stevensed::Sis.sis_submitter?(submitter)
+  end
+
   def enqueue_completed_webhooks(submitter, is_last: false)
     event_uuids = {}
 
@@ -145,18 +151,21 @@ class ProcessSubmitterCompletionJob
       if webhook.events.include?('form.completed')
         event_uuids['form.completed'] ||= SecureRandom.uuid_v7
 
-        SendFormCompletedWebhookRequestJob.perform_async('submitter_id' => submitter.id,
-                                                         'event_uuid' => event_uuids['form.completed'],
-                                                         'webhook_url_id' => webhook.id)
+        queued = SendFormCompletedWebhookRequestJob.perform_async(
+          'submitter_id' => submitter.id, 'event_uuid' => event_uuids['form.completed'], 'webhook_url_id' => webhook.id
+        )
+        check_completion_queue(submitter, queued)
       end
 
       next unless webhook.events.include?('submission.completed') && is_last
 
       event_uuids['submission.completed'] ||= SecureRandom.uuid_v7
 
-      SendSubmissionCompletedWebhookRequestJob.perform_async('submission_id' => submitter.submission_id,
-                                                             'event_uuid' => event_uuids['submission.completed'],
-                                                             'webhook_url_id' => webhook.id)
+      queued = SendSubmissionCompletedWebhookRequestJob.perform_async(
+        'submission_id' => submitter.submission_id, 'event_uuid' => event_uuids['submission.completed'],
+        'webhook_url_id' => webhook.id
+      )
+      check_completion_queue(submitter, queued)
     end
   end
 
@@ -179,7 +188,7 @@ class ProcessSubmitterCompletionJob
         if user.role != 'integration' && Users.send_emails?(user) &&
            (!user_submitter || user_submitter.preferences['send_email'] == false || !is_copy_email_enabled) &&
            user.user_configs.find_by(key: UserConfig::RECEIVE_COMPLETED_EMAIL)&.value != false
-          SubmitterMailer.completed_email(submitter, user).deliver_later!
+          check_completion_queue(submitter, SubmitterMailer.completed_email(submitter, user).deliver_later!)
 
           true
         end
@@ -198,7 +207,7 @@ class ProcessSubmitterCompletionJob
     bcc_addresses.each do |to|
       next if is_sent_to_user && to == user.email
 
-      SubmitterMailer.completed_email(submitter, user, to:).deliver_later!
+      check_completion_queue(submitter, SubmitterMailer.completed_email(submitter, user, to:).deliver_later!)
     end
   end
 
@@ -215,10 +224,10 @@ class ProcessSubmitterCompletionJob
 
     return if to.blank?
 
-    if configs.value['bcc_recipients'] == true
-      to.each { |to| SubmitterMailer.documents_copy_email(submitter, to:, sig: true).deliver_later! }
-    else
-      SubmitterMailer.documents_copy_email(submitter, to: to.join(', '), sig: true).deliver_later!
+    recipients = configs.value['bcc_recipients'] == true ? to : [to.join(', ')]
+    recipients.each do |address|
+      queued = SubmitterMailer.documents_copy_email(submitter, to: address, sig: true).deliver_later!
+      check_completion_queue(submitter, queued)
     end
   end
 

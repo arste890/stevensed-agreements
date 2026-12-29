@@ -242,6 +242,19 @@ describe Stevensed::SisCountersign do
         .to eq(emails)
     end
 
+    it 'does not mark a completion sent if the queue turns down the document copy' do
+      family_signs!(submission)
+      job = completion_jobs.sole
+      mail = instance_double(ActionMailer::MessageDelivery, deliver_later!: false)
+      allow(SubmitterMailer).to receive(:documents_copy_email).and_return(mail)
+      expect { ProcessSubmitterCompletionJob.new.perform(job) }.to raise_error('SIS completion was not queued')
+      expect(submission.reload.preferences['stevensed_completion_sent_at']).to be_nil
+
+      allow(SubmitterMailer).to receive(:documents_copy_email).and_call_original
+      expect { ProcessSubmitterCompletionJob.new.perform(job) }
+        .to change { submission.reload.preferences['stevensed_completion_sent_at'] }.from(nil)
+    end
+
     it 'sends them on the next try when a job stops partway' do
       family_signs!(submission)
       job = completion_jobs.sole

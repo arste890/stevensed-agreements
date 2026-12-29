@@ -56,7 +56,11 @@ module Stevensed
 
       StevensedOfficialDigest.transaction do
         StevensedOfficialDigest.create!(sent_on: day, sent_at: now, counts:, submission_ids: items.map(&:submission_id))
-        Stevensed::OfficialDigestMailer.digest_email(address, items).deliver_now
+        # Reserve the day before sending, but roll the reservation back on a
+        # delivery error even when ordinary mail suppresses transport failures.
+        mail = Stevensed::OfficialDigestMailer.digest_email(address, items)
+        mail.message.raise_delivery_errors = true
+        raise 'Digest delivery stopped' unless mail.deliver_now && mail.message.perform_deliveries
       end
 
       { 'sent' => true, 'day' => day.iso8601, 'counts' => counts }

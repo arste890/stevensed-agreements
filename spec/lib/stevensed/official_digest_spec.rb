@@ -102,6 +102,19 @@ describe Stevensed::OfficialDigest do
       end
     end
 
+    it 'leaves the day open for another attempt if the mail server fails' do
+      mail = Stevensed::OfficialDigestMailer.digest_email(described_class.address, described_class.waiting)
+      mail.message.raise_delivery_errors = false
+      allow(mail.message.delivery_method).to receive(:deliver!).and_raise(Errno::ECONNREFUSED)
+      allow(Stevensed::OfficialDigestMailer).to receive(:digest_email).and_return(mail)
+
+      expect { described_class.call }.to raise_error(Errno::ECONNREFUSED)
+      expect(StevensedOfficialDigest.count).to eq(0)
+      allow(Stevensed::OfficialDigestMailer).to receive(:digest_email).and_call_original
+      expect(described_class.call['sent']).to be(true)
+      expect(deliveries.size).to eq(1)
+    end
+
     it 'sends at most once a day' do
       described_class.call
       expect(described_class.call).to include('sent' => false, 'reason' => 'already sent today')

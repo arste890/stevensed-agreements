@@ -17,6 +17,16 @@ describe 'StevensED SIS form changed twice at once' do
   end
   let(:parent) { submission.submitters.first }
 
+  let(:student_slug) do
+    account = submission.account
+    stevensed_form_template(account:, author: staff, external_id: 'FRM-102-M_v4.1', roles: %w[Parent],
+                            fields: [['Parent', 'text', '10. Full legal name']])
+    stevensed_form_template(account:, author: staff, external_id: 'FRM-106-M_v7.0', roles: %w[Parent Student],
+                            fields: [['Parent', 'text', '1. Student legal name'], ['Student', 'text', '2. Initials']])
+    form = sis_submissions(sis_request(form_key: 'FRM-106-M', version: '7.0', roles: %w[Parent Student])).first
+    form.submitters.max_by(&:id).slug
+  end
+
   # Every session gives up on a lock after ten seconds, and each example after a minute, so a failure never hangs.
   around do |example|
     pool = ActiveRecord::Base.connection_pool
@@ -157,6 +167,23 @@ describe 'StevensED SIS form changed twice at once' do
       expect(parent.submission_events.where(event_type: %w[start_form complete_form decline_form])).to be_empty
       expect(parent.submission_events.where(event_type: 'accept_esign_consent').count).to eq(accepted)
     end
+  end
+
+  def ask_parent!(session)
+    session.post(submit_form_esign_consent_index_path(student_slug), params: { step: 'checkbox', agree: '1' })
+    session.response
+  end
+
+  it 'queues one parent invitation when two student visits overlap', sidekiq: :fake do
+    student = Submitter.find_by!(slug: student_slug)
+    allow(SendSubmitterInvitationEmailJob).to receive(:perform_async).and_return('sample-job')
+
+    one, two, waited = race(pause: [Stevensed::Consents, :queue_parent_request],
+                            first: :ask_parent!, second: :ask_parent!)
+    expect(waited).to be(true)
+    expect([one, two]).to all(have_http_status(:unprocessable_content))
+    expect(SendSubmitterInvitationEmailJob).to have_received(:perform_async).once
+    expect(student.reload.metadata['stevensed_parent_consent_requested']).to be_present
   end
 
   it 'commits an uncertain claim before delivery so a second worker cannot invite the same signer' do

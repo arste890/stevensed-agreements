@@ -254,7 +254,7 @@ module Stevensed
     end
 
     # Opens (or reuses) a consent envelope for the signer and returns its submitter; it redirects back when signed.
-    def start_consent!(submitter, kind, return_url)
+    def start_consent!(submitter, kind, return_url, mark_as_sent: true)
       template = current_template(submitter.account, kind)
       return unless template
 
@@ -268,7 +268,7 @@ module Stevensed
 
       author = template.author || submitter.account.users.where(role: User::ADMIN_ROLE).order(:id).first
       submission = Submissions.create_from_emails(template:, user: author, emails: [submitter.email],
-                                                  source: 'invite', mark_as_sent: true).first
+                                                  source: 'invite', mark_as_sent:).first
       consent_submitter = submission.submitters.first
       email_field = template.fields.find { |f| f['name'].to_s.match?(RECORDS_EMAIL_FIELD) }
 
@@ -288,18 +288,37 @@ module Stevensed
       return found if found || submitter.metadata.to_h['stevensed_parent_consent_requested']
 
       parent = parents.first
-      if parent && (consent_submitter = start_consent!(parent, 'family_minor', nil))
-        ActiveRecord.after_all_transactions_commit do
-          Submissions.send_signature_requests([consent_submitter.submission])
-        end
-      else
-        ActiveRecord.after_all_transactions_commit do
-          Stevensed::ConsentMailer.parent_consent_missing_email(submitter).deliver_later!
-        end
+      consent = start_consent!(parent, 'family_minor', nil, mark_as_sent: false) if parent
+      ActiveRecord.after_all_transactions_commit do
+        request_parent_once(submitter, parent, consent)
       end
-      requested = { 'stevensed_parent_consent_requested' => Time.current.iso8601 }
-      submitter.update!(metadata: submitter.metadata.to_h.merge(requested))
       nil
+    end
+
+    # The consent must exist before a worker can read it. Two visits can get this
+    # far, so check both links and the latest mark under the original form lock.
+    def request_parent_once(student, parent, consent)
+      form = student.submission
+      form.with_lock do
+        next if form.archived_at? || form.expired?
+
+        current = form.submitters.lock.find(student.id)
+        next if current.slug != student.slug || current.completed_at? || current.declined_at?
+        next if current.metadata.to_h['stevensed_parent_consent_requested']
+        next if parent && !form.submitters.exists?(id: parent.id, slug: parent.slug, email: parent.email)
+        next unless queue_parent_request(current, consent)
+
+        requested = { 'stevensed_parent_consent_requested' => Time.current.iso8601 }
+        current.update!(metadata: current.metadata.to_h.merge(requested))
+      end
+    end
+
+    def queue_parent_request(student, consent)
+      return Stevensed::ConsentMailer.parent_consent_missing_email(student).deliver_later! unless consent
+
+      return unless Submitter.exists?(id: consent.id, email: consent.email, completed_at: nil, declined_at: nil)
+
+      SendSubmitterInvitationEmailJob.perform_async('submitter_id' => consent.id)
     end
 
     # -- Gate ----------------------------------------------------------------------------------------------------
