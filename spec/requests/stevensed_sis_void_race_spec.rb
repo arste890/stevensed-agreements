@@ -19,6 +19,7 @@ describe 'StevensED SIS form changed twice at once' do
 
   let(:student_slug) do
     account = submission.account
+    staff = submission.template.author
     stevensed_form_template(account:, author: staff, external_id: 'FRM-102-M_v4.1', roles: %w[Parent],
                             fields: [['Parent', 'text', '10. Full legal name']])
     stevensed_form_template(account:, author: staff, external_id: 'FRM-106-M_v7.0', roles: %w[Parent Student],
