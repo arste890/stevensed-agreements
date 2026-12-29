@@ -160,8 +160,12 @@ module Stevensed
                                              'user_name' => 'StevensED Agreements' })
       end
 
-      SisEvents.enqueue_archived(submission)
-      QueueOutage.email(ConsentMailer.wrong_version_email(submitter, AGE_BANDS.fetch(band), expected_label(ctx)))
+      # The link check can still hold an outer transaction. Keep the archive and event
+      # durable even when scheduling the alert fails.
+      ActiveRecord.after_all_transactions_commit do
+        SisEvents.enqueue_archived(submission)
+        QueueOutage.email(ConsentMailer.wrong_version_email(submitter, AGE_BANDS.fetch(band), expected_label(ctx)))
+      end
     end
 
     # -- Consent register ----------------------------------------------------------------------------------------
@@ -285,9 +289,13 @@ module Stevensed
 
       parent = parents.first
       if parent && (consent_submitter = start_consent!(parent, 'family_minor', nil))
-        Submissions.send_signature_requests([consent_submitter.submission])
+        ActiveRecord.after_all_transactions_commit do
+          Submissions.send_signature_requests([consent_submitter.submission])
+        end
       else
-        Stevensed::ConsentMailer.parent_consent_missing_email(submitter).deliver_later!
+        ActiveRecord.after_all_transactions_commit do
+          Stevensed::ConsentMailer.parent_consent_missing_email(submitter).deliver_later!
+        end
       end
       requested = { 'stevensed_parent_consent_requested' => Time.current.iso8601 }
       submitter.update!(metadata: submitter.metadata.to_h.merge(requested))
@@ -502,7 +510,9 @@ module Stevensed
 
     def request_paper!(submitter)
       submitter.update!(metadata: submitter.metadata.to_h.merge('stevensed_paper_requested' => Time.current.iso8601))
-      Stevensed::ConsentMailer.paper_request_email(submitter).deliver_later!
+      ActiveRecord.after_all_transactions_commit do
+        Stevensed::ConsentMailer.paper_request_email(submitter).deliver_later!
+      end
     end
   end
 end

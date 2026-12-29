@@ -239,7 +239,13 @@ module Api
     def assign_preferences(submitter, attrs)
       submitter_preferences = Submitters.normalize_preferences(submitter.account, current_user, attrs)
 
-      submitter.preferences['default_values'] = attrs[:values].to_unsafe_h if attrs[:values].present?
+      if attrs[:values].present?
+        defaults = attrs[:values].to_unsafe_h
+        if Stevensed::Sis.sis_submitter?(submitter)
+          defaults = submitter.preferences['default_values'].to_h.merge(defaults)
+        end
+        submitter.preferences['default_values'] = defaults
+      end
 
       if submitter_preferences.key?('send_email')
         submitter.preferences['send_email'] = submitter_preferences['send_email']

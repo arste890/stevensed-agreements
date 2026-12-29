@@ -473,6 +473,51 @@ describe 'StevensED SIS request endpoints' do
         expect(signer.slug).to eq(link)
       end
 
+      it 'starts a fresh delivery only once when staff confirm Send again after four refusals' do
+        signer.update!(sis_invitation_state: 'refused', sis_invitation_failures: 4, sis_invitation_check_at: nil)
+        sign_in(staff)
+        allow(Accounts).to receive(:can_send_emails?).and_return(true)
+        get submission_path(signer.submission)
+        form = Nokogiri::HTML(response.body).at_css("form[action='#{submitter_send_email_index_path(signer)}']")
+        attempt = form.at_css('input[name="confirmed_attempt"]')['value']
+
+        post submitter_send_email_index_path(signer)
+        expect(signer.reload.sis_invitation_state).to eq('refused')
+        expect do
+          2.times { post submitter_send_email_index_path(signer), params: { confirmed_attempt: attempt } }
+        end.to change { SendSubmitterInvitationEmailJob.jobs.size }.by(1)
+        expect(signer.reload).to have_attributes(sis_invitation_state: 'owed', sis_invitation_failures: 0,
+                                                 sis_invitation_retry_at: nil)
+      end
+
+      it 'preserves other SIS defaults when an API address correction supplies one field' do
+        defaults = signer.preferences.fetch('default_values')
+        expect(defaults).to include(field_uuid(frm105_template, '1. Legal name') => 'Test Student')
+        headers = { 'x-auth-token': staff.access_token.token }
+        params = { email: "corrected-#{signer.email}", values: { '3. Court orders' => 'No' } }
+        put "/api/submitters/#{signer.id}", headers:, params:, as: :json
+
+        expect(response).to have_http_status(:ok)
+        expected = defaults.merge(field_uuid(frm105_template, '3. Court orders') => 'No')
+        expect(signer.reload.preferences['default_values']).to eq(expected)
+        expect(signer.values).to eq(expected)
+      end
+
+      it 'keeps an earlier signature file out of the corrected signing page' do
+        signer.attachments.attach(io: StringIO.new('Sample signature'), filename: 'sample-signature.png')
+        previous = signer.attachments.first.uuid
+        signer.update!(values: signer.values.merge('sample' => previous))
+        headers = { 'x-auth-token': staff.access_token.token }
+        put "/api/submitters/#{signer.id}", headers:, params: { email: "corrected-#{signer.email}" }, as: :json
+        expect(response).to have_http_status(:ok)
+
+        signer.reload.submission_events.create!(event_type: 'accept_esign_consent')
+        get submit_form_path(signer.slug)
+        expect(response.body).to include('data-attachments=')
+        expect(response.body).not_to include(previous)
+        expect(response.body).not_to include('sample-signature.png')
+      end
+
       %i[staff api].each do |route|
         it "separates the old consent, name and answers from a #{route} correction" do
           old_address = signer.email

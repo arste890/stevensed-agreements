@@ -6,13 +6,17 @@ class SubmitFormViewController < ActionController::API
 
     return head :forbidden if Submitter.signed_id_verifier.verified(params[:v], purpose: :view_form) != @submitter.slug
 
-    @submitter.opened_at = Time.current
-    @submitter.save
+    Stevensed::Sis.with_current_link(@submitter) do
+      @submitter.opened_at = Time.current
+      @submitter.save
 
-    SubmissionEvents.create_with_tracking_data(@submitter, 'view_form', request)
+      SubmissionEvents.create_with_tracking_data(@submitter, 'view_form', request)
+    end
 
     WebhookUrls.enqueue_events(@submitter, 'form.viewed')
 
     render json: {}
+  rescue Submitters::SubmitValues::ValidationError
+    head :forbidden
   end
 end

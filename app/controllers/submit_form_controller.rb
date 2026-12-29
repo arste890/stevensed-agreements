@@ -196,8 +196,15 @@ class SubmitFormController < ApplicationController
   end
 
   def build_attachments_index(submission)
-    ActiveStorage::Attachment.where(record: submission.submitters, name: :attachments)
-                             .preload(:blob).index_by(&:uuid)
+    files = ActiveStorage::Attachment.where(record: submission.submitters, name: :attachments)
+    if Stevensed::Sis.sis_submitter?(@submitter) && Stevensed::SisInvitations.reminder_version(@submitter).positive?
+      # A corrected link shares a signer row with the previous recipient. Only
+      # expose this signer's uploads if they are in the current answers.
+      current = @submitter.values.values.flatten.grep(String)
+      files = files.where.not(record_id: @submitter.id).or(files.where(uuid: current))
+    end
+
+    files.preload(:blob).index_by(&:uuid)
   end
 
   def with_order(submitter)

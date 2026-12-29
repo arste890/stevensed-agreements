@@ -117,6 +117,31 @@ describe 'StevensED SIS form changed twice at once' do
     session.response
   end
 
+  def view_old_link!(session)
+    token = Submitter.signed_id_verifier.generate(parent.slug, purpose: :view_form, expires_in: 1.minute)
+    session.post(submit_form_view_index_path(parent.slug), params: { v: token })
+    session.response
+  end
+
+  def click_old_link!(session)
+    token = SubmissionEvents.build_tracking_param(parent, 'click_email')
+    session.post(submit_form_click_email_path(parent.slug), params: { t: token })
+    session.response
+  end
+
+  %i[view_old_link! click_old_link!].each do |action|
+    it "does not credit #{action} to the new signer after a correction", sidekiq: :fake do
+      changed, stale, waited = race(pause: [Stevensed::SisInvitations, :correct_address],
+                                    first: :correct!, second: action)
+
+      expect(waited).to be(true)
+      expect(changed).to have_http_status(:ok)
+      expect(stale).to have_http_status(:forbidden)
+      expect(parent.reload.opened_at).to be_nil
+      expect(parent.submission_events.where(event_type: %w[view_form click_email])).to be_empty
+    end
+  end
+
   %i[sign! consent! refuse_old_link!].each do |action|
     it "rejects an old link for #{action} when the correction took the lock first", sidekiq: :fake do
       old_link = parent.slug
